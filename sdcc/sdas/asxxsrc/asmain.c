@@ -1,7 +1,7 @@
 /* asmain.c */
 
 /*
- *  Copyright (C) 1989-2025  Alan R. Baldwin
+ *  Copyright (C) 1989-2026  Alan R. Baldwin
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -188,6 +188,8 @@ search_path_fopen(const char *filename, const char *mode)
  *		int	i		argument loop counter
  *		area *	ap		pointer to area structure
  *		def *	dp		pointer to def structure
+ *		char *	relfil		pointer to .rel filename
+ *		char *	relext		pointer to .rel file extension
  *
  *	global variables:
  *		int	aflag		-a, make all symbols global flag
@@ -297,11 +299,13 @@ char relFile[FILSPC];
 int
 main(int argc, char *argv[])
 {
-        char *p = NULL;
-	char *q;
+        char *p;
+	char *q = NULL;
         int c, i;
 	struct area *ap;
 	struct def *dp;
+
+	char *relfil, *relext;
 
         /* sdas specific */
         /* sdas initialization */
@@ -320,13 +324,16 @@ main(int argc, char *argv[])
 
         if (!is_sdas())
                 fprintf(stdout, "\n");
-        q = NULL;
+
+	relfil = "";
+	relext = "rel";
+
 	asmc = NULL;
 	asmp = NULL;
 	for (i=1; i<argc; ++i) {
 		p = argv[i];
 		if (*p == '-') {
-                        if (asmc != NULL) {
+			if (asmp != NULL) {
 				usage();
 				fprintf(stderr, "?ASxxxx-Error-Options come first.\n");
 				asexit(ER_FATAL);
@@ -358,6 +365,7 @@ main(int argc, char *argv[])
 				case 'o':
 				case 'O':
 					++oflag;
+					p = filespec(argc, argv, &i, p, &relfil, &relext, c);
 					break;
 
 				/*
@@ -523,7 +531,7 @@ main(int argc, char *argv[])
 				}
 			}
 		} else {
-                        if (asmc == NULL) {
+                        if (asmp == NULL) {
                                 q = p;
                                 if (++i < argc) {
                                         p = argv[i];
@@ -562,7 +570,7 @@ main(int argc, char *argv[])
         /* sdas specific */
         if (oflag) {
                 ofp = afile(q, (is_sdas() && p != q) ? "" : "rel", 1);
-                // save the file name if we have to delete it on error
+		// save the file name if we have to delete it on error
                 strcpy(relFile,afn);
 	}
         /* end sdas specific */
@@ -598,6 +606,7 @@ main(int argc, char *argv[])
 		lop  = NLPP;
 		incfil = 0;
 		maxinc = 0;
+		alevel = 0;
 		srcline = 0;
 		asmline = 0;
 		incline = 0;
@@ -637,7 +646,7 @@ main(int argc, char *argv[])
 				fprintf(ofp, "%s\n", ip );
 			}
 
-                        opcycles = OPCY_NONE;
+                        opcycles = CYCL_NONE;
 			if (setjmp(jump_env) == 0)
 				asmbl();
 			if (pass == 2) {
@@ -653,7 +662,7 @@ main(int argc, char *argv[])
 		fprintf(stderr, "              %s\n", geterr('i'));
 	}
 	if (oflag)
-                outchk(ASXHUGE, ASXHUGE);       /* Flush */
+                outchk(HUGE, HUGE);       /* Flush */
 	if (sflag) {
 		lstsym(tfp);
 	} else
@@ -776,6 +785,7 @@ multipass(void)
 	}
 	passfuz = fuzz;
 }
+#endif
 
 /*)Function	char *	filespec(argc, argv, i, p, nam, ext, opt)
  *
@@ -803,6 +813,7 @@ multipass(void)
  *		fprintf()		c_library
  *		strchr()		c_library
  *		strlen()		c_library
+ *		strsto()		assym.c
  *
  *	side effects:
  *		evaluates an option for a file name and/or extension
@@ -825,7 +836,7 @@ filespec(int argc, char *argv[], int *i, char *p, char **nam, char **ext, int op
 		if ((q = strchr(p + pFile, FSEPX)) != NULL) {
 			if ((p == q) && (*p == FSEPX)) {
 				if (*(++p)) {
-					*ext = p;
+					*ext = strsto(p);
 					p += strlen(p);
 				} else {
 					fprintf(stderr, "?ASxxxx-Error-Blank File Extension For -%c+\n", opt);
@@ -834,18 +845,18 @@ filespec(int argc, char *argv[], int *i, char *p, char **nam, char **ext, int op
 			} else {
 				*q = '\0';
 				if (*p) {
-					*nam = p;
+					*nam = strsto(p);
 					p += strlen(p);
 				}
 				if (*(++q)) {
-					*ext = q;
+					*ext = strsto(q);
 					p = q + strlen(q);
 				}
 			}
 		} else
 		/* Form -*+name */
 		if (*p != '\0') {
-			*nam = p;
+			*nam = strsto(p);
 			p += strlen(p);
 		} else {
 			fprintf(stderr, "?ASxxxx-Error-Missing [name][.ext] After -%c+", opt);
@@ -854,17 +865,16 @@ filespec(int argc, char *argv[], int *i, char *p, char **nam, char **ext, int op
 	}
 	return(p);
 }
-#endif
 
-/*)Function	void	fixrelfil(p, nam)
+/*)Function	void	fixrelfil(p, pthnam)
  *
  *		char *		p	pointer to first path/file/ext
- *		char **		nam	pointer to address of filename address
+ *		char **		pthnam	pointer to address of path/file address
  *
  *	local variables:
  *		char *		q	temporary string pointer
  *		int		i	looping variable
- *		int		pFile	index to beginninf of p filename
+ *		int		pFile	index to beginning of p filename
  *
  *	global variables:
  *		char		ib[]	string
@@ -876,7 +886,7 @@ filespec(int argc, char *argv[], int *i, char *p, char **nam, char **ext, int op
  *
  *	side effects:
  *		evaluates an option for a file name / extension
- *		(1) if relfil has a path/name - use it
+ *		(1) if pthnam has a path/name - use it
  *		      else use p path/name
  *
  *		[Notes]
@@ -891,12 +901,12 @@ filespec(int argc, char *argv[], int *i, char *p, char **nam, char **ext, int op
  *			defaults: .lst, .sym and .hlr
  */
 void
-fixrelfil(char *p, char **relfil)
+fixrelfil(char *p, char **pthnam)
 {
 	char *q;
 	int i, pFile;
 
- 	if (**relfil == '\0') {
+ 	if (**pthnam == '\0') {
 		ip = ib;		/* Use as temporary string */
 		pFile = fndidx(p);	/* Index to file name of p */
 		for (i=0,q=p; i<pFile; i++) {
@@ -907,7 +917,7 @@ fixrelfil(char *p, char **relfil)
 			*ip++ = *q++;
 		}
 		*ip = '\0';
-		*relfil = strsto(ib);
+		*pthnam = strsto(ib);
 	}
 }
 
@@ -1089,6 +1099,8 @@ asexit(int i)
  *
  *	global variables:
  *		area *	areap		pointer to an area structure
+ *		int	alevel		area stack pointer
+ *		struct area *astack[]	area stack
  *		char	ctype[]		array of character types, one per
  *					ASCII character
  *		int	flevel		IF-ELSE-ENDIF flag will be non
@@ -1176,7 +1188,7 @@ asmbl(void)
 	int  equtype;
 	char opt[NCPS];
 	char fn[FILSPC+FILSPC];
-	char *p;
+	char *p, *q;
         int d, uaf, uf;
         a_uint n, v;
         int skp, cnt, flags;
@@ -1275,6 +1287,13 @@ loop:
 		}
 	}
 	getid(id, c);
+	/* Disallow Constants */
+	mp = mlookup(id);
+	if ((mp != NULL) && (mp->m_type == S_CONST)) {
+		xerr('q', "Invalid Use Of A Predefined Constant");
+	}
+	/* Save position for Macro processing */
+	q = ip;
 	/* Skip white space to next character */
 	c = getnb();
 	/*
@@ -1729,6 +1748,7 @@ loop:
 				}
 				if (!iflvl[tlevel]) {
 					lmode = ELIST;
+					eqt_area = NULL;
 					laddr = ifcnd[tlevel];
 					return;
 				}
@@ -1754,6 +1774,7 @@ loop:
 		break;
 
 	case S_LISTING:
+		lmode = NLIST;
 		flags = 0;
 		while ((c=endline()) != 0) {
 			if (c == ',') {
@@ -1777,7 +1798,8 @@ loop:
 						if (symeq(id, "lst", 1)) { flags |= LIST_LST; } else
 						if (symeq(id, "md" , 1)) { flags |= LIST_MD;  } else
 						if (symeq(id, "me" , 1)) { flags |= LIST_ME;  } else
-                                                if (symeq(id, "meb", 1)) { flags |= LIST_MEB; } else {
+						if (symeq(id, "meb", 1)) { flags |= LIST_MEB; } else
+						if (symeq(id, "mel", 1)) { flags |= LIST_MEL; } else {
 							err('u');
 						}
 					}
@@ -1949,7 +1971,7 @@ loop:
 #endif
 			comma(0);
 			if (more())
-                                cnt = (int) absexpr();
+				cnt = absexpr();
 			/*
 			 * Open File
 			 */
@@ -1997,6 +2019,22 @@ loop:
         /* end sdas specific */
 
 	case S_AREA:
+		if (mp->m_valu == O_POP) {
+			if (alevel == 0) {
+				xerr('q', "Area Stack Is Empty");
+			}
+			newdot(astack[--alevel]);
+			lmode = SLIST;
+			break;
+		} else
+		if (mp->m_valu == O_PSH) {
+			if (alevel >= 16) {
+				xerr('q', "Area Stack Is Full");
+			}
+			astack[alevel++] = dot.s_area;
+			lmode = SLIST;
+			break;
+		}
 		getid(id, -1);
                 uaf = 0;
                 uf  = A_CON|A_REL;
@@ -2077,7 +2115,7 @@ loop:
 			case 'x':	radix = 16;	break;	/* X */
 			default:				/* 2, 8, 10, 16 */
 				unget(c);
-				expr(&e1, 0);
+				expr(&e1);
 				if (is_abs(&e1)) {
 					v = e1.e_addr;
 					if ((v == 2) || (v == 8) ||
@@ -2134,11 +2172,11 @@ loop:
                 case O_2BYTE:
 			do {
 				clrexpr(&e1);
-				expr(&e1, 0);
-                                if (mp->m_valu == O_1BYTE) {
-                                        outrb(&e1, R_NORM);
+				expr(&e1);
+				if (mp->m_valu == O_1BYTE) {
+					outrb(&e1, R_NORM);
 				} else {
-                                        outrw(&e1, R_NORM);
+					outrw(&e1, R_NORM);
 				}
 			} while ((c = getnb()) == ',');
 			unget(c);
@@ -2148,114 +2186,114 @@ loop:
 		}
 		break;
 
-        /* sdas z80 specific */
-        case S_FLOAT:
+	/* sdas z80 specific */
+	case S_FLOAT:
 		do {
-                        double f1, f2;
-                        unsigned int mantissa, exponent;
-                        char readbuffer[80];
+			double f1, f2;
+			unsigned int mantissa, exponent;
+			char readbuffer[80];
 
-                        getid(readbuffer, ' '); /* Hack :) */
-                        if ((c = getnb()) == '.') {
-                                getid(&readbuffer[strlen(readbuffer)], '.');
+			getid(readbuffer, ' '); /* Hack :) */
+			if ((c = getnb()) == '.') {
+				getid(&readbuffer[strlen(readbuffer)], '.');
 			}
-                        else
+			else
 				unget(c);
 
-                        f1 = strtod(readbuffer, (char **)NULL);
-                        /* Convert f1 to a gb-lib type fp
-                         * 24 bit mantissa followed by 7 bit exp and 1 bit sign
+			f1 = strtod(readbuffer, (char **)NULL);
+			/* Convert f1 to a gb-lib type fp
+			 * 24 bit mantissa followed by 7 bit exp and 1 bit sign
 			 */
 
-                        if (f1 != 0) {
-                                f2 = floor(log(fabs(f1)) / log(2)) + 1;
-                                mantissa = (unsigned int) ((0x1000000 * fabs(f1)) / exp(f2 * log(2)));
-                                mantissa &= 0xffffff;
-                                exponent = (unsigned int) (f2 + 0x40) ;
-                                if (f1 < 0)
-                                        exponent |=0x80;
+			if (f1 != 0) {
+				f2 = floor(log(fabs(f1)) / log(2)) + 1;
+				mantissa = (unsigned int) ((0x1000000 * fabs(f1)) / exp(f2 * log(2)));
+				mantissa &= 0xffffff;
+				exponent = (unsigned int) (f2 + 0x40) ;
+				if (f1 < 0)
+					exponent |=0x80;
 			}
-                        else {
-                                mantissa = 0;
-                                exponent = 0;
+			else {
+				mantissa = 0;
+				exponent = 0;
 			}
 
-                        outab(mantissa & 0xff);
-                        outab((mantissa >> 8) & 0xff);
-                        outab((mantissa >> 16) & 0xff);
-                        outab(exponent & 0xff);
+			outab(mantissa & 0xff);
+			outab((mantissa >> 8) & 0xff);
+			outab((mantissa >> 16) & 0xff);
+			outab(exponent & 0xff);
 
-                } while ((c = getnb()) == ',');
-                unget(c);
+		} while ((c = getnb()) == ',');
+		unget(c);
 		break;
-        /* end sdas z80 specific */
+	/* end sdas z80 specific */
 
-        /* sdas hc08 specific */
-        case S_ULEB128:
-        case S_SLEB128:
+	/* sdas hc08 specific */
+	case S_ULEB128:
+	case S_SLEB128:
 		do {
-                        a_uint val = absexpr();
-                        int bit = sizeof(val)*8 - 1;
-                        int impliedBit;
+			a_uint val = absexpr();
+			int bit = sizeof(val)*8 - 1;
+			int impliedBit;
 
-                        if (mp->m_type == S_ULEB128) {
-                                impliedBit = 0;
+			if (mp->m_type == S_ULEB128) {
+				impliedBit = 0;
 			} else {
-                                impliedBit = (val & (1 << bit)) ? 1 : 0;
+				impliedBit = (val & (1 << bit)) ? 1 : 0;
 			}
-                        while ((bit>0) && (((val & (1 << bit)) ? 1 : 0) == impliedBit)) {
-                                bit--;
+			while ((bit>0) && (((val & (1 << bit)) ? 1 : 0) == impliedBit)) {
+				bit--;
 			}
-                        if (mp->m_type == S_SLEB128) {
-                                bit++;
+			if (mp->m_type == S_SLEB128) {
+				bit++;
 			}
-                        while (bit>=0) {
-                                if (bit<7) {
-                                        outab(val & 0x7f);
+			while (bit>=0) {
+				if (bit<7) {
+					outab(val & 0x7f);
 				} else {
-                                        outab(0x80 | (val & 0x7f));
+					outab(0x80 | (val & 0x7f));
 				}
-                                bit -= 7;
-                                val >>= 7;
+				bit -= 7;
+				val >>= 7;
 			}
-                } while ((c = getnb()) == ',');
-                unget(c);
+		} while ((c = getnb()) == ',');
+		unget(c);
 		break;
-        /* end sdas hc08 specific */
+	/* end sdas hc08 specific */
 
 	case S_BLK:
 		clrexpr(&e1);
-		expr(&e1, 0);
-                outchk(ASXHUGE,ASXHUGE);
-                dot.s_addr += e1.e_addr*mp->m_valu;
+		expr(&e1);
+		outchk(HUGE,HUGE);
+		dot.s_addr += e1.e_addr*mp->m_valu;
 		lmode = BLIST;
 		break;
 
 	case S_ASCIX:
 		switch(mp->m_valu) {
-                case O_ASCII:
+		case O_ASCII:
 		case O_ASCIZ:
-                        if ((d = getnb()) == '\0')
+			if ((d = getnb()) == '\0')
 				qerr();
-                        while ((c = getmap(d)) >= 0)
-                                outab(c);
-                        if (mp->m_valu == O_ASCIZ)
-                                outab(0);
+			while ((c = getmap(d)) >= 0)
+				outab(c);
+			if (mp->m_valu == O_ASCIZ)
+				outab(0);
 			break;
 
 		case O_ASCIS:
-                        if ((d = getnb()) == '\0')
+			if ((d = getnb()) == '\0')
 				qerr();
-                        c = getmap(d);
-                        while (c >= 0) {
-                                int n2;
-                                if ((n2 = getmap(d)) >= 0) {
+			c = getmap(d);
+			while (c >= 0) {
+				int n2;
+				if ((n2 = getmap(d)) >= 0) {
 					outab(c);
 				} else {
-                                        outab(c | 0x80);
+					outab(c | 0x80);
 				}
-                                n = n2;
-                                c = n2;
+				n = n2;
+				c = n2;
 			}
 			break;
 		default:
@@ -2362,7 +2400,7 @@ loop:
 	case S_ERROR:
 		clrexpr(&e1);
 		if (more()) {
-			expr(&e1, 0);
+			expr(&e1);
 		}
 		if (e1.e_addr != 0) {
 			err('e');
@@ -2387,7 +2425,9 @@ loop:
 	 */
 	default:
 		if (np != NULL) {
+			ip = q;
 			macro(np);
+			lmode = SLIST;
 		} else {
 			machine(mp);
 		}
@@ -2400,7 +2440,7 @@ loop:
 #if NOICE
 			/*
 			 * NoICE	JLH
-                         * if -j, generate a line number symbol
+			 * if -j, generate a line number symbol
 			 */
 			if (jflag && (pass == 1)) {
 				DefineNoICE_Line();
@@ -2410,7 +2450,7 @@ loop:
 #if SDCDB
 			/*
 			 * SDCC Debug Information
-                         * if cdb information then generate the line info
+			 * if cdb information then generate the line info
 			 */
 			if (yflag && (pass == 1)) {
 				DefineSDCC_Line();
@@ -2421,12 +2461,12 @@ loop:
 		break;
 	}
 
-        if (is_sdas()) {
-                if ((c = endline()) != 0) {
-                        err('q');
+	if (is_sdas()) {
+		if ((c = endline()) != 0) {
+			err('q');
 		}
 	}
-        else {
+	else {
 		goto loop;
 	}
 }
@@ -2635,7 +2675,7 @@ boundary(a_uint n)
  *		void	expr()		asexpr.c
  *		void	err()		assubr.c
  *		sym  *	lookup()	assym.c
- *              void    outall()        asout.c
+ *		void    outall()	asout.c
  *		void	rerr()		assubr.c
  *
  *	side effects:
@@ -2649,18 +2689,18 @@ equate(char *id, struct expr *e1, a_uint equtype)
 	struct sym *sp;
 
 	clrexpr(e1);
-	expr(e1, 0);
+	rprterr = 1;
+	expr(e1);
 
 	sp = lookup(id);
-
 	if (sp == &dot) {
 		outall();
 		if (e1->e_flag || e1->e_base.e_ap != dot.s_area)
 			err('.');
 	} else {
 		switch(equtype) {
-		case O_EQU:
 		default:
+		case O_EQU:
 			break;
 
 		case O_GBLEQU:
@@ -2676,6 +2716,7 @@ equate(char *id, struct expr *e1, a_uint equtype)
 
 		if (e1->e_flag && (e1->e_base.e_sp->s_type == S_NEW)) {
 			rerr();
+			xerr('x', "global argument NOT ALLOWED in an equate");
 		} else {
 			sp->s_area = e1->e_base.e_ap;
 		}
@@ -2687,11 +2728,17 @@ equate(char *id, struct expr *e1, a_uint equtype)
 	lmode = ELIST;
 }
 
-/*)Function	FILE *	afile(fn, ft, wf)
+/*)Function	FILE *	afile(fs, ft, wf)
  *
- *		char *	fn		file specification string
+ *		char *	fs		file specification string
  *		char *	ft		file type string
- *              int     wf              read(0)/write(1) flag
+ *		int	wf		0 ==>> read
+ *					1 ==>> write
+ *					2 ==>> binary read
+ *					3 ==>> binary write
+ *
+ *					add 8 to the wf code to allow
+ *					any extension on a file
  *
  *	The function afile() opens a file for reading or writing.
  *
@@ -2700,6 +2747,7 @@ equate(char *id, struct expr *e1, a_uint equtype)
  *
  *	local variables:
  *		FILE *	fp		file handle for opened file
+ *		char *	frmt		read/write format string
  *
  *	global variables:
  *		char	afn[]		afile() constructed filespec
@@ -2719,29 +2767,22 @@ equate(char *id, struct expr *e1, a_uint equtype)
  */
 
 FILE *
-afile(char *fn, char *ft, int wf)
+afile(char *fs, char *ft, int wf)
 {
 	FILE *fp;
 	char *frmt;
 
-        afilex(fn, ft);
+	afilex(fs, ft, wf);
 
 	/*
 	 * Select (Binary) Read/Write
 	 */
-        switch(wf) {
+	switch(wf & 3) {
 	default:
 	case 0:	frmt = "r";	break;
-        /* open file -- use "b" flag to write LF line endings on all host platforms */
-        /* this is currently set to match old sdas behavior */
-        case 1: frmt = "wb";    break;
-#ifdef  DECUS
-        case 2: frmt = "rn";    break;
-        case 3: frmt = "wn";    break;
-#else
+	case 1:	frmt = "w";	break;
 	case 2:	frmt = "rb";	break;
 	case 3:	frmt = "wb";	break;
-#endif
 	}
 
 	if ((fp = fopen(afntmp, frmt)) == NULL) {
@@ -2755,10 +2796,17 @@ afile(char *fn, char *ft, int wf)
 	return (fp);
 }
 
-/*)Function     void    afilex(fn, ft)
+/*)Function	void	afilex(fs, ft, wf)
  *
- *		char *	fn		file specification string
+ *		char *	fs		file specification string
  *		char *	ft		file type string
+ *		int	wf		0 ==>> read
+ *					1 ==>> write
+ *					2 ==>> binary read
+ *					3 ==>> binary write
+ *
+ *					add 8 to the wf code to allow
+ *					any extension on a file
  *
  *	The function afilex() processes the file specification string:
  *		(1)	If the file type specification string ft
@@ -2795,20 +2843,20 @@ afile(char *fn, char *ft, int wf)
  */
 
 void
-afilex(char *fn, char *ft)
+afilex(char *fs, char *ft, int wf)
 {
 	char *p1, *p2;
 	int c;
 
-	if (strlen(fn) > (FILSPC-7)) {
-		fprintf(stderr, "?ASxxxx-Error-<filspc to long> : \"%s\"\n", fn);
+	if (strlen(fs) > (FILSPC-7)) {
+		fprintf(stderr, "?ASxxxx-Error-<filspc to long> : \"%s\"\n", fs);
 		asexit(ER_FATAL);
 	}
 
 	/*
 	 * Save the File Name Index
 	 */
-	strcpy(afntmp, fn);
+	strcpy(afntmp, fs);
 	afptmp = fndidx(afntmp);
 
 	/*
@@ -2828,7 +2876,7 @@ afilex(char *fn, char *ft)
                         // no extension in fn: use default extension
                         p2 = dsft;
 		} else {
-                        p2 = strrchr(&fn[afptmp], FSEPX) + 1;
+                        p2 = strrchr(&fs[afptmp], FSEPX) + 1;
 		}
 	}
         if (p1 == NULL) {
@@ -2888,15 +2936,15 @@ fndidx(char *str)
  *		area *	nap		pointer to the new area structure
  *
  *	The function newdot():
- *              (1)     copies the current values of fuzz and the last
- *                      address into the current area referenced by dot
- *              (2)     loads dot with the pointer to the new area and
+ *		(1)	copies the current values of fuzz and the last
+ *			address into the current area referenced by dot
+ *		(2)	loads dot with the pointer to the new area and
  *			loads the fuzz and last address parameters
- *              (3)     outall() is called to flush any remaining
+ *		(3)	outall() is called to flush any remaining
  *			bufferred code from the old area to the output
  *
  *	local variables:
- *              area *  oap             pointer to old area
+ *		area *	oap		pointer to old area
  *
  *	global variables:
  *		sym	dot		defined as sym[0]
@@ -2905,10 +2953,10 @@ fndidx(char *str)
  *					variable length instruction formats
  *
  *	functions called:
- *		none
+ *		outall()		asout.c
  *
  *	side effects:
- *              Current area saved, new area loaded, buffers flushed.
+ *		Area changed and buffers flushed.
  */
 
 void
@@ -2920,34 +2968,34 @@ newdot(struct area *nap)
         /* fprintf (stderr, "%s dot.s_area->a_size: %d dot.s_addr: %d\n",
                 oap->a_id, dot.s_area->a_size, dot.s_addr); */
 	oap->a_fuzz = fuzz;
-        if (oap->a_flag & A_OVR) {
-                // the size of an overlay is the biggest size encountered
-                if (oap->a_size < dot.s_addr) {
-                        oap->a_size = dot.s_addr;
+	if ((oap->a_flag & A_OVR) == A_OVR) {
+		// the size of an overlay is the biggest size encountered
+		if (oap->a_size < dot.s_addr) {
+			oap->a_size = dot.s_addr;
 		}
 	}
-        else if (oap->a_flag & A_ABS) {
-                oap->a_addr = dot.s_org;
-                oap->a_size += dot.s_addr - dot.s_org;
-                dot.s_addr = dot.s_org = 0;
+	else if ((oap->a_flag & A_ABS) == A_ABS) {
+		oap->a_addr = dot.s_org;
+		oap->a_size += dot.s_addr - dot.s_org;
+		dot.s_addr = dot.s_org = 0;
 	}
-        else {
-                oap->a_addr = 0;
-                oap->a_size = dot.s_addr;
+	else {
+		oap->a_addr = 0;
+		oap->a_size = dot.s_addr;
 	}
-        if (nap->a_flag & A_OVR) {
-                // a new overlay starts at 0, no fuzz
+	if ((nap->a_flag & A_OVR) == A_OVR) {
+		// a new overlay starts at 0, no fuzz
 		dot.s_addr = 0;
 		fuzz = 0;
 	}
-        else if (nap->a_flag & A_ABS) {
-                // a new absolute starts at org, no fuzz
-                dot.s_addr = dot.s_org;
+	else if ((nap->a_flag & A_ABS) == A_ABS) {
+		// a new absolute starts at org, no fuzz
+		dot.s_addr = dot.s_org;
 		fuzz = 0;
 	}
-        else {
-                dot.s_addr = nap->a_size;
-                fuzz = nap->a_fuzz;
+	else {
+		dot.s_addr = nap->a_size;
+		fuzz = nap->a_fuzz;
 	}
 	dot.s_area = nap;
 	outall();
@@ -3060,11 +3108,11 @@ usage(void)
 {
 	char   **dp;
 
-        fprintf(stderr, "\n%s Assembler %s  (%s)\n\n", is_sdas() ? "sdas" : "ASxxxx", VERSION, cpu);
-        fprintf(stderr, "\nCopyright (C) %s  Alan R. Baldwin", COPYRIGHT);
-        fprintf(stderr, "\nThis program comes with ABSOLUTELY NO WARRANTY.\n\n");
+	fprintf(stdout, "\n%s Assembler %s  (%s)\n\n", is_sdas() ? "sdas" : "ASxxxx", VERSION, cpu);
+	fprintf(stdout, "\nCopyright (C) %s  Alan R. Baldwin", COPYRIGHT);
+	fprintf(stdout, "\nThis program comes with ABSOLUTELY NO WARRANTY.\n\n");
 	for (dp = usetxt; *dp; dp++) {
-                fprintf(stderr, "%s\n", *dp);
+		fprintf(stdout, "%s\n", *dp);
 	}
 }
 

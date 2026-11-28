@@ -855,14 +855,14 @@ emitJP (const symbol *target, const char *condition, float probability, bool tar
       if (condition)
         {
           if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-            emit2 ("jp %s, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", condition, currFunc->name, labelKey2num (target->key));
+            emit2 ("jp %s, (((%s & 0xf000) ^ !tlabel) | 0xe000)", condition, currFunc->name, labelKey2num (target->key));
           else
             emit2 ("jp %s, !tlabel", condition, labelKey2num (target->key));
         }
       else
         {
           if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-            emit2 ("jp (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (target->key));
+            emit2 ("jp (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (target->key));
           else
             emit2 ("jp !tlabel", labelKey2num (target->key));
         }
@@ -10598,10 +10598,30 @@ genPlus (iCode * ic)
   for (size = 1; size >= 0; size--)
     if (cached[size] != -1)
       {
-        if (IC_RESULT (ic)->aop->regs[A_IDX] >= 0 && IC_RESULT (ic)->aop->regs[A_IDX] != size) // Don't overwrite still-needed a below.
-          UNIMPLEMENTED;
-        _pop (PAIR_AF);
-        cheapMove (IC_RESULT (ic)->aop, cached[size], ASMOP_A, 0, true);
+        if (ic->result->aop->regs[A_IDX] >= 0 && ic->result->aop->regs[A_IDX] != size) // Don't overwrite still-needed a.
+          {
+            if (aopInReg (ic->result->aop, cached[size], H_IDX) && isRegDead (L_IDX, ic) && ic->result->aop->regs[L_IDX] < 0)
+              {
+                _pop (PAIR_HL);
+                _push (PAIR_HL);
+              }
+            else if (IS_SM83 || IS_TLCS870 || // These don't have ex (sp), hl
+              aopInReg (ic->result->aop, cached[size], L_IDX) || aopInReg (ic->result->aop, cached[size], H_IDX))
+              UNIMPLEMENTED;
+            else
+              {
+                emit2 ("ex (sp), hl");
+                cost2 (1, 2, -1, 3, 19, 16, 15, 15, -1, 14, -1, 8, 8, 5, 5);
+                cheapMove (ic->result->aop, cached[size], ASMOP_H, 0, false);
+                emit2 ("ex (sp), hl");
+                cost2 (1, 2, -1, 3, 19, 16, 15, 15, -1, 14, -1, 8, 8, 5, 5);
+              }
+          }
+        else
+          {
+            _pop (PAIR_AF);
+            cheapMove (ic->result->aop, cached[size], ASMOP_A, 0, true);
+          }
       }
 
 release:
@@ -11244,7 +11264,7 @@ genEor (const iCode *ic, iCode *ifx, asmop *result_aop, asmop *left_aop, asmop *
               if (!regalloc_dry_run)
                 {
                   if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-                    emit2 ("jp nz, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
+                    emit2 ("jp nz, (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
                   else
                     emit2 ("jp nz, !tlabel", labelKey2num (tlbl->key));
                  }
@@ -13778,7 +13798,7 @@ genAnd (const iCode *ic, iCode *ifx)
               if (!regalloc_dry_run)
                 {
                   if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-                    emit2 ("jp %s, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", jumpcond, currFunc->name, labelKey2num (tlbl->key));
+                    emit2 ("jp %s, (((%s & 0xf000) ^ !tlabel) | 0xe000)", jumpcond, currFunc->name, labelKey2num (tlbl->key));
                   else
                     emit2 ("jp %s, !tlabel", jumpcond, labelKey2num (tlbl->key));
                 }
@@ -14158,7 +14178,7 @@ genOr (const iCode * ic, iCode * ifx)
               if (!regalloc_dry_run)
                 {
                   if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-                    emit2 ("jp nz, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
+                    emit2 ("jp nz, (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
                  else
                    emit2 ("jp nz, !tlabel", labelKey2num (tlbl->key));
                 }
@@ -19345,7 +19365,7 @@ genCritical (const iCode * ic)
             }
           //parity odd <==> P/O=0 <==> interrupt enable flag IFF2=0
           if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-            emit2 ("jp po, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
+            emit2 ("jp po, (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl->key));
           else
             emit2 ("jp po, !tlabel", labelKey2num (tlbl->key));
         }
@@ -20299,7 +20319,7 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       emit2 ("cp a, !*hl");
       emit2 ("ldi");
       if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-        emit2 ("jp lz, (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl1->key));
+        emit2 ("jp lz, (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl1->key));
       else
         emit2 (IS_RAB ? "jp lz, !tlabel" : "jp po, !tlabel", labelKey2num (tlbl1->key));
       emit2 ("jr nz, !tlabel", labelKey2num (tlbl2->key));
@@ -20307,7 +20327,7 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       emit2 ("dec hl");
       emit2 ("ldi");
       if (IS_RAB && options.model != MODEL_SMALL) // We need to handle the shifting XPC window.
-        emit2 ("jp (((!tlabel & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl3->key));
+        emit2 ("jp (((%s & 0xf000) ^ !tlabel) | 0xe000)", currFunc->name, labelKey2num (tlbl3->key));
       else
         emit2 (IS_RAB ? "jp LO, !tlabel" : "jp PE, !tlabel", labelKey2num (tlbl3->key));
       emitLabel (tlbl1);

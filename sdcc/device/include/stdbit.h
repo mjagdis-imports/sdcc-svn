@@ -13,7 +13,7 @@
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
    GNU General Public License for more details.
 
-   You should have received a copy of the GNU General Public License 
+   You should have received a copy of the GNU General Public License
    along with this library; see the file COPYING. If not, write to the
    Free Software Foundation, 51 Franklin Street, Fifth Floor, Boston,
    MA 02110-1301, USA.
@@ -219,8 +219,14 @@ default: (sizeof(x) * CHAR_BIT))
 #define __typewidth(x) (sizeof(x) * CHAR_BIT)
 #endif
 
-// C23 7.18.3 Count Trailing Ones
-unsigned _BitInt(8) __stdc_leading_zeros(unsigned long long value, uint_fast8_t width);
+#if __SDCC_BITINT_MAXWIDTH >= 8
+typedef unsigned _BitInt(8) __stdc_bitcount_t;
+#else
+typedef uint8_t __stdc_bitcount_t;
+#endif
+
+// C23 7.18.3 Count Leading Zeros
+__stdc_bitcount_t __stdc_leading_zeros(unsigned long long value, uint_fast8_t width);
 #define stdc_leading_zeros(value) __stdc_leading_zeros((value), __typewidth(value))
 #define stdc_leading_zeros_uc(value) ((unsigned int)(stdc_leading_zeros((unsigned char)(value)))
 #define stdc_leading_zeros_us(value) ((unsigned int)(stdc_leading_zeros((unsigned short)(value)))
@@ -237,7 +243,7 @@ unsigned _BitInt(8) __stdc_leading_zeros(unsigned long long value, uint_fast8_t 
 #define stdc_leading_ones_ull(value) ((int)(stdc_leading_ones((unsigned long long)(value))))
 
 // C23 7.18.6 Count Trailing Ones
-unsigned _BitInt(8) __stdc_trailing_ones(unsigned long long value);
+__stdc_bitcount_t __stdc_trailing_ones(unsigned long long value);
 #define stdc_trailing_ones(value) __stdc_trailing_ones(value) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
 #define stdc_trailing_ones_uc(value) ((unsigned int)(stdc_trailing_ones((unsigned char)(value)))
 #define stdc_trailing_ones_us(value) ((unsigned int)(stdc_trailing_ones((unsigned short)(value)))
@@ -254,7 +260,7 @@ unsigned _BitInt(8) __stdc_trailing_ones(unsigned long long value);
 #define stdc_trailing_zeros_ull(value) ((unsigned int)(stdc_count_trailing_ones((unsigned long long)(~(value))))
 
 // C23 7.18.8 First Leading One
-unsigned _BitInt(8) __stdc_first_leading_one(unsigned long long value, uint_fast8_t width);
+__stdc_bitcount_t __stdc_first_leading_one(unsigned long long value, uint_fast8_t width);
 #define stdc_first_leading_one(value) __stdc_first_leading_one((value), __typewidth(value))
 #define stdc_first_leading_one_uc(value) ((unsigned int)(stdc_first_leading_one((unsigned char)(~(value))))
 #define stdc_first_leading_one_us(value) ((unsigned int)(stdc_first_leading_one((unsigned short)(~(value))))
@@ -271,7 +277,7 @@ unsigned _BitInt(8) __stdc_first_leading_one(unsigned long long value, uint_fast
 #define stdc_first_leading_zero_ull(value) ((unsigned int)(stdc_first_leading_zero((unsigned long long)(~(value))))
 
 // C23 7.18.10 First Trailing One
-unsigned _BitInt(8) __stdc_first_trailing_one(unsigned long long value);
+__stdc_bitcount_t __stdc_first_trailing_one(unsigned long long value);
 #define stdc_first_trailing_one(value) __stdc_first_trailing_one(value) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
 #define stdc_first_trailing_one_uc(value) ((unsigned int)(stdc_first_trailing_one((unsigned char)(value)))
 #define stdc_first_trailing_one_us(value) ((unsigned int)(stdc_first_trailing_one((unsigned short)(value)))
@@ -288,7 +294,7 @@ unsigned _BitInt(8) __stdc_first_trailing_one(unsigned long long value);
 #define stdc_first_trailing_zero_ull(value) ((unsigned int)(stdc_first_trailing_zero((unsigned long long)(value)))
 
 // C23 7.18.11 Count Ones
-unsigned _BitInt(8) __stdc_count_ones(unsigned long long value);
+__stdc_bitcount_t __stdc_count_ones(unsigned long long value);
 #define stdc_count_ones(value) __stdc_count_ones(value) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
 #define stdc_count_ones_uc(value) ((unsigned int)(stdc_count_ones((unsigned char)(value)))
 #define stdc_count_ones_us(value) ((unsigned int)(stdc_count_ones((unsigned short)(value)))
@@ -313,7 +319,7 @@ unsigned _BitInt(8) __stdc_count_ones(unsigned long long value);
 #define stdc_has_single_bit_ull(value) stdc_has_single_bit((unsigned long long)(value))
 
 // C23 7.18.14 Bit Width
-unsigned _BitInt(8) __stdc_bit_width(unsigned long long value);
+__stdc_bitcount_t __stdc_bit_width(unsigned long long value);
 #define stdc_bit_width(value) __stdc_bit_width(value) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
 #define stdc_bit_width_uc(value) ((unsigned int)(stdc_bit_width((unsigned char)(value)))
 #define stdc_bit_width_us(value) ((unsigned int)(stdc_bit_width((unsigned short)(value)))
@@ -378,13 +384,14 @@ void stdc_memreverse8(size_t n, unsigned char ptr[static n]);
 
 // C2Y 7.18.20 Exact-width 8-bit Memory Reversal
 #define __STDC_MEMREVERSE8U(N) \
-inline uint ## N ## _t stdc_memreverse8u ## N(uint ## N ## _t value) {stdc_memreverse8 (N / 8, &value); return(value);}
+inline uint ## N ## _t stdc_memreverse8u ## N(uint ## N ## _t value) {stdc_memreverse8 (N / 8, (unsigned char *)&value); return(value);}
 __STDC_MEMREVERSE8U(8)
 __STDC_MEMREVERSE8U(16)
 __STDC_MEMREVERSE8U(32)
 __STDC_MEMREVERSE8U(64)
 
 // C2Y 7.18.21 Endian-aware 8-bit Load
+#undef _NEAR
 #if defined(__SDCC_mos6502) && !defined(__SDCC_STACK_AUTO)
 #define _NEAR __zp
 #else
@@ -394,28 +401,33 @@ __STDC_MEMREVERSE8U(64)
 #if defined(__SDCC_z80) || defined(__SDCC_z180) || defined(__SDCC_r2k) || defined(__SDCC_r2ka) || defined(__SDCC_r3ka) || defined (__SDCC_ez80) || defined (__SDCC_z80n) || defined(__SDCC_r800)
 #define __memcpy(dst, src, n) __builtin_memcpy(dst, src, n)
 #else
+#if defined(__SDCC_huc6280)
+// huc memcpy needs parameters in DATA (not ZP)
+extern void *__memcpy (void * restrict dest, const void * restrict src, size_t n);
+#else
 extern void *__memcpy (void * restrict dest, const void * _NEAR restrict src, _NEAR size_t n);
+#endif
 #endif
 
 #if __STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_LITTLE__
 #define __STDC_LOAD8(N) \
 inline uint_least ## N ## _t stdc_load8_leu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline uint_least ## N ## _t stdc_load8_beu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline uint_least ## N ## _t stdc_load8_beu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline uint_least ## N ## _t stdc_load8_leu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline uint_least ## N ## _t stdc_load8_beu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline uint_least ## N ## _t stdc_load8_beu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline int_least ## N ## _t stdc_load8_les ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline int_least ## N ## _t stdc_load8_bes ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline int_least ## N ## _t stdc_load8_bes ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline int_least ## N ## _t stdc_load8_les_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline int_least ## N ## _t stdc_load8_bes_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);}
+inline int_least ## N ## _t stdc_load8_bes_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);}
 #else
 #define __STDC_LOAD8(N) \
-inline uint_least ## N ## _t stdc_load8_leu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline uint_least ## N ## _t stdc_load8_leu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline uint_least ## N ## _t stdc_load8_beu ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline uint_least ## N ## _t stdc_load8_leu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline uint_least ## N ## _t stdc_load8_leu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline uint_least ## N ## _t stdc_load8_beu_aligned ## N (const unsigned char ptr[static (N / 8)]) {uint ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline int_least ## N ## _t stdc_load8_les ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline int_least ## N ## _t stdc_load8_les ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline int_least ## N ## _t stdc_load8_bes ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);} \
-inline int_least ## N ## _t stdc_load8_les_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, &value); return(value);} \
+inline int_least ## N ## _t stdc_load8_les_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); stdc_memreverse8(N / 8, (unsigned char *)&value); return(value);} \
 inline int_least ## N ## _t stdc_load8_bes_aligned ## N (const unsigned char ptr[static (N / 8)]) {int ## N ## _t value; __memcpy (&value, ptr, N / 8); return(value);}
 #endif
 __STDC_LOAD8(8)

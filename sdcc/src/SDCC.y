@@ -112,6 +112,7 @@ bool uselessDecl = true;
 %token BITWISEAND UNARYMINUS IPUSH IPUSH_VALUE_AT_ADDRESS IPOP PCALL ENDFUNCTION JUMPTABLE
 %token ROT
 %token CAST CALL PARAM NULLOP BLOCK LABEL RECEIVE SEND ARRAYINIT
+%token POINTER_NONNULL_CHECK
 %token DUMMY_READ_VOLATILE ENDCRITICAL INLINE RESTRICT SMALLC RAISONANCE IAR COSMIC DYNAMICC SDCCCALL PRESERVES_REGS Z88DK_FASTCALL Z88DK_CALLEE Z88DK_SHORTCALL Z88DK_PARAMS_OFFSET
 
 /* C11 */
@@ -1066,7 +1067,9 @@ member_declarator
           unsigned int bitsize;
           $$ = newSymbol (genSymName(NestLevel), NestLevel);
           bitsize = (unsigned int) ulFromVal(constExprValue($2, true));
-          if (!bitsize)
+          if (floatFromVal (constExprValue($2, true)) < 0)
+              werror (E_NEGATIVE_BITFLD_SIZE);
+          else if (!bitsize)
               bitsize = BITVAR_PAD;
           $$->bitVar = bitsize;
           $$->bitUnnamed = 1;
@@ -1075,8 +1078,9 @@ member_declarator
         {
           unsigned int bitsize;
           bitsize = (unsigned int) ulFromVal(constExprValue($3, true));
-
-          if (!bitsize)
+          if (floatFromVal (constExprValue($3, true)) < 0)
+              werror (E_NEGATIVE_BITFLD_SIZE);
+          else if (!bitsize)
             {
               $$ = newSymbol (genSymName(NestLevel), NestLevel);
               $$->bitVar = BITVAR_PAD;
@@ -1891,7 +1895,10 @@ array_abstract_declarator
         DCL_ELEM ($$) = 0;
         if ($1)
           {
-            $1->next = $$;
+            sym_link *p;
+            for (p = $1; p->next; p = p->next)
+              ;
+            p->next = $$;
             $$ = $1;
           }
       }
@@ -1912,7 +1919,10 @@ array_abstract_declarator
           }
         if ($1)
           {
-            $1->next = $$;
+            sym_link *p;
+            for (p = $1; p->next; p = p->next)
+              ;
+            p->next = $$;
             $$ = $1;
           }
       }
@@ -3017,6 +3027,7 @@ type_name
               p->next = $1;
             }
           $$ = $2;
+          processFuncPtr ($$);
           ignoreTypedefType = 0;
         }
    ;
