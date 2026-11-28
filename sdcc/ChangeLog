@@ -1,3 +1,9 @@
+2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/MakeList,
+	  support/regression/tests/sieve.c:
+	  Enable sieve for mcs51, ds390, stm8, sm83 and f8.
+
 2026-11-28 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCgenconstprop.cc (recompute_node): After checking *pp1
