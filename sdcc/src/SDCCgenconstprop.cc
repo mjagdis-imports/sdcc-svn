@@ -50,6 +50,7 @@ operator != (const valinfo &v0, const valinfo &v1)
 struct valinfos
 {
   std::map <int, struct valinfo> map;
+  std::map <int, struct valinfo> referencedValues;
 };
 
 struct cfg_genconstprop_node
@@ -345,6 +346,17 @@ valinfos_unions (iCode *ic, const struct valinfos &v)
   bool change = false;
   for (auto i = v.map.begin(); i != v.map.end(); ++i)
     change |= valinfos_union (ic, i->first, i->second);
+  for (auto i = v.referencedValues.begin(); i != v.referencedValues.end(); ++i)
+    {
+      std::map<int, struct valinfo>::iterator current = ic->valinfos->referencedValues.find (i->first);
+      if (current != ic->valinfos->referencedValues.end ())
+        change |= valinfo_union (&current->second, i->second);
+      else
+        {
+          ic->valinfos->referencedValues[i->first] = i->second;
+          change = true;
+        }
+    }
   return (change);
 }
 
@@ -801,6 +813,18 @@ static void update_out_edges (cfg_t &G, unsigned int i, int key_false, int key_t
       G[*out].map[opkey] = v_false;
 }
 
+static void update_referenced_value_out_edges (cfg_t &G, unsigned int i, int key_false, int key_true, const valinfo &v_false, const valinfo &v_true, int opkey)
+{
+  typedef /*typename*/ boost::graph_traits<cfg_t>::out_edge_iterator out_iter_t;
+  out_iter_t out, out_end;
+  boost::tie(out, out_end) = boost::out_edges(i, G);
+  for(; out != out_end; ++out)
+    if (G[boost::target(*out, G)].ic->key == key_true)
+      G[*out].referencedValues[opkey] = v_true;
+    else if (G[boost::target(*out, G)].ic->key == key_false)
+      G[*out].referencedValues[opkey] = v_false;
+}
+
 static void
 recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, bool externchange, int end_it_quickly)
 {
@@ -885,6 +909,13 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
                     }
                 }
               update_out_edges (G, i, key_false, key_true, v_false, v_true, ic->left->key);
+              iCode *def = ic->prev;
+              if (def && def->op == GET_VALUE_AT_ADDRESS && isOperandEqual (def->result, ic->left) &&
+                  IS_PTR (operandType (ic->left)) && IS_SYMOP (def->left) && !IS_OP_VOLATILE (def->left) &&
+                  (IS_ITEMP (def->left) || OP_SYMBOL (def->left)->islocal &&
+                   !OP_SYMBOL (def->left)->addrtaken && !IS_STATIC (OP_SYMBOL (def->left)->etype)) &&
+                  !isVolatile (operandType (def->left)->next))
+                update_referenced_value_out_edges (G, i, key_false, key_true, v_false, v_true, def->left->key);
             }
           // A pointer equal to a known non-null pointer is also non-null.
           // Use the adjacent comparison so its operands still have the compared values.
@@ -946,6 +977,9 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
       if (ic->resultvalinfo)
         G[*out].map[ic->result->key] = *ic->resultvalinfo;
 
+      if (resultsym && G[*out].referencedValues.find (ic->result->key) != G[*out].referencedValues.end ())
+        G[*out].referencedValues[ic->result->key].nonnull = false;
+
       // Invalidate valinfo for operands that might have been written via pointer, from other functions, etc.
       if (ic->op == SET_VALUE_AT_ADDRESS || POINTER_SET (ic) || ic->op == FUNCTION || (ic->op == CALL || ic->op == PCALL) && (!IS_SYMOP (ic->left) || !OP_SYMBOL (ic->left)->funcPure))
         {
@@ -959,6 +993,19 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
               }
             else
               G[*out].map[i->first] = i->second;
+
+        }
+
+      bool indirectStore = ic->op == SET_VALUE_AT_ADDRESS || POINTER_SET (ic);
+      if (indirectStore || ic->op == FUNCTION || ic->op == CALL || ic->op == PCALL ||
+          resultsym && !IS_ITEMP (ic->result) &&
+          (resultsym->addrtaken || !resultsym->islocal || IS_STATIC (resultsym->etype)))
+        {
+          // A whole pointer store of a non-null value preserves non-nullness.
+          if (!(indirectStore && ic->result && IS_PTR (operandType (ic->result)) &&
+                IS_PTR (operandType (ic->result)->next) && !rightvalinfo.anything && rightvalinfo.nonnull))
+            for (auto &entry : G[*out].referencedValues)
+              entry.second.nonnull = false;
         }
 
       if (resultsym)
@@ -1051,6 +1098,12 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             }
           resultvalinfo.max -= resultvalinfo.minsize;
         }
+      else if (ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (ic->left) &&
+               !IS_OP_VOLATILE (ic->result) &&
+               !isVolatile (operandType (ic->left)->next) &&
+               ic->valinfos->referencedValues.find (ic->left->key) != ic->valinfos->referencedValues.end () &&
+               ic->valinfos->referencedValues[ic->left->key].nonnull)
+        resultvalinfo.nonnull = true;
       else if (ic->op == '!')
         {
           resultvalinfo.nothing = leftvalinfo.nothing;
@@ -1204,6 +1257,9 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         G[0].ic->valinfos->map[G[i].ic->right->key] = getParamValinfo (G[i].ic->right);
       if (POINTER_SET (G[i].ic) && IS_SYMOP (G[i].ic->result) && OP_SYMBOL (G[i].ic->result)->ismyparm)
         G[0].ic->valinfos->map[G[i].ic->result->key] = getParamValinfo (G[i].ic->result);
+      if (G[i].ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (G[i].ic->left) &&
+          IS_PTR (operandType (G[i].ic->result)))
+        G[0].ic->valinfos->referencedValues[G[i].ic->left->key] = getTypeValinfo (operandType (G[i].ic->result), true);
       // Const objects cannot be modified through an escaped address. Test the
       // declared object type, not the type of a pointer used to access it.
       // Keep volatile objects conservative.

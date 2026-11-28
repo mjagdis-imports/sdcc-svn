@@ -1,3 +1,15 @@
+2026-11-28 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (recompute_node): After checking *pp1
+	  for null, retain the non-null inference across a store of a
+	  known non-null pointer through *pp2 (bug #3957). Discard the
+	  inference if the store writes a possibly null pointer or a
+	  non-pointer value.
+	* support/valdiag/tests/bug-3957.c: Check that a known non-null
+	  pointer store through a possible alias does not trigger
+	  warning 355 at the subsequent dereference. Check that
+	  potentially invalidating stores still lead to the warning.
+
 2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/peeph.def:
