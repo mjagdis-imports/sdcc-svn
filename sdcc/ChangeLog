@@ -1,16 +1,22 @@
 2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/mcs51/gen.c,
+	  support/regression/tests/bug-4158.c:
+	  Fix bug #4158, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-4158.patch.
+
+2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/SDCCast.c,
 	  support/valdiag/tests/bug-2639.c:
 	  Fix bug #2639, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2639.patch.
 	* src/SDCC.y,
 	  support/valdiag/tests/bug-2893.c:
-	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch
+	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch.
 	* support/regression/tests/bug-3873.c:
 	  Enable no-longer-failing test (was bug #3875).
 	* src/mcs51/gen.c,
 	  support/regression/tests/funcptrcmp.c.in:
-	  Fix bug #3903, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3903.patch
+	  Fix bug #3903, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3903.patch.
 
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
