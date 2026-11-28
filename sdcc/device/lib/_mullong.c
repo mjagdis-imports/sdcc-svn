@@ -1,8 +1,9 @@
 /*-------------------------------------------------------------------------
-   _mullong.c - routine for multiplication of 32 bit (unsigned) long
+   __mullong.c - routine for multiplication of 32 bit (unsigned) long
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
-   Copyright (C) 1999, Jean Louis VERN jlvern@writeme.com
+   Copyright (C) 1999, Jean-Louis Vern <jlvern AT gmail.com>
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta AT ieee.org>
+   Modified for pic16 port by - Vangelis Rokas <vrokas AT otenet.gr> (2004)
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -32,13 +33,12 @@
 
 #include <sdcc-lib.h>
 
+#include <stdbit.h>
 
 struct some_struct {
 	short a ;
 	char b;
 	long c ;};
-	
-#include <stdbit.h>
 
 #if __STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_BIG__
 union bil {
@@ -54,10 +54,6 @@ union bil {
         unsigned long l;
         struct { unsigned char b0; unsigned short i12; unsigned char b3;} bi;
 } ;
-#endif
-
-#if defined(__SDCC)
- #include <sdcc-lib.h>
 #endif
 
 #define bcast(x) ((union bil _AUTOMEM *)&(x))
@@ -84,7 +80,7 @@ union bil {
 // currently the original code without u fails with --xstack
 // it runs out of pointer registers
 long
-_mullong (long a, long b) __SDCC_NONBANKED
+__mullong (long a, long b) __SDCC_NONBANKED
 {
         union bil t, u;
 
@@ -118,14 +114,19 @@ _mullong (long a, long b) __SDCC_NONBANKED
    but on r2k it is affected by a hardware bug, and not used by sdcc.
  */
 long
-_mullong (long a, long b) __SDCC_NONBANKED
+__mullong (long a, long b) __SDCC_NONBANKED
 {
   unsigned short i12;
 
   bcast(a)->i.hi *= bcast(b)->i.lo;
   bcast(a)->i.hi += bcast(b)->i.hi * bcast(a)->i.lo;
 
-  /* only (a->i.lo * b->i.lo) 16x16->32 to do. asm? */
+  // only (a->i.lo * b->i.lo) 16x16->32 left to do.
+
+#if defined(__SDCC_z80) || defined(__SDCC_r4k) || defined(__SDCC_r5k) || defined(__SDCC_r6k) || defined(__SDCC_r800) // Do it as a single 16x16->32 multiplication if that is cheaper than four 8x8->16 on the target.
+  b = (unsigned long)(bcast(a)->i.lo) * (unsigned long)(bcast(b)->i.lo); // Needs target support! If the target does not have support for such multiplications, sdcc will use a 32x32->32 multiplication here, i.e. just recurse into this very function.
+  bcast(a)->i.lo = 0;
+#else // Do it via 8x8->16 multiplications
   bcast(a)->i.hi += bcast(a)->b.b1 * bcast(b)->b.b1;
 
   i12 = bcast(b)->b.b0 * bcast(a)->b.b1;
@@ -137,12 +138,13 @@ _mullong (long a, long b) __SDCC_NONBANKED
   bcast(a)->i.lo  = bcast(a)->b.b0 * bcast(b)->b.b0;
 
   bcast(b)->bi.b0 = 0;
+#endif
 
   return a + b;
 }
 #else
 long
-_mullong (long a, long b) __SDCC_NONBANKED
+__mullong (long a, long b) __SDCC_NONBANKED
 {
         union bil t;
 

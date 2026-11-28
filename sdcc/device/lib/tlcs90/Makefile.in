@@ -8,9 +8,8 @@ abs_top_builddir = @abs_top_builddir@
 include $(srcdir)/../common_files.mk
 
 # user configuration
-VPATH		= $(srcdir):$(srcdir)/../rabbit-common:$(std_lib_dirs)
+VPATH		= $(srcdir):$(srcdir)/../rab-common:$(std_lib_dirs)
 AS 		= $(top_builddir)/bin/sdastlcs90
-EXTRA_CFLAGS 	= --max-allocs-per-node 25000
 PORT_CRT	= crt0.rel
 LIB_TYPE	= @LIB_TYPE@
 LIB		= tlcs90.lib
@@ -21,8 +20,7 @@ PORT_SDCC = $(COMMON_SDCC) \
   crtenter \
   mulchar \
   __sdcc_call_hl \
-  __sdcc_call_iy \
-  _startup
+  __sdcc_call_iy
 
 PORT_FLOAT = $(COMMON_FLOAT)
 

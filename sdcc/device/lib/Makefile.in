@@ -160,27 +160,27 @@ TARGETS        += model-z80n
 endif
 
 ifeq ($(OPT_DISABLE_R2K), 0)
-TARGETS        += model-r2k
+TARGETS        += model-r2k-small
 endif
 
 ifeq ($(OPT_DISABLE_R2KA), 0)
-TARGETS        += model-r2ka
+TARGETS        += model-r2ka-small
 endif
 
 ifeq ($(OPT_DISABLE_R3KA), 0)
-TARGETS        += model-r3ka
+TARGETS        += model-r3ka-small
 endif
 
 ifeq ($(OPT_DISABLE_R4K), 0)
-TARGETS        += model-r4k
+TARGETS        += model-r4k-small
 endif
 
 ifeq ($(OPT_DISABLE_R5K), 0)
-TARGETS        += model-r5k
+TARGETS        += model-r5k-small
 endif
 
 ifeq ($(OPT_DISABLE_R6K), 0)
-TARGETS        += model-r6k
+TARGETS        += model-r6k-small
 endif
 
 ifeq ($(OPT_DISABLE_TLCS90), 0)
@@ -196,7 +196,7 @@ TARGETS        += model-r800
 endif
 
 ifeq ($(OPT_DISABLE_STM8), 0)
-TARGETS        += model-stm8
+TARGETS        += model-stm8-medium
 TARGETS        += model-stm8-large
 endif
 
@@ -244,7 +244,7 @@ objects-mcs51:
 objects-pic14:
 	$(MAKE) build-dir
 	$(MAKE) port-specific-objects-pic14
-	$(MAKE) clean_intermediate-pic
+	$(MAKE) clean_intermediate-pic14
 
 objects-pic16:
 	$(MAKE) build-dir
@@ -341,34 +341,34 @@ model-z80n:
 	  $(MAKE) MODELFLAGS="-mz80n" PORT=z80n objects OEXT=.o || exit 1; \
 	fi
 
-model-r2k:
+model-r2k-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr2k" PORT=r2k objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr2k" PORT=r2k-small objects OEXT=.o || exit 1; \
 	fi
 
-model-r2ka:
+model-r2ka-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr2ka" PORT=r2ka objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr2ka" PORT=r2ka-small objects OEXT=.o || exit 1; \
 	fi
 
-model-r3ka:
+model-r3ka-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr3ka" PORT=r3ka objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr3ka" PORT=r3ka-small objects OEXT=.o || exit 1; \
 	fi
 
-model-r4k:
+model-r4k-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr4k" PORT=r4k objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr4k" PORT=r4k-small objects OEXT=.o || exit 1; \
 	fi
 
-model-r5k:
+model-r5k-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr5k" PORT=r5k objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr5k" PORT=r5k-small objects OEXT=.o || exit 1; \
 	fi
 
-model-r6k:
+model-r6k-small:
 	if grep '^z80$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mr6k" PORT=r6k objects OEXT=.o || exit 1; \
+	  $(MAKE) MODELFLAGS="-mr6k" PORT=r6k-small objects OEXT=.o || exit 1; \
 	fi
 
 model-tlcs90:
@@ -426,9 +426,9 @@ model-huc6280:
 	  $(MAKE) MODELFLAGS="-mhuc6280" PORT=huc6280 objects || exit 1; \
 	fi
 
-model-stm8:
+model-stm8-medium:
 	if grep '^stm8$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) MODELFLAGS="-mstm8" PORT=stm8 objects || exit 1; \
+	  $(MAKE) MODELFLAGS="-mstm8" PORT=stm8-medium objects || exit 1; \
 	fi
 
 model-stm8-large:
@@ -468,7 +468,7 @@ model-f8l:
 
 model-pic16:
 	if grep '^pic16$$' $(top_builddir)/ports.build > /dev/null; then \
-	  $(MAKE) PORT=pic16 objects-pic16; \
+	  $(MAKE) MODELFLAGS="-mpic16" PORT=pic16 objects; \
 	fi
 
 model-pic14:
@@ -499,100 +499,24 @@ port-specific-objects-pic16:
 	  cp -f $(PORT)/*/crt0*.o $(PORTDIR); \
 	fi || :
 
+
 port-specific-objects-pic14:
-	if [ -f $(PORT)/Makefile ]; then \
-	  $(MAKE) -C $(PORT) || exit 1; \
-          find $(PORT) -name 'lib*.a' | while read i; do \
-            cp -f "$$i" $(PORTDIR)/`basename "$$i" .a`.lib; \
-          done; \
-	fi || :
+	$(MAKE) -C $(PORT)/regular PORT=$(PORT) MODELFLAGS="-mpic14 -p16f877"
+	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1718" 
 
-ifeq ($(LIB_TYPE), SDCCLIB)
 
-$(PORTDIR)/libfloat.lib: $(OBJECTS_FLOAT)
-	$(top_builddir)/bin/sdcclib -a $(PORTDIR)/libfloat.lib $(OBJECTS_FLOAT)
-
-$(PORTDIR)/libint.lib: $(OBJECTS_INT)
-	$(top_builddir)/bin/sdcclib -a $(PORTDIR)/libint.lib $(OBJECTS_INT)
-
-$(PORTDIR)/liblong.lib: $(OBJECTS_LONG)
-	$(top_builddir)/bin/sdcclib -a $(PORTDIR)/liblong.lib $(OBJECTS_LONG)
-
-$(PORTDIR)/liblonglong.lib: $(OBJECTS_LONGLONG)
-	$(top_builddir)/bin/sdcclib -a $(PORTDIR)/liblonglong.lib $(OBJECTS_LONGLONG)
-
-$(PORTDIR)/libsdcc.lib: $(OBJECTS_SDCC)
-	$(top_builddir)/bin/sdcclib -a $(PORTDIR)/libsdcc.lib $(OBJECTS_SDCC)
-
-else
-  ifeq ($(LIB_TYPE), AR)
-
-$(PORTDIR)/libfloat.lib: $(OBJECTS_FLOAT)
-	${SDAR} -rcSD $(PORTDIR)/libfloat.lib $(OBJECTS_FLOAT)
-
-$(PORTDIR)/libint.lib: $(OBJECTS_INT)
-	${SDAR} -rcSD $(PORTDIR)/libint.lib $(OBJECTS_INT)
-
-$(PORTDIR)/liblong.lib: $(OBJECTS_LONG)
-	${SDAR} -rcSD $(PORTDIR)/liblong.lib $(OBJECTS_LONG)
-
-$(PORTDIR)/liblonglong.lib: $(OBJECTS_LONGLONG)
-	${SDAR} -rcSD $(PORTDIR)/liblonglong.lib $(OBJECTS_LONGLONG)
-
-$(PORTDIR)/libsdcc.lib: $(OBJECTS_SDCC)
-	${SDAR} -rcSD $(PORTDIR)/libsdcc.lib $(OBJECTS_SDCC)
-
-  else
-    ifeq ($(LIB_TYPE), RANLIB)
-
-$(PORTDIR)/libfloat.lib: $(OBJECTS_FLOAT)
-	${SDAR} -rcD $(PORTDIR)/libfloat.lib $(OBJECTS_FLOAT)
-
-$(PORTDIR)/libint.lib: $(OBJECTS_INT)
-	${SDAR} -rcD $(PORTDIR)/libint.lib $(OBJECTS_INT)
-
-$(PORTDIR)/liblong.lib: $(OBJECTS_LONG)
-	${SDAR} -rcD $(PORTDIR)/liblong.lib $(OBJECTS_LONG)
-
-$(PORTDIR)/liblonglong.lib: $(OBJECTS_LONGLONG)
-	${SDAR} -rcD $(PORTDIR)/liblonglong.lib $(OBJECTS_LONGLONG)
-
-$(PORTDIR)/libsdcc.lib: $(OBJECTS_SDCC)
-	${SDAR} -rcD $(PORTDIR)/libsdcc.lib $(OBJECTS_SDCC)
-
-    else
-
-$(PORTDIR)/libfloat.lib: $(OBJECTS_FLOAT)
-	rm -f $(PORTDIR)/libfloat.lib
-	for i in $(notdir $(basename $(OBJECTS_FLOAT))); do echo $$i >> $(PORTDIR)/libfloat.lib; done
-	cp $(OBJECTS_FLOAT) $(PORTDIR)
-
-$(PORTDIR)/libint.lib: $(OBJECTS_INT)
-	rm -f $(PORTDIR)/libint.lib
-	for i in $(notdir $(basename $(OBJECTS_INT))); do echo $$i >> $(PORTDIR)/libint.lib; done
-	cp $(OBJECTS_INT) $(PORTDIR)
-
-$(PORTDIR)/liblong.lib: $(OBJECTS_LONG)
-	rm -f $(PORTDIR)/liblong.lib
-	for i in $(notdir $(basename $(OBJECTS_LONG))); do echo $$i >> $(PORTDIR)/liblong.lib; done
-	cp $(OBJECTS_LONG) $(PORTDIR)
-
-$(PORTDIR)/liblonglong.lib: $(OBJECTS_LONGLONG)
-	rm -f $(PORTDIR)/liblonglong.lib
-	for i in $(notdir $(basename $(OBJECTS_LONGLONG))); do echo $$i >> $(PORTDIR)/liblonglong.lib; done
-	cp $(OBJECTS_LONGLONG) $(PORTDIR)
-
-$(PORTDIR)/libsdcc.lib: $(OBJECTS_SDCC)
-	rm -f $(PORTDIR)/libsdcc.lib
-	for i in $(notdir $(basename $(OBJECTS_SDCC))); do echo $$i >> $(PORTDIR)/libsdcc.lib; done
-	cp $(OBJECTS_SDCC) $(PORTDIR)
-
-    endif
-  endif
-endif
+#	if [ -f $(PORT)/Makefile ]; then \
+#	  $(MAKE) -C $(PORT) || exit 1; \
+#          find $(PORT) -name 'lib*.a' | while read i; do \
+#            cp -f "$$i" $(PORTDIR)/`basename "$$i" .a`.lib; \
+#          done; \
+#	fi || :
 
 clean_intermediate:
 	rm -f $(PORTDIR)/*.lst $(PORTDIR)/*.sym
+
+clean_intermediate-pic14:
+	rm -f $(PORTDIR)/*/*.lst $(PORTDIR)/*/*.sym
 
 clean_intermediate-pic:
 	$(MAKE) -C $(PORT) clean-intermediate
@@ -600,34 +524,26 @@ clean_intermediate-pic:
 # Compiling and installing everything and running test
 # ---------------------------------------------------
 install: all installdirs
-	[ ! -d "$(BUILDDIR)" ] || $(CP_U) -r $(BUILDDIR)/* $(sdcc_libdir)
-	$(CP_U) -r $(srcdir)/mcs51-small $(srcdir)/mcs51-medium $(srcdir)/mcs51-large $(srcdir)/mcs51-huge \
-		$(srcdir)/ds390 $(srcdir)/ds400 \
-		$(srcdir)/z80 $(srcdir)/z180 $(srcdir)/z80n $(srcdir)/r800 \
-		$(srcdir)/r2k $(srcdir)/r2ka $(srcdir)/r3ka $(srcdir)/r4k $(srcdir)/r5k $(srcdir)/r6k $(srcdir)/tlcs90 $(srcdir)/ez80 \
-		$(srcdir)/sm83 \
-		$(srcdir)/hc08 $(srcdir)/s08 \
-		$(srcdir)/mos6502 $(srcdir)/mos65c02 $(srcdir)/huc6280 \
-		$(srcdir)/stm8 \
-		$(srcdir)/pdk13 $(srcdir)/pdk14 $(srcdir)/pdk15 \
-		$(srcdir)/f8 $(srcdir)/f8l \
-		$(srcdir)/pic14 $(srcdir)/pic16 $(srcdir)/*.c $(sdcc_libdir)/src
-	$(CP_U) -r $(RELPORTS) $(sdcc_libdir)/src
-
-	for src in $(RELPORTS); do \
-	  find $(sdcc_libdir)/src/$$src -depth \
+	for port in $(RELPORTS); do \
+	  if [ -d "$(BUILDDIR)/$$port" ]; then \
+	    $(CP_U) -r $(BUILDDIR)/$$port $(sdcc_libdir); \
+	    $(CP_U) -r $(srcdir)/$$port $(sdcc_libdir)/src; \
+	  fi; \
+	done
+	if ls $(BUILDDIR) | grep -q -E '(mcs51|ds390|ds400)'; then $(CP_U) -r $(srcdir)/mcs51-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(mos|huc)'; then $(CP_U) -r $(srcdir)/mos-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(^z80|z180|r800)'; then $(CP_U) -r $(srcdir)/z80-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(r[2-6]k|tlcs|ez80)'; then $(CP_U) -r $(srcdir)/rabbit-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(pdk)'; then $(CP_U) -r $(srcdir)/pdk-common $(sdcc_libdir)/src; fi
+	$(CP_U) $(srcdir)/*.c $(sdcc_libdir)/src
+	find $(sdcc_libdir)/src -depth \
 	    \( -name '*.rel' -o -name '*.dump*' -o -name '*.sym' -o -name '*.o' -o -name '*.lib' -o \
 	    -name '*.lst' -o -name '*.asm' -o -name '.svn' -o -name 'autom4te.cache' -o \
 	    -name 'build' -o -name 'bin' -o -name 'Makefile*' -o -name 'config*' -o \
 	    -name 'depcomp' -o -name 'missing' -o -name 'install-sh' -o \
 	    -name 'bootstrap.sh' \) \
-	    -exec rm -rf {} + ; \
-	done
-	find $(sdcc_libdir)/src/mcs51 -depth \
-	  \( -name '*.rel' -o -name '*.dump*' -o -name '*.sym' -o -name '*.o' -o -name '*.lib' -o \
-	  -name '*.lst' -o -name '.svn' -o -name 'build' -o -name 'bin' -o \
-	  -name 'Makefile*' \) \
-	  -exec rm -rf {} +
+	    -exec rm -rf {} +
+
 
 # Deleting all the installed files
 # --------------------------------
@@ -647,11 +563,8 @@ installcheck:
 # Creating installation directories
 # ---------------------------------
 installdirs:
-	for model in $(MODELS); do \
-	  mkdir -p $(sdcc_libdir)/$$model; \
-	done
-	for libdir in $(RELPORTS); do \
-	  mkdir -p $(sdcc_libdir)/$$libdir; \
+	for port in $(RELPORTS); do \
+	  if [ -d "$(BUILDDIR)/$$port" ]; then mkdir -p $(sdcc_libdir)/$$port; fi; \
 	done
 	mkdir -p $(sdcc_libdir)/src
 
@@ -693,3 +606,4 @@ checkconf:
 
 Makefile: $(srcdir)/Makefile.in
 	cd $(top_builddir); ./config.status device/lib/Makefile
+

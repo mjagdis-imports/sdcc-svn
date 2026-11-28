@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-   _strcat.c - part of string library functions
+   strcat.c - part of string library functions
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta at usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,12 +30,16 @@
 
 char * strcat ( char * dst, const char * src )
 {
-        char * cp = dst;
+  char * cp = dst;
 
-        while( *cp )
-                cp++;                   /* find end of dst */
+  /* find end of dst */
+  while( *cp )
+    cp++;
 
-        while( *cp++ = *src++ ) ;       /* Copy src to end of dst */
+  /* Copy src to end of dst */
+  while( *cp++ = *src++ )
+    ;
 
-        return( dst );                  /* return dst */
+  /* return dst */
+  return dst;
 }

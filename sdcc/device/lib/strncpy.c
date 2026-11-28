@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-   _strncpy.c - part of string library functions
+   strncpy.c - part of string library functions
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta at usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,18 +30,21 @@
 
 #undef strncpy /* Avoid conflict with builtin strncpy() in Z80 and some related ports */
 
-char *strncpy ( char * d, const char * s, size_t n )
+char *
+strncpy ( char *d, const char *s, size_t n )
 {
-	register char * d1 =  d;
+  register char * d1 =  d;
 
-	while ( n && *s )
-	{
-		n-- ;
-		*d++ = *s++ ;
-	}
-	while ( n-- )
-	{
-		*d++ = '\0' ;
-	}
-	return d1;
+  while ( n && *s )
+    {
+      n-- ;
+      *d++ = *s++ ;
+    }
+
+  while ( n-- )
+    {
+      *d++ = '\0' ;
+    }
+
+  return d1;
 }

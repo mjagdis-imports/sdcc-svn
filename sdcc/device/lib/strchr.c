@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-   _strchr.c - part of string library functions
+   strchr.c - part of string library functions
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta at usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -36,10 +36,10 @@ char * strchr ( const char * string, _NEAR char ch )
 char * strchr ( const char * string, int ch )
 #endif
 {
-	while (*string && *string != (char)ch)
-		string++;
+  while (*string && *string != (char)ch)
+    string++;
 
-	if (*string == (char)ch)
-		return((char *)string);
-	return ( NULL );
+  if (*string == (char)ch)
+    return((char *)string);
+  return NULL;
 }

@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-   _modslong.c - routine for modulus of 32 bit signed long
+   __modslong.c - routine for modulus of 32 bit signed long
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta AT usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -29,7 +29,7 @@
 #include <sdcc-lib.h>
 
 long
-_modslong (long a, long b) __SDCC_NONBANKED
+__modslong (long a, long b) __SDCC_NONBANKED
 {
   long r;
 

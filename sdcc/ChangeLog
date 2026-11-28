@@ -1,3 +1,915 @@
+2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/mcs51/gen.c,
+	  support/regression/tests/bug-4158.c:
+	  Fix bug #4158, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-4158.patch.
+
+2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  support/valdiag/tests/bug-2639.c:
+	  Fix bug #2639, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2639.patch.
+	* src/SDCC.y,
+	  support/valdiag/tests/bug-2893.c:
+	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch.
+	* support/regression/tests/bug-3873.c:
+	  Enable no-longer-failing test (was bug #3875).
+	* src/mcs51/gen.c,
+	  support/regression/tests/funcptrcmp.c.in:
+	  Fix bug #3903, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3903.patch.
+
+2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/MakeList,
+	  support/regression/tests/sieve.c:
+	  Enable sieve for mcs51, ds390, stm8, sm83 and f8.
+	* src/pic16/glue.c,
+	  support/regression/tests/bitfields-bits1.c.in,
+	  support/regression/tests/bitfields-checks.c.in,
+	  support/regression/tests/bitfields-dead-loop.c.in,
+	  support/regression/tests/bitfields-nibbles.c.in:
+	  Fix bug #4275.
+
+2026-11-28 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (recompute_node): After checking *pp1
+	  for null, retain the non-null inference across a store of a
+	  known non-null pointer through *pp2 (bug #3957). Discard the
+	  inference if the store writes a possibly null pointer or a
+	  non-pointer value.
+	* support/valdiag/tests/bug-3957.c: Check that a known non-null
+	  pointer store through a possible alias does not trigger
+	  warning 355 at the subsequent dereference. Check that
+	  potentially invalidating stores still lead to the warning.
+
+2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def:
+	  Optimise some 32-bit loads.
+	* support/regression/ports/ucr800/spec.mk,
+	  support/regression/ports/ucz180/spec.mk,
+	  support/regression/ports/ucz80/spec.mk,
+	  support/regression/ports/ucz80n/spec.mk:
+	  Move data segment to get more code memory at the expense of data memory in regression tests.
+	* support/regression/tests/feature-request-1043.c:
+	  Partially disable a test for pdk15, which has not enough code memory.
+
+2026-11-27 Gabriele Gorla <gorlik@yahoo.com>
+
+	* configure,
+	  configure.ac,
+	  device/lib/pic14/enhanced/Makefile.in,
+	  device/lib/pic14/regular/Makefile.in,
+	  device/lib/pic16/Makefile.in:
+	  Detect location of gputils instead of hardcoded /usr/bin.
+	* device/lib/pic14/Makefile:
+	  Add cleaning of pic14 library.
+	* configure,
+	  configure.ac:
+	  Generate DS390/DS400 makefiles only when necessary. 
+	* support/regression/ports/pic16/spec.mk:
+	  Use pic18f4620 for the regression (more memory).
+	* src/pic16/gen.c:
+	  Fix PIC16 cast to bool.
+	* support/regression/tests/bitfields-checks.c.in:
+	  Fix the test for mcs51, ds390 and pdk.
+	* support/regression/tests/bug-2304.c:
+	  Fix the test for PIC14 and PIC16.
+	* support/regression/tests/bitfields-bits1.c.in,
+	  support/regression/tests/bitfields-checks.c.in,
+	  support/regression/tests/bitfields-dead-loop.c.in,
+	  support/regression/tests/bitfields-nibbles.c.in:
+	  Enable tests for mcs51, ds390 and pdk. Fix bug #3211
+
+2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def:
+	  Optimistion for mask following right shift.
+
+2026-11-27 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (checkNullIval): Resolve and decorate a copy of
+	  the pointer initialiser for the early null conversion check.
+	  Decorating the original call before inline expansion left it
+	  marked as decorated after the inliner rewrote it. The later
+	  decoration pass then skipped the rewritten subtree, leaving
+	  an argument without type information when generating iCode.
+	  Propagate the checked flag back to the original expression
+	  when the early check has already issued a diagnostic.
+	* support/valdiag/tests/null-to-nonoptional.c: Compile a pointer
+	  initialiser that calls an inline function with warning 378
+	  enabled. Expect no diagnostic.
+
+2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/ports.mk,
+	  device/lib/Makefile.in,
+	  device/lib/stm8-medium,
+	  device/lib/r?k-small,
+	  device/lib/r?ka-small,
+	  configure.ac,
+	  configure.in,
+	  src/stm8/main.c,
+	  src/z80/main.c,
+	  support/scripts/sdcc.nsi,
+	  support/regression/ports/stm8/spec.mk,
+	  support/regression/ports/ucr?k/spec.mk,
+	  support/regression/ports/ucr?ka/spec.mk,
+	  .version:
+	  Make default model explicit in library paths for stm8 and rab.
+	* src/pdk/gen.c:
+	  Fix pdk codegen for unused result on read from pointer to volatile.
+
+2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/common_files.mk,
+	  src/SDCCsymt.c,
+	  device/lib/__s*longlong.c,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in:
+	  Move long long shift support functions into implementation namespace.
+	* device/lib/rab-common,
+	  device/lib/ez80/Makefile.in,
+	  device/lib/r?k/Makefile.in,
+	  device/lib/r?k/crt0.s,
+	  device/lib/r?ka/Makefile.in,
+	  device/lib/tlcs90/Makefile.in:
+	  Rename rabbit-common to rab-common, since rab is what we use for Rabbits in all other filenames.
+
+2026-11-26 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic16/string.h,
+	  device/include/string.h,
+	  device/lib/__ltoa.c,
+	  device/lib/__memcpy.c,
+	  device/lib/_modslong.c,
+	  device/lib/_moduchar.c,
+	  device/lib/_modulong.c,
+	  device/lib/_mullong.c,
+	  device/lib/memcmp.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/ltoa.c:
+	  Preparing for bug #1698 fix.
+	* device/lib/pic16/crt0iz.c,
+	  device/non-free/lib/pic14/Makefile.common.in,
+	  device/non-free/lib/pic16/Makefile.common,
+	  device/non-free/lib/pic16/Makefile.in,
+	  device/non-free/lib/pic16/libdev/Makefile.in:
+	  Fix several warnings in pic library build.
+	* support/regression/ports/uc6502/spec.mk:
+	  Remove unused variable.
+
+2026-11-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (recompute_node): Propagate non-nullness
+	  when a pointer compares equal to a known non-null pointer
+	  (bug #4271).
+	* support/valdiag/tests/bug-4271.c: Test warning 355 after pointer
+	  comparisons on equal, unequal and merged paths, including
+	  short-circuit conditions.
+
+2026-11-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCerr.h, src/SDCCerr.c: Add disabled-by-default warning
+	  W_NULL_TO_NONOPTIONAL (378), and query its enablement state.
+	* src/SDCCast.h, src/SDCCast.c: Diagnose implicit conversions of explicit
+	  null pointer constants in arguments, assignments and returns. Check
+	  conditional null arms against the destination, retaining source arms
+	  through folding. Preserve explicit pointer-cast provenance.
+	* src/SDCCsymt.h, src/SDCCsymt.c, src/SDCCval.c, src/SDCCglue.c:
+	  Check supplied pointer initialisers while processing declarations,
+	  including --syntax-only. Preserve suppression through later emission
+	  and redeclarations. Distinguish empty initialisers and generated zeros
+	  from explicit null constants when copying and lowering initialisers.
+	* doc/sdccman.lyx: Add a null-pointer diagnostics subsection under
+	  _Optional, documenting warning 378 and how to enable it.
+	* support/valdiag/tests/null-to-nonoptional.c: Cover explicit null constants,
+	  object and function pointers, conversion contexts, nested qualifiers,
+	  conditionals, generic selections, casts, comparisons and warning controls.
+
+2026-11-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y: Make for declarations visible while parsing the
+	  condition and iteration expression (bug #4150).
+	* support/regression/tests/bug-4150.c: Test type queries in the
+	  loop header, with and without inlining, and outer-name shadowing.
+	* support/valdiag/tests/bug-4150.c: Check scope after the loop.
+
+2026-11-26 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/main.c:
+	  Lift 256-entry jump table limit for z80.
+
+2026-11-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose subscripting incomplete
+	types and void pointers (bug #4086)
+
+2026-11-25 Lishin <lishin1008@gmail.com>
+
+	* src/ds390/gen.c (stackAdjust, emitPassStructReturnPointer,
+	  emitStructReturnFromDptr, genStructReturn): Improve struct return
+	  copying and stack address calculation.
+	* support/regression/tests/ds390-structreturn-static.c:
+	  Test a 300-byte struct return.
+
+2026-11-25 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/MakeList,
+	  support/regression/tests/gcc-torture-execute-20060110-1.c,
+	  support/regression/tests/gcc-torture-execute-20060127-1.c,
+	  support/regression/tests/gcc-torture-execute-921029-1.c,
+	  support/regression/tests/gcc-torture-execute-950704-1.c:
+	  Enable several long long tests for PIC16.
+	* support/regression/ports/pic16/support.c:
+	  Disable WDT.
+	* device/non-free/lib/pic16/Makefile.common,
+	  device/non-free/lib/pic16/Makefile.in,
+	  device/non-free/lib/pic16/configure,
+	  device/non-free/lib/pic16/configure.ac,
+	  device/non-free/lib/pic16/libdev/Makefile.in,
+	  src/SDCCutil.c:
+	  Fix bug #4112
+	* device/include/pic16/string.h,
+	  device/include/string.h,
+	  device/lib/_divschar.c,
+	  device/lib/_divsint.c,
+	  device/lib/_modschar.c,
+	  device/lib/_modsint.c,
+	  device/lib/_moduint.c,
+	  device/lib/_mulint.c,
+	  device/lib/pic16/_divsint.c,
+	  device/lib/pic16/_modsint.c,
+	  device/lib/pic16/strpbrk.c,
+	  device/lib/strcat.c,
+	  device/lib/strchr.c,
+	  device/lib/strcmp.c,
+	  device/lib/strncmp.c,
+	  device/lib/strncpy.c,
+	  device/lib/strtok.c:
+	  Make PIC16 use the common implementation for several libsdcc and libc functions.
+
+2026-11-25 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCopt.c (foldFinalIntegerCast): Fold same-width casts
+	  into unsigned &, |, ^ and ~ operations.
+	* support/regression/tests/bug-4168-bits.c.in: Test masks, negative
+	  values, zero and the sign bit.
+
+2026-11-25 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCopt.c (foldFinalIntegerCast): Fold same-width casts
+	  into unsigned subtraction.
+	* support/regression/tests/bug-4168-sub.c.in: Test both operand
+	  positions, negative values and wraparound.
+
+2026-11-25 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCopt.c (foldFinalIntegerCast): Fold single-use,
+	  same-width signed-to-unsigned casts into adjacent unsigned
+	  additions to avoid redundant copies and reduce spill storage
+	  (bug #4168).
+	  (optimizeFinalCast): Call foldFinalIntegerCast for unsigned
+	  additions.
+	* support/regression/tests/bug-3855.c: Re-enable the PDK14 test.
+	* support/regression/tests/bug-4168-add.c.in: Test modular addition
+	  and sign extension. Check subtraction and bitwise results.
+	* support/regression/tests/libmullong.c.in: Check signed products.
+
+2026-11-25 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/sizeof.c.in:
+	  Set the correct expectation for pic16 generic pointers.
+	* device/include/pic16/stdlib.h,
+	  device/include/pic16/string.h,
+	  device/lib/pic16/Makefile.in:
+	  Add missing arithmetic and string functions to pic16 library.
+
+2026-11-23 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/float.h,
+	  device/include/pic14/stdarg.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/sdcc-lib.h,
+	  device/include/setjmp.h,
+	  device/include/time.h,
+	  device/lib/_divslong.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/isgraph.c,
+	  device/lib/rand.c,
+	  device/lib/strcat.c,
+	  device/lib/strncmp.c,
+	  device/lib/strncpy.c,
+	  device/lib/strrchr.c:
+	  Use generic lib implementation for PIC14 and PIC16.
+
+2026-11-22 Gabriele Gorla <gorlik@yahoo.com>
+
+	* configure,
+	  configure.ac,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/ctype.h,
+	  device/include/pic16/stdio.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/pic16/string.h,
+	  device/include/signal.h,
+	  device/include/stdint.h,
+	  device/include/stdio.h,
+	  device/include/string.h,
+	  device/lib/Makefile.in,
+	  device/lib/_mulint.c,
+	  device/lib/atoi.c,
+	  device/lib/atol.c,
+	  device/lib/common_files.mk,
+	  device/lib/memchr.c,
+	  device/lib/memcmp.c,
+	  device/lib/memcpy.c,
+	  device/lib/memmove.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/strchr.c,
+	  device/lib/strcpy.c,
+	  device/lib/strcspn.c,
+	  device/lib/strlen.c,
+	  device/lib/strncat.c,
+	  device/lib/strpbrk.c,
+	  device/lib/strrchr.c,
+	  device/lib/strspn.c,
+	  device/lib/strstr.c,
+	  device/lib/strtok.c,
+	  src/pic16/main.c,
+	  support/regression/MakeList,
+	  support/regression/ports/pic16/spec.mk,
+	  device/examples/pic16,
+	  device/examples/pic16/crc16.c,
+	  device/examples/pic16/delay,
+	  device/examples/pic16/libio,
+	  device/lib/pic14/*,
+	  device/lib/pic16/*:
+	  Convert pic libraries to new build infrastructure.
+	* device/lib/pic14/regular/shadowregs.c:
+	  Add missing file.
+	* device/lib/pic16/Makefile.in:
+	  Add non-free include path.
+	* device/lib/pic14/enhanced/Makefile.in,
+	  device/lib/pic14/regular/Makefile.in:
+	  Fix makefiles for snapshot build.
+	* device/lib/memset.c,
+	  device/lib/pic16/memset.c:
+	  Fix pic16 memset.
+	* device/lib/pic16/Makefile.in:
+	  Enable long long mul/div/mod for PIC16.
+
+2026-11-22 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/regression/tests/bug-4171.c: disabled test for mcs51 as it
+	  has several 0xFF10 and the test decided not to choose which memory
+	  to work with
+
+2026-11-20 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (createIvalArray): Zero omitted elements
+	  of automatic arrays when the initialiser list contains
+	  designators (bug #4266).
+	* support/regression/tests/bug-4266.c: Cover gaps, out-of-order
+	  designators, inferred bounds and aggregate elements.
+
+2026-11-19 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/asm/pic14/features.h,
+	  device/include/pic14/stdlib.h,
+	  support/regression/ports/pic14/spec.mk,
+	  support/regression/tests/uabs.c,
+	  device/include/pic14/stdbit.h:
+	  Enable uabs and ulabs. Disable unimplemented long long in pic14 headers.
+	* device/lib/pic14/Makefile.common,
+	  device/lib/pic14/Makefile.in,
+	  device/lib/pic14/aclocal.m4,
+	  device/lib/pic14/libc/Makefile.am,
+	  device/lib/pic14/libc/Makefile.in,
+	  device/lib/pic14/libm/Makefile.in,
+	  device/lib/pic14/libsdcc/enhanced/Makefile.in,
+	  device/lib/pic14/libsdcc/enhanced-no-xinst/Makefile.in,
+	  device/lib/pic14/libsdcc/regular/Makefile.in:
+	  Add divmixchar and modmixchar to the pic14 build.
+
+2026-11-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/_mullong.c:
+	  Improve 32x32->32 multiplication for targets where we have efficient 16x16->32 multiplication.
+	* device/include/string.h,
+	  device/lib/z80-common/strcmp.s,
+	  device/lib/rabbit-common/strcmp.s:
+	  Improve strcmp for some z80-related ports.
+
+2026-11-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/_mulint.c,
+	  device/lib/_mullong.c:
+	  Fix missing stdbit.h include in multiplication support routines.
+
+2026-11-18 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/asm/pic14/features.h,
+	  device/include/pic14/stdlib.h,
+	  support/regression/ports/pic14/spec.mk,
+	  support/regression/tests/uabs.c,
+	  device/include/pic14/stdbit.h:
+	  Enable uabs and ulabs. Disable unimplemented long long in pic14 headers.
+
+2026-11-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/_mullong.c:
+	  Improve 32x32->32 multiplication for targets where we have efficient 16x16->32 multiplication.
+	* device/include/string.h,
+	  device/lib/z80-common/strcmp.s,
+	  device/lib/rabbit-common/strcmp.s:
+	  Improve strcmp for some z80-related ports.
+
+2026-11-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/_mulint.c,
+	  device/lib/_mullong.c:
+	  Fix missing stdbit.h include in multiplication support routines.
+
+2026-11-18 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/_mulint.c,
+	  device/lib/_mullong.c,
+	  device/lib/common_files.mk,
+	  device/lib/library_build.mk,
+	  device/lib/pic16/libsdcc/Makefile.in,
+	  device/lib/pic14/libsdcc/__fsadd.c:
+	  Correct pic library build.
+
+2026-11-17 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/pic14/Makefile.common,
+	  device/lib/pic14/Makefile.in,
+	  device/lib/pic14/libc/Makefile.in,
+	  device/lib/pic14/libm/Makefile.in,
+	  device/lib/pic14/libsdcc/enhanced/Makefile.in,
+	  device/lib/pic14/libsdcc/enhanced-no-xinst/Makefile.in,
+	  device/lib/pic14/libsdcc/regular/Makefile.in,
+	  support/regression/ports/pic14/spec.mk:
+	  Fix pic14 build.
+	* src/ds390/main.c,
+	  src/f8/main.c,
+	  src/hc08/port_hc08.c,
+	  src/hc08/port_s08.c,
+	  src/mcs51/main.c,
+	  src/mos6502/port_huc6280.c,
+	  src/mos6502/port_mos6502.c,
+	  src/mos6502/port_mos65c02.c,
+	  src/pdk/main.c,
+	  src/stm8/main.c,
+	  src/z80/main.c:
+	  Make all supported ports use the split libraries (libsdcc, libsdccf, libc, libm).
+	* device/lib/_divmixchar.c,
+	  device/lib/_divschar.c,
+	  device/lib/_divsint.c,
+	  device/lib/_divslong.c,
+	  device/lib/_divslonglong.c,
+	  device/lib/_divuchar.c,
+	  device/lib/_divuint.c,
+	  device/lib/_divulong.c,
+	  device/lib/_divulonglong.c,
+	  device/lib/_modmixchar.c,
+	  device/lib/_modschar.c,
+	  device/lib/_modsint.c,
+	  device/lib/_modslong.c,
+	  device/lib/_modslonglong.c,
+	  device/lib/_moduchar.c,
+	  device/lib/_moduint.c,
+	  device/lib/_modulong.c,
+	  device/lib/_modulonglong.c,
+	  device/lib/_mulint.c,
+	  device/lib/_mullong.c,
+	  device/lib/_mullonglong.c,
+	  device/lib/_mulschar.c,
+	  device/lib/_muluchar.c,
+	  device/lib/ds390/_mulint.s,
+	  device/lib/ez80/_mulint.s,
+	  device/lib/ez80/mulchar.s,
+	  device/lib/f8/_divsint.s,
+	  device/lib/f8/_divuint.s,
+	  device/lib/f8/_modsint.s,
+	  device/lib/f8/_moduint.s,
+	  device/lib/f8/_mulint.s,
+	  device/lib/f8l/_divsint.s,
+	  device/lib/f8l/_divuint.s,
+	  device/lib/f8l/_modsint.s,
+	  device/lib/f8l/_moduint.s,
+	  device/lib/f8l/_mulint.s,
+	  device/lib/hc08/_mulint.s,
+	  device/lib/mcs51-large/_mulint.s,
+	  device/lib/mcs51-large/_mullong.s,
+	  device/lib/mcs51-large-stack-auto/_mulint.s,
+	  device/lib/mcs51-medium/_mulint.s,
+	  device/lib/mcs51-medium/_mullong.s,
+	  device/lib/mcs51-small/_divsint.c,
+	  device/lib/mcs51-small/_divslong.c,
+	  device/lib/mcs51-small/_divuint.c,
+	  device/lib/mcs51-small/_divulong.s,
+	  device/lib/mcs51-small/_modsint.s,
+	  device/lib/mcs51-small/_modslong.s,
+	  device/lib/mcs51-small/_moduint.s,
+	  device/lib/mcs51-small/_modulong.s,
+	  device/lib/mcs51-small/_mulint.s,
+	  device/lib/mcs51-small/_mullong.s,
+	  device/lib/mcs51-small-stack-auto/_divsint.c,
+	  device/lib/mcs51-small-stack-auto/_divslong.c,
+	  device/lib/mcs51-small-stack-auto/_divuint.c,
+	  device/lib/mcs51-small-stack-auto/_divulong.s,
+	  device/lib/mcs51-small-stack-auto/_modsint.s,
+	  device/lib/mcs51-small-stack-auto/_modslong.s,
+	  device/lib/mcs51-small-stack-auto/_moduint.s,
+	  device/lib/mcs51-small-stack-auto/_modulong.s,
+	  device/lib/mcs51-small-stack-auto/_mulint.s,
+	  device/lib/mcs51-small-stack-auto/_mullong.s,
+	  device/lib/mos-common/_divsint.s,
+	  device/lib/mos-common/_divslong.s,
+	  device/lib/mos-common/_divuchar.s,
+	  device/lib/mos-common/_divuint.s,
+	  device/lib/mos-common/_divulong.s,
+	  device/lib/mos-common/_modsint.s,
+	  device/lib/mos-common/_modslong.s,
+	  device/lib/mos-common/_moduchar.s,
+	  device/lib/mos-common/_moduint.s,
+	  device/lib/mos-common/_modulong.s,
+	  device/lib/mos-common/_mulint.s,
+	  device/lib/mos-common/_mullong.s,
+	  device/lib/mos-common/_mulschar.s,
+	  device/lib/mos-common/_muluchar.s,
+	  device/lib/mos-common/ldiv.s,
+	  device/lib/mos6502-stack-auto/_muluchar.s,
+	  device/lib/mos65c02-stack-auto/_muluchar.s,
+	  device/lib/pdk-common/_muluchar.s,
+	  device/lib/pic14/libsdcc/_mulint.c,
+	  device/lib/pic14/libsdcc/_mullong.c,
+	  device/lib/pic16/libsdcc/char/divschar.c,
+	  device/lib/pic16/libsdcc/char/divuchar.c,
+	  device/lib/pic16/libsdcc/char/modschar.c,
+	  device/lib/pic16/libsdcc/char/moduchar.c,
+	  device/lib/pic16/libsdcc/int/divsint.c,
+	  device/lib/pic16/libsdcc/int/divuint.c,
+	  device/lib/pic16/libsdcc/int/modsint.c,
+	  device/lib/pic16/libsdcc/int/moduint.c,
+	  device/lib/pic16/libsdcc/int/mulint.c,
+	  device/lib/pic16/libsdcc/long/divslong.c,
+	  device/lib/pic16/libsdcc/long/divulong.c,
+	  device/lib/pic16/libsdcc/long/modslong.c,
+	  device/lib/pic16/libsdcc/long/modulong.c,
+	  device/lib/pic16/libsdcc/long/mullong.c,
+	  device/lib/r2k/_mulint.s,
+	  device/lib/r2k/mulchar.s,
+	  device/lib/r2ka/mulchar.s,
+	  device/lib/r3ka/mulchar.s,
+	  device/lib/r800/_mulint.s,
+	  device/lib/r800/mulchar.s,
+	  device/lib/rabbit-common/_divsint.s
+	  device/lib/rabbit-common/_divuint.s
+	  device/lib/rabbit-common/_moduchar.s
+	  device/lib/rabbit-common/_moduint.s
+	  device/lib/rabbit-common/modmixed.s
+	  device/lib/rabbit-common/modsigned.s
+	  device/lib/rabbit-common/mulchar.s
+	  device/lib/s08/_mulint.s
+	  device/lib/s08-stack-auto/_mulint.s
+	  device/lib/sm83/_divmixchar.s
+	  device/lib/sm83/_divschar.s
+	  device/lib/sm83/_divsint.s
+	  device/lib/sm83/_divuchar.s
+	  device/lib/sm83/_divuint.s
+	  device/lib/sm83/_modmixchar.s
+	  device/lib/sm83/_modschar.s
+	  device/lib/sm83/_modsint.s
+	  device/lib/sm83/_moduchar.s
+	  device/lib/sm83/_moduint.s
+	  device/lib/sm83/_mulint.s
+	  device/lib/stm8/_divsint.s
+	  device/lib/stm8/_divslong.s
+	  device/lib/stm8/_modsint.s
+	  device/lib/stm8/_modslong.s
+	  device/lib/stm8/_mulint.s,
+	  device/lib/stm8/_mullong.s,
+	  device/lib/stm8-large/_divsint.s,
+	  device/lib/stm8-large/_divslong.s,
+	  device/lib/stm8-large/_divulong.s,
+	  device/lib/stm8-large/_modsint.s,
+	  device/lib/stm8-large/_modslong.s,
+	  device/lib/stm8-large/_modulong.s,
+	  device/lib/stm8-large/_mulint.s,
+	  device/lib/stm8-large/_mullong.s,
+	  device/lib/tlcs90/_mulint.s,
+	  device/lib/tlcs90/mulchar.s,
+	  device/lib/z180/_mulint.s,
+	  device/lib/z180/mulchar.s,
+	  device/lib/z80/_mulint.s,
+	  device/lib/z80/mulchar.s,
+	  device/lib/z80-common/_divmixchar.s,
+	  device/lib/z80-common/_divsint.s,
+	  device/lib/z80-common/_divuint.s,
+	  device/lib/z80-common/_modmixchar.s,
+	  device/lib/z80-common/_modschar.s,
+	  device/lib/z80-common/_modsint.s,
+	  device/lib/z80-common/_moduchar.s,
+	  device/lib/z80-common/_moduint.s,
+	  device/lib/z80n/_mulint.s,
+	  device/lib/z80n/mulchar.s,
+	  src/SDCCsymt.c,
+	  src/pic14/gen.c,
+	  src/pic16/gen.c,
+	  support/regression/tests/libmullong.c.in:
+	  Prepend double underscores to all sdcc helper functions with C ABI (bug #4257).
+
+2026-11-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/SDCCgen.c,
+	  src/SDCCgen.h,
+	  src/mos6502/gen.c,
+	  src/mos6502/gen.h,
+	  src/mos6502/genand.c,
+	  src/mos6502/genbuiltin.c,
+	  src/mos6502/genlshift.c,
+	  src/mos6502/genminus.c,
+	  src/mos6502/genor.c,
+	  src/mos6502/genplus.c,
+	  src/mos6502/genrot.c,
+	  src/mos6502/genrshift.c,
+	  src/mos6502/genxor.c,
+	  src/mos6502/main.c,
+	  src/mos6502/port_huc6280.c,
+	  src/mos6502/port_mos6502.c,
+	  src/mos6502/port_mos65c02.c,
+	  src/mos6502/ralloc.h,
+	  src/mos6502/stackops.c,
+	  src/mos6502/tempops.c:
+	  Moved emitComment to SDCCgen.c.
+	  Corrected a bug in cycles calculation.
+	* device/lib/huc6280/crt0.s,
+	  device/lib/mos6502/crt0.s,
+	  device/lib/mos6502-stack-auto/crt0.s,
+	  device/lib/mos65c02/crt0.s,
+	  device/lib/mos65c02-stack-auto/crt0.s:
+	  Remove unnecessay area modifiers from crt0.
+	* device/lib/Makefile.in:
+	  Fix bug #4259.
+	* src/mos6502/gen.c,
+	  src/mos6502/gen.h,
+	  src/mos6502/genand.c,
+	  src/mos6502/genbuiltin.c,
+	  src/mos6502/genlshift.c,
+	  src/mos6502/genminus.c,
+	  src/mos6502/genor.c,
+	  src/mos6502/genplus.c,
+	  src/mos6502/genrshift.c,
+	  src/mos6502/genxor.c:
+	  Add probability in the branch cycle calculations.
+
+2026-11-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (isIncompleteAggregateType): New helper.
+	  (decorateType): Diagnose invalid pointer addition and subtraction,
+	  including operations on pointers to incomplete aggregate types and
+	  subtraction of pointers to incompatible types. Preserve existing
+	  void-pointer and function-pointer arithmetic extensions (bug #4085).
+	* support/valdiag/tests/bug-4085.c: Add diagnostic tests for invalid
+	  pointer arithmetic, including array operands, and check continued
+	  support for void-pointer arithmetic.
+
+2026-11-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  pic16 struct parameter support, patch #520 by zeynelsagcan.
+
+2026-11-15 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/hc08/gen.c,
+	  src/hc08/gen.h,
+	  src/hc08/main.c,
+	  src/mos6502/gen.c,
+	  src/mos6502/gen.h,
+	  src/mos6502/genand.c,
+	  src/mos6502/genbuiltin.c,
+	  src/mos6502/genlshift.c,
+	  src/mos6502/genminus.c,
+	  src/mos6502/genor.c,
+	  src/mos6502/genplus.c,
+	  src/mos6502/genrot.c,
+	  src/mos6502/genrshift.c,
+	  src/mos6502/genxor.c,
+	  src/mos6502/main.c,
+	  src/mos6502/port_huc6280.c,
+	  src/mos6502/port_mos6502.c,
+	  src/mos6502/port_mos65c02.c,
+	  src/mos6502/pragma.c,
+	  src/mos6502/stackops.c,
+	  src/mos6502/tempops.c,
+	  src/port.h,
+	  src/hc08/port_hc08.c,
+	  src/hc08/port_s08.c,
+	  src/hc08/subport.h,
+	  src/mos6502/subport.h:
+	  Reduce the diff between mos6502 and hc08 ports.
+	* hc08/Makefile.in,
+	  mos-common/setjmp.s,
+	  mos6502-stack-auto/setjmp.s,
+	  s08/Makefile.in,
+	  hc08/_mulint.s,
+	  hc08/atomic_flag_test_and_set.s,
+	  hc08/config.inc,
+	  hc08/setjmp.s,
+	  s08/_mulint.s,
+	  s08/atomic_flag_test_and_set.s,
+	  s08/config.inc,
+	  s08/setjmp.s,
+	  s08-stack-auto/_mulint.s,
+	  s08-stack-auto/atomic_flag_test_and_set.s,
+	  s08-stack-auto/config.inc:
+	  HC08 library cleanup.
+	* device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos6502-stack-auto/_muluchar.s,
+	  device/lib/mos6502-stack-auto/setjmp.s,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/mos65c02-stack-auto/_muluchar.s,
+	  device/lib/mos65c02-stack-auto/setjmp.s,
+	  device/lib/mos-common/_divsint.s,
+	  device/lib/mos-common/_divslong.s,
+	  device/lib/mos-common/_divuint.s,
+	  device/lib/mos-common/_divulong.s,
+	  device/lib/mos-common/_floatlib.s,
+	  device/lib/mos-common/_fsadd.s,
+	  device/lib/mos-common/_fsmul.s,
+	  device/lib/mos-common/_modsint.s,
+	  device/lib/mos-common/_modslong.s,
+	  device/lib/mos-common/_moduint.s,
+	  device/lib/mos-common/_modulong.s,
+	  device/lib/mos-common/_mulint.s,
+	  device/lib/mos-common/_mullong.s,
+	  device/lib/mos-common/_mulschar.s,
+	  device/lib/mos-common/_muluchar.s,
+	  device/lib/mos-common/cosf.s,
+	  device/lib/mos-common/div.s,
+	  device/lib/mos-common/fabsf.s,
+	  device/lib/mos-common/labs.s,
+	  device/lib/mos-common/ldiv.s,
+	  device/lib/mos-common/memcpy.s,
+	  device/lib/mos-common/setjmp.s,
+	  device/lib/mos-common/sinf.s,
+	  device/lib/mos6502-stack-auto/sdcc_indirect_jsr.s,
+	  device/lib/mos6502-stack-auto/sdcc_regs.s,
+	  device/lib/mos65c02-stack-auto/sdcc_indirect_jsr.s,
+	  device/lib/mos65c02-stack-auto/sdcc_regs.s,
+	  device/lib/mos-common/sdcc_indirect_jsr.s,
+	  device/lib/mos-common/sdcc_regs.s,
+	  src/mos6502/gen.c,
+	  src/mos6502/ralloc.c:
+	  Hide sdcc_vregX and floatlib internal symbols from C.
+	* device/lib/hc08/_mulint.s,
+	  device/lib/hc08/atomic_flag_test_and_set.s,
+	  device/lib/hc08/config.inc,
+	  device/lib/hc08/setjmp.s,
+	  device/lib/s08/_mulint.s,
+	  device/lib/s08/atomic_flag_test_and_set.s,
+	  device/lib/s08/config.inc,
+	  device/lib/s08/setjmp.s,
+	  device/lib/s08-stack-auto/_mulint.s,
+	  device/lib/s08-stack-auto/atomic_flag_test_and_set.s,
+	  device/lib/s08-stack-auto/config.inc:
+	  Convert setjmp, _mulint and atomic_flag_test_and_set to assembly.
+	* device/lib/common_files.mk,
+	  device/lib/*/Makefile.in,
+	  device/lib/__sdcc_external_startup.c:
+	  Rename _startup.c to __sdcc_external_startup.c
+	* device/lib/common_files.mk,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/__fs2schar.c,
+	  device/lib/__fs2sint.c,
+	  device/lib/__fs2slong.c,
+	  device/lib/__fs2slonglong.c,
+	  device/lib/__fs2uchar.c,
+	  device/lib/__fs2uint.c,
+	  device/lib/__fs2ulong.c,
+	  device/lib/__fs2ulonglong.c,
+	  device/lib/__fsadd.c,
+	  device/lib/__fsdiv.c,
+	  device/lib/__fseq.c,
+	  device/lib/__fslt.c,
+	  device/lib/__fsmul.c,
+	  device/lib/__fsneq.c,
+	  device/lib/__fssub.c,
+	  device/lib/__schar2fs.c,
+	  device/lib/__sint2fs.c,
+	  device/lib/__slong2fs.c,
+	  device/lib/__slonglong2fs.c,
+	  device/lib/__uchar2fs.c,
+	  device/lib/__uint2fs.c,
+	  device/lib/__ulong2fs.c,
+	  device/lib/__ulonglong2fs.c,
+	  device/lib/mcs51-common/asmfloat/__fs2schar.s,
+	  device/lib/mcs51-common/asmfloat/__fs2sint.s,
+	  device/lib/mcs51-common/asmfloat/__fs2slong.s,
+	  device/lib/mcs51-common/asmfloat/__fs2uchar.s,
+	  device/lib/mcs51-common/asmfloat/__fs2uint.s,
+	  device/lib/mcs51-common/asmfloat/__fs2ulong.s,
+	  device/lib/mcs51-common/asmfloat/__fsadd.s,
+	  device/lib/mcs51-common/asmfloat/__fsdiv.s,
+	  device/lib/mcs51-common/asmfloat/__fseq.s,
+	  device/lib/mcs51-common/asmfloat/__fslt.s,
+	  device/lib/mcs51-common/asmfloat/__fsmul.s,
+	  device/lib/mcs51-common/asmfloat/__fsneq.s,
+	  device/lib/mcs51-common/asmfloat/__fssub.s,
+	  device/lib/mcs51-common/asmfloat/__schar2fs.s,
+	  device/lib/mcs51-common/asmfloat/__sint2fs.s,
+	  device/lib/mcs51-common/asmfloat/__slong2fs.s,
+	  device/lib/mcs51-common/asmfloat/__uchar2fs.s,
+	  device/lib/mcs51-common/asmfloat/__uint2fs.s,
+	  device/lib/mcs51-common/asmfloat/__ulong2fs.s,
+	  device/lib/mcs51-common/asmfloat/fsget1arg.s,
+	  device/lib/mcs51-common/asmfloat/fsget2args.s,
+	  device/lib/mcs51-common/asmfloat/fsnormalize.s,
+	  device/lib/mos-common/__fsadd.s,
+	  device/lib/mos-common/__fseq.s,
+	  device/lib/mos-common/__fslt.s,
+	  device/lib/mos-common/__fsmul.s,
+	  device/lib/mos-common/__fsneq.s,
+	  device/lib/mos-common/__fssub.s,
+	  device/lib/mos-common/sdcc_float.s:
+	  Rename FP library files.
+	* device/lib/Makefile.in,
+	  device/lib/common_files.mk,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in:
+	  Group mcs51 common files in common_files.mk
+	  Add probability in the branch cycle calculations.
+	* doc/sdccman.lyx:
+	  Improve library documentation.
+	* device/lib/common_files.mk,
+	  src/ds390/gen.c,
+	  src/ds390/main.c,
+	  src/ds390/peeph.def,
+	  src/mcs51/gen.c,
+	  src/mcs51/peeph.def,
+	  device/lib/mcs51-common/spx.s:
+	  Hide spx from C namespace.
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in:
+	  Fix DSxxx build.
+
+2026-11-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/regression/tests/feature-request-1043.c: Omit the three
+	  global-object cases on PDK14 so the test fits its 2 KiW ROM.
+	  Retain the automatic-object and aliasing cases (RFE #1043).
+
+2026-11-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCcse.c (findCheaperOp): Reject pointer substitutions that
+	  change the bit-field access representation (bug #4255).
+	* support/regression/tests/bug-4255.c: Test whole-object stores after
+	  bit-field stores, runtime values, storage durations, volatile unions,
+	  nested unions, field widths and preservation of neighbouring fields.
+
+2026-11-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/common_files.mk,
+	  device/lib/*/Makefile.in:
+	  Unify --max-allocs-per-node handling for library build.
+	* src/z80/gen.c:
+	  Improve pointer read codegen.
+	* device/lib/z80-common/strcmp.s:
+	  Assembler strcmp implementation for z80.
+	* src/z80/main.c:
+	  Preparations for medium and large Rabbit memory models.
+
+2026-11-14 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/Makefile.in,
+	  support/scripts/sdcc.nsi:
+	  Fix library source install (bug #4252)
+
+2026-11-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/blake2s.c:
+	  Disable a test for sm83, where the failure is a known bug.
+
 2026-11-13 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/lib/pdk15-stack-auto/__gptrget.s,
@@ -6,6 +918,8 @@
 	  device/lib/pdk15-stack-auto/setjmp.s,
 	  device/lib/pdk15-stack-auto/Makefile.in:
 	  Fix pdk15-stack-auto regression failures.
+	* src/mcs51/main.c:
+	  Apply patch from bug #4252
 
 2026-11-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
@@ -39,7 +953,7 @@
 
 2026-11-12 Gabriele Gorla <gorlik@yahoo.com>
 
-	  device/lib/_divschar.c,
+	* device/lib/_divschar.c,
 	  device/lib/_divuchar.c,
 	  device/lib/_modschar.c,
 	  device/lib/_moduchar.c,
