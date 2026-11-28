@@ -3,6 +3,12 @@
 	* support/regression/MakeList,
 	  support/regression/tests/sieve.c:
 	  Enable sieve for mcs51, ds390, stm8, sm83 and f8.
+	* src/pic16/glue.c,
+	  support/regression/tests/bitfields-bits1.c.in,
+	  support/regression/tests/bitfields-checks.c.in,
+	  support/regression/tests/bitfields-dead-loop.c.in,
+	  support/regression/tests/bitfields-nibbles.c.in:
+	  Fix bug #4275.
 
 2026-11-28 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

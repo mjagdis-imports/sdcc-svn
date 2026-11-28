@@ -170,6 +170,7 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                 } else
                         /* new version */
                         if(IS_STATIC(sym->etype)
+                                && !SPEC_ABSA(sym->etype) 
                                 && !sym->ival) /* && !sym->level*/ {
                           sectSym *ssym;
                           int found=0;

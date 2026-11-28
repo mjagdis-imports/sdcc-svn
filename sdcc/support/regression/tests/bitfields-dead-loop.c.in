@@ -58,8 +58,8 @@ typedef struct
     #define ABS_ADDR1 0x0100
     #define ABS_ADDR2 0x0104
 #elif defined(__SDCC_pic16)
-    #define ABS_ADDR1 0x0200
-    #define ABS_ADDR2 0x0204
+    #define ABS_ADDR1 0x0300
+    #define ABS_ADDR2 0x0304
 #elif defined(__SDCC_stm8)
     #define ABS_ADDR1 0x1000
     #define ABS_ADDR2 0x1004
