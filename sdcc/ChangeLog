@@ -8,6 +8,9 @@
 	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch
 	* support/regression/tests/bug-3873.c:
 	  Enable no-longer-failing test (was bug #3875).
+	* src/mcs51/gen.c,
+	  support/regression/tests/funcptrcmp.c.in:
+	  Fix bug #3903, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3903.patch
 
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
