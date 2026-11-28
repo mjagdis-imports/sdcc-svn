@@ -2133,7 +2133,7 @@ constExprTree (ast *cexpr)
           // the offset of a struct field will never change
           return true;
         }
-      if (IS_AST_SYM_VALUE (cexpr) && SPEC_CONSTEXPR (AST_SYMBOL (cexpr)->type))
+      if (IS_AST_SYM_VALUE (cexpr) && SPEC_CONSTEXPR (AST_SYMBOL (cexpr)->etype))
         {
           // a C23 constexpr is by definition a constant expression
           return true;
@@ -4224,6 +4224,13 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
     case DEC_OP:
       {
         sym_link *ltc = (tree->right ? RTYPE (tree) : LTYPE (tree));
+        /* nullptr_t is scalar, but increment and decrement require an
+           arithmetic or pointer operand. */
+        if (!IS_ARITHMETIC (ltc) && !IS_PTR (ltc))
+          {
+            werrorfl (tree->filename, tree->lineno, E_PLUS_INVALID, tree->opval.op == INC_OP ? "++" : "--");
+            goto errorTreeReturn;
+          }
         COPYTYPE (TTYPE (tree), TETYPE (tree), ltc);
         if (!tree->initMode && IS_CONSTANT (TTYPE (tree)))
           werrorfl (tree->filename, tree->lineno, E_CODE_WRITE, tree->opval.op == INC_OP ? "++" : "--");
@@ -5218,7 +5225,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 
     case LEFT_OP:
     case RIGHT_OP:
-      if (!IS_INTEGRAL (LTYPE (tree)) || !IS_INTEGRAL (tree->left->etype))
+      if (!IS_INTEGRAL (LTYPE (tree)) || !IS_INTEGRAL (RTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_SHIFT_OP_INVALID);
           werrorfl (tree->filename, tree->lineno, W_CONTINUE, "left & right types are ");
@@ -5895,6 +5902,15 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       /* the type is value of the colon operator (on the right) */
       assert (IS_COLON_OP (tree->right));
 
+      /* Array and function operands are subject to pointer conversion. */
+      if (!IS_ARITHMETIC (LTYPE (tree)) && !IS_PTR (LTYPE (tree)) &&
+          !IS_ARRAY (LTYPE (tree)) && !IS_FUNC (LTYPE (tree)) &&
+          !IS_NULLPTR (LTYPE (tree)))
+        {
+          werrorfl (tree->filename, tree->lineno, E_INVALID_OP, "conditional");
+          goto errorTreeReturn;
+        }
+
       propagateConstExpr (&tree->left, resultType, reduceTypeAllowed);
 
       /* If already known then replace the tree : optimizer will do it
@@ -6001,6 +6017,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
                 if (SPEC_SCLS_IMPLICITINTRINSIC (type))
                   SPEC_SCLS (type) = S_FIXED;
               }
+            /* Nonbanked function pointers use the code-pointer kind. */
+            changePointer (type);
             removeQualifiers (type);
           }
 
@@ -6026,6 +6044,20 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
                 assoc_type = assoc->left->opval.lnk;
                 for (assoc_etype = assoc_type; !IS_SPEC(assoc_etype); assoc_etype = assoc_etype->next);
                 checkTypeSanity (assoc_etype, "(_Generic)");
+
+                /* Duplicate types are forbidden even when neither
+                   association matches the controlling type. The list is
+                   reversed: other is the earlier source association. */
+                for (ast *other = assoc_list->left; other; other = other->left)
+                  if (other->right->left &&
+                      SPEC_ADDRSPACE (assoc_etype) ==
+                        SPEC_ADDRSPACE (getSpec (other->right->left->opval.lnk)) &&
+                      compatibleTypes (assoc_type, other->right->left->opval.lnk))
+                    {
+                      werrorfl (assoc->filename, assoc->lineno, E_DUPLICATE_GENERIC_TYPE,
+                                other->right->filename, other->right->lineno);
+                      goto errorTreeReturn;
+                    }
 
                 /* treat as non-equal if the address spaces differ */
                 if (SPEC_ADDRSPACE (getSpec (type)) != SPEC_ADDRSPACE (getSpec (assoc_type)))
@@ -6064,6 +6096,32 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       return tree;
 
     case ':':
+      {
+        value *convertedL, *convertedR;
+        sym_link *leftType = argumentTypeAfterDecay (LTYPE (tree), &convertedL),
+                 *rightType = argumentTypeAfterDecay (RTYPE (tree), &convertedR);
+
+        /* Castability alone does not satisfy the conditional operator's
+           requirement for compatible referenced types */
+        if (IS_FUNCPTR (leftType) == IS_FUNCPTR (rightType) &&
+            IS_PTR (leftType) && IS_PTR (rightType) &&
+            !IS_VOID (leftType->next) && !IS_VOID (rightType->next) &&
+            !similarTypes (leftType->next, rightType->next))
+          {
+            werrorfl (tree->filename, tree->lineno, W_INCOMPAT_PTYPES);
+            printWithTypes (leftType, rightType);
+          }
+        if (convertedL)
+          {
+            Safe_free (convertedL->type);
+            Safe_free (convertedL);
+          }
+        if (convertedR)
+          {
+            Safe_free (convertedR->type);
+            Safe_free (convertedR);
+          }
+      }
       if ((compareType (LTYPE (tree), RTYPE (tree), false) == 0) && (compareType (RTYPE (tree), LTYPE (tree), false) == 0))
         {
           if (IS_PTR (LTYPE (tree)) && !IS_GENPTR (LTYPE (tree)))
@@ -6078,7 +6136,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         !(IS_ARRAY(RTYPE (tree)) && IS_INTEGRAL(LTYPE (tree))))
         {
           werrorfl (tree->filename, tree->lineno, E_TYPE_MISMATCH, "conditional operator", " ");
-          printFromToType (RTYPE (tree), LTYPE (tree));
+          printWithTypes (RTYPE (tree), LTYPE (tree));
         }
 
       TTYPE (tree) = computeType (LTYPE (tree), RTYPE (tree), resultType, tree->opval.op);
@@ -6584,12 +6642,20 @@ sym_link *
 typeofOp (ast *tree)
 {
   ++noAlloc;
-  tree = decorateType (resolveSymbols (tree), RESULT_TYPE_NONE, false);
+  tree = resolveSymbols (tree);
+  /* Preserve object qualification even when a constexpr value is folded. */
+  bool object_const = IS_AST_SYM_VALUE (tree) && !IS_LITERAL (AST_SYMBOL (tree)->etype) &&
+    isConst (AST_SYMBOL (tree)->type);
+  tree = decorateType (tree, RESULT_TYPE_NONE, false);
   tree->decorated = 0; // Reset, so we redecorate parameters later at CALL node to ensure that register parameters get marked correctly.
   --noAlloc;
   sym_link *type = copyLinkChain (tree->ftype);
   sym_link *spec_type;
   for (spec_type = type; !IS_SPEC (spec_type); spec_type = spec_type->next);
+  /* Const on a scalar literal is internal value metadata, not a qualifier
+     of the expression's C type. Do not transfer it into a declaration. */
+  if (IS_SPEC (type) && IS_LITERAL (spec_type) && !object_const)
+    SPEC_CONST (spec_type) = 0;
   SPEC_SCLS (spec_type) = 0;
   SPEC_STAT (spec_type) = 0;
   SPEC_EXTR (spec_type) = 0;

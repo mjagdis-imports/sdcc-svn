@@ -395,6 +395,10 @@ enum {
   E_INCOMPLETE_RETURN           = 365, // function has incomplete return type
   E_FUNC_RETURN                 = 366, // function '%s' has function return type
   W_ALIGNOF_INCOMPLETE_ARRAY_C2Y = 367, // alignof applied to an incomplete array requires ISO C2y or later
+  E_STRUCT_DEF_NESTED           = 368, // defining declarations of the same struct or union are nested
+  E_ARRAY_LENGTH_NON_INTEGER    = 369, // array length not an integer
+  E_INCOMPLETE_PARAMETER        = 370, // function definition has an incomplete parameter type
+  E_DUPLICATE_GENERIC_TYPE      = 371, // generic association type is compatible with previous association at %s:%d
 
   // If you get a merge conflict here, some #pragma disable_warning in support/valdiag and support/regression will likely need to be adapted to the resolution. Check there!
 

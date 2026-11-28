@@ -69,6 +69,7 @@ typedef struct structdef
   int type;                     /* STRUCT or UNION            */
   bool b_flexArrayMember;       /* has got a flexible array member,
                                    only needed for syntax checks */
+  bool being_defined;           /* member list is currently being parsed */
   bool redefinition;            /* is a redefinition only needed for syntax checks */
   struct symbol *tagsym;        /* tag symbol (NULL if no tag) */
 }
@@ -803,6 +804,7 @@ symbol *prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *
 
 extern const char *nounName (sym_link *);     /* noun strings */
 extern void printFromToType (sym_link *, sym_link *);
+extern void printWithTypes (sym_link *, sym_link *);
 
 #endif
 

@@ -709,7 +709,7 @@ newiCodeParm (int op, operand *left, value *param, sym_link *ftype, int *stack)
             (*stack)++;
           else if (IFFUNC_ISDYNAMICC (ftype) && getSize (argtype)  == 3 && IS_FARPTR (argtype)) // Dynamic C passes pointers to __far as 32 bits.
             (*stack)++;
-          else if (TARGET_PDK_LIKE && getSize (argtype) % 2) // pdk needs even-oligned stack.
+          else if (TARGET_PDK_LIKE && getSize (argtype) % 2) // pdk needs even-aligned stack.
             (*stack)++;
         }
     }
@@ -2776,15 +2776,24 @@ geniCodeStruct (operand * left, operand * right, bool islval)
   if (IS_PTR (element->type))
     {
       DCL_PTR_CONST (rtype) |= DCL_PTR_CONST (element->type);
-      DCL_PTR_VOLATILE (rtype) |= DCL_PTR_VOLATILE (element->type);
+      DCL_PTR_VOLATILE (rtype) |= SPEC_VOLATILE (etype);
       DCL_PTR_RESTRICT (rtype) |= DCL_PTR_RESTRICT (element->type);
       DCL_PTR_OPTIONAL (rtype) |= DCL_PTR_OPTIONAL(element->type);
       setOperandType (IC_RESULT (ic), aggrToPtr (operandType (IC_RESULT (ic)), true));
     }
   else
     {
+      sym_link *qualified_type = rtype;
+
+      /* An array member inherits volatile on its element type. */
+      while (IS_ARRAY (qualified_type))
+        qualified_type = qualified_type->next;
+      if (IS_PTR (qualified_type))
+        DCL_PTR_VOLATILE (qualified_type) |= SPEC_VOLATILE (etype);
+      else
+        SPEC_VOLATILE (qualified_type) |= SPEC_VOLATILE (etype);
+
       SPEC_CONST (retype) |= SPEC_CONST (etype);
-      // Do not preserve volatile.
       SPEC_RESTRICT (retype) |= SPEC_RESTRICT (etype);
       SPEC_OPTIONAL (retype) |= SPEC_OPTIONAL (etype);
     }

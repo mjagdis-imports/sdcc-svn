@@ -799,6 +799,14 @@ struct
      "function '%s' has function return type", 0},
   {W_ALIGNOF_INCOMPLETE_ARRAY_C2Y, ERROR_LEVEL_WARNING,
      "alignof applied to an incomplete array requires ISO C2y or later", 0},
+  {E_STRUCT_DEF_NESTED, ERROR_LEVEL_ERROR,
+     "nested definition of struct/union '%s'", 0},
+  {E_ARRAY_LENGTH_NON_INTEGER, ERROR_LEVEL_ERROR,
+     "array length not an integer", 0},
+  {E_INCOMPLETE_PARAMETER, ERROR_LEVEL_ERROR,
+     "parameter %d of function '%s' has incomplete type", 0},
+  {E_DUPLICATE_GENERIC_TYPE, ERROR_LEVEL_ERROR,
+     "generic association type is compatible with previous association at %s:%d", 0},
 };
 
 /* -------------------------------------------------------------------------------

@@ -43,6 +43,19 @@ printFromToType (sym_link * from, sym_link * to)
   dbuf_write_and_destroy (&dbuf, stderr);
 }
 
+void
+printWithTypes (sym_link * from, sym_link * to)
+{
+  struct dbuf_s dbuf;
+  dbuf_init (&dbuf, 1024);
+  dbuf_append_str (&dbuf, "with type '");
+  dbuf_printTypeChain (from, &dbuf);
+  dbuf_append_str (&dbuf, "'\n and type '");
+  dbuf_printTypeChain (to, &dbuf);
+  dbuf_append_str (&dbuf, "'\n");
+  dbuf_write_and_destroy (&dbuf, stderr);
+}
+
 /* noun strings */
 const char *
 nounName (sym_link * sl)
@@ -1476,7 +1489,13 @@ arraySizes (sym_link *type, const char *name)
   if ((IS_ARRAY (type) || IS_PTR (type)) && !DCL_ELEM (type) && DCL_ELEM_AST (type))
     {
       value *tval = constExprValue (DCL_ELEM_AST (type), false);
-      if (!tval || (SPEC_SCLS (tval->etype) != S_LITERAL))
+      if (tval && !IS_INTEGRAL (tval->type))
+        {
+          werrorfl (DCL_ELEM_AST (type)->filename, DCL_ELEM_AST (type)->lineno, E_ARRAY_LENGTH_NON_INTEGER);
+          DCL_ARRAY_LENGTH_TYPE (type) = ARRAY_LENGTH_KNOWN_CONST;
+          DCL_ELEM (type) = 1; /* Recover as for a negative array length. */
+        }
+      else if (!tval || (SPEC_SCLS (tval->etype) != S_LITERAL))
         {
           if (!options.std_c99)
             werror (E_VLA_TYPE_C99);
@@ -3523,6 +3542,21 @@ compareTypeExact (sym_link *dest, sym_link *src, long level, bool check_top_std_
   if (IS_BITFIELD (dest) && IS_BITFIELD (src) && (SPEC_BLEN (dest) != SPEC_BLEN (src) || SPEC_BSTR (dest) != SPEC_BSTR (src)))
     return 0;
 
+  /* Check qualifiers before the bit-precise type comparison can return. */
+  if (check_top_std_qual)
+    {
+      if (SPEC_CONST (dest) != SPEC_CONST (src))
+        return 0;
+      if (SPEC_RESTRICT (dest) != SPEC_RESTRICT (src))
+        return 0;
+      if (SPEC_VOLATILE (dest) != SPEC_VOLATILE (src))
+        return 0;
+      if (SPEC_ATOMIC (dest) != SPEC_ATOMIC (src))
+        return 0;
+      if (SPEC_OPTIONAL (dest) != SPEC_OPTIONAL (src))
+        return 0;
+    }
+
   if ((SPEC_NOUN (dest) == V_BITINT || SPEC_NOUN (dest) == V_BITINTBITFIELD) && (SPEC_NOUN (src) == V_BITINT || SPEC_NOUN (src) == V_BITINTBITFIELD))
     {
       if (SPEC_BITINTWIDTH (dest) != SPEC_BITINTWIDTH (src) ||
@@ -3561,19 +3595,6 @@ compareTypeExact (sym_link *dest, sym_link *src, long level, bool check_top_std_
         return 0;
     }
 
-  if (check_top_std_qual)
-    {
-      if (SPEC_CONST (dest) != SPEC_CONST (src))
-        return 0;
-      if (SPEC_RESTRICT (dest) != SPEC_RESTRICT (src))
-        return 0;
-      if (SPEC_VOLATILE (dest) != SPEC_VOLATILE (src))
-        return 0;
-      if (SPEC_ATOMIC (dest) != SPEC_ATOMIC (src))
-        return 0;
-      if (SPEC_OPTIONAL (dest) != SPEC_OPTIONAL (src))
-        return 0;
-    }
   if (SPEC_STAT (dest) != SPEC_STAT (src))
     return 0;
   if (SPEC_ABSA (dest) != SPEC_ABSA (src))
@@ -3967,6 +3988,18 @@ checkFunction (symbol * sym, symbol * csym)
       return 0;
     }
 
+  /* This check is specific to definitions. After parameter adjustment,
+     incomplete structures and unions still cannot be passed by value. */
+  bool incompleteParameter = false;
+  for (argCnt = 1, acargs = FUNC_ARGS (sym->type); acargs; acargs = acargs->next, argCnt++)
+    if (IS_STRUCT (acargs->type) && !SPEC_STRUCT (acargs->etype)->fields)
+      {
+        werrorfl (sym->fileDef, sym->lineDef, E_INCOMPLETE_PARAMETER, argCnt, sym->name);
+        incompleteParameter = true;
+      }
+  if (incompleteParameter)
+    return 0;
+
   /* function cannot return aggregate */
   if ((TARGET_IS_DS390)  && IS_AGGREGATE (sym->type->next))
     {
@@ -4217,6 +4250,7 @@ void
 processFuncPtr (sym_link * funcType)
 {
   processFunc (NULL, funcType);
+  changePointer (funcType);
 }
 
 /*-----------------------------------------------------------------*/
@@ -6035,7 +6069,11 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
 {
   symbol *sym , *sym1;
 
-  bool autocandidate = options.std_c23 && IS_SPEC (declSpecs) && SPEC_SCLS (declSpecs) == S_AUTO;
+  /* Infer a type only when the declaration has no type specifier.
+     Length and signedness specifiers can imply int without setting a noun. */
+  bool autocandidate = options.std_c23 && IS_SPEC (declSpecs) && SPEC_SCLS (declSpecs) == S_AUTO &&
+    !SPEC_NOUN (declSpecs) && !SPEC_LONG (declSpecs) && !SPEC_LONGLONG (declSpecs) &&
+    !SPEC_SHORT (declSpecs) && !SPEC_SIGN (declSpecs) && !SPEC_USIGN (declSpecs);
 
   for (sym1 = sym = reverseSyms (initDeclList); sym != NULL; sym = sym->next)
     {
@@ -6082,6 +6120,12 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
           else if (IS_FUNC (type))
             type = ptrTypeFromType (type);
           removeQualifiers (type);
+
+          /* Processing the inferred function pointer must not rename or
+             reallocate the original function's parameter symbols. */
+          for (sym_link *link = type; link; link = link->next)
+            if (IS_FUNC (link))
+              FUNC_ARGS (link) = copyValueChain (FUNC_ARGS (link));
 
           sym->type = type;
           sym->etype = getSpec (type);

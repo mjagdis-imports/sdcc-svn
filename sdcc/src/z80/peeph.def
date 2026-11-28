@@ -73,15 +73,6 @@ replace restart {
 
 replace restart {
 	adc	hl, hl
-	adc	hl, hl
-} by {
-	add	hl, hl
-	add	hl, hl
-	; common peephole 3a replaced adc by add since l is unused.
-} if notUsed('l' 'zf')
-
-replace restart {
-	adc	hl, hl
 } by {
 	add	hl, hl
 	; common peephole 3b replaced adc by add since l is unused.
@@ -413,17 +404,6 @@ replace restart {
 } if canJoinRegs(%2 %1 %3), canJoinRegs(%5 %4 %7), same(%7 %6), notUsed(%6)
 
 replace restart {
-	ld	%2, %5
-	ld	%3, %6
-	push	%1
-	push	%4
-} by {
-	; common peephole 30 pushed %7 directly instead of going through %4.
-	push	%1
-	push	%7
-} if canJoinRegs(%3 %2 %5), same(%5 %4), canJoinRegs(%6 %5 %7), notSame(%1 %4), notUsed(%4)
-
-replace restart {
 	pop	%1
 	ld	%2, %3
 	ld	%4, %5
@@ -484,22 +464,6 @@ replace restart {
 	ld	d,a
 	push	de
 } if notUsed('d'), notUsed('a')
-
-replace restart {
-	pop	%1
-	pop	%2
-	push	%2
-	push	%1
-	ld	a, #%3
-	ld	(%2), a
-} by {
-	; common peephole 36 used hl instead of %2.
-	pop	%1
-	pop	hl
-	push	hl
-	push	%1
-	ld	(hl), #%3
-} if notUsed('hl' %2 'a')
 
 replace restart {
 	push	af
@@ -573,14 +537,6 @@ replace restart {
 } if notVolatile(%1), notVolatile(%2), notSame(%1 '(hl+)' '(hl-)'), notSame(%2 '(hl+)' '(hl-)'), operandsNotRelated(%1 %3), same(%2 'a' 'b' 'c' 'd' 'e' 'h' 'l' 'ixl' 'ixh' 'iyl' 'iyh'), same(%3 'a' 'b' 'c' 'd' 'e' 'h' 'l' 'ixl' 'ixh' 'iyl' 'iyh')
 
 replace restart {
-	ld	%1, %2
-	ld	%1, %3
-} by {
-	; common peephole 41b removed double load to %1.
-	ld	%1, %3
-} if notVolatile(%1), notVolatile(%2), notSame(%1 '(hl+)' '(hl-)'), notSame(%2 '(hl+)' '(hl-)'), operandsNotRelated(%1 %3), same(%2 'bc' 'de' 'hl' 'ix' 'iy' 'jk'), same(%3 'bc' 'de' 'ix' 'hl' 'iy' 'jk')
-
-replace restart {
 	ld	%1, #%2
 	ld	%1, #%3
 } by {
@@ -611,20 +567,6 @@ replace restart {
 	; common peephole 43 combined pushing of %3 and %2.
 	push	%1
 } if notSame(%1 'iy'), canSplitReg(%1 %3 %4), canAssign(%4 %2), notUsed(%4 'a')
-
-replace restart {
-	ld	a, %1
-	push	af
-	inc	sp
-	ld	a, %2 (%3)
-	push	af
-	inc	sp
-} by {
-	ld	%4, %1
-	ld	%5, %2 (%3)
-	; common peephole 44a combined pushing of %1 and %2 (%3).
-	push	%6
-} if unusedReg(%6 'bc' 'de' 'hl'), canSplitReg(%6 %4 %5), canAssign(%4 %1), notUsed('a')
 
 replace restart {
 	ld	a, (%1)
@@ -687,22 +629,6 @@ replace restart {
 	ld	%3, a
 	push	%4
 } if same(%1 'inc' 'dec'), unusedReg(%4 'bc' 'de'), canSplitReg(%4 %2 %3), notUsed('a')
-
-replace restart {
-	ld	a, (%5)
-	push	af
-	inc	sp
-	ld	a, (%6)
-	push	af
-	inc	sp
-} by {
-	; common peephole 47c pushed (%5), (%6) through %4 instead of af.
-	ld	a, (%5)
-	ld	%2, a
-	ld	a, (%6)
-	ld	%3, a
-	push	%4
-} if same(%5 'hl' 'hl+' 'hl-'), same(%6 'hl' 'hl+' 'hl-'), unusedReg(%4 'bc' 'de'), canSplitReg(%4 %2 %3)
 
 replace restart {
 	ld	%1, %4
@@ -885,17 +811,6 @@ replace restart {
 } if operandsNotRelated(%2 'hl'), operandsNotRelated(%3 'hl'), immdInRange(-128 127 '+' %5 1 %7), same(%6 %7), notUsed(%4 'hl')
 
 replace restart {
-	ld	%4, #%1
-	ld	%2 (%4), %3
-	ld	l, %2 (%4)
-} by {
-	; common peephole 59 used hl instead of %4.
-	ld	hl, #%1 + %2
-	ld	(hl), %3
-	ld	l, (hl)
-} if notUsed(%4 'h')
-
-replace restart {
 	ld	%3, #%1
 	ld	%2 (%3), %4
 } by {
@@ -973,20 +888,6 @@ replace restart {
 	ld	a, %2 (%4)
 	or	a, %3 (%4)
 } by {
-	ld	hl, #%1 + %2
-	add	hl, sp
-	ld	a, (hl)
-	inc	hl
-	or	a, (hl)
-	; common peephole 66a used hl instead of %4.
-} if immdInRange(-128 127 '+' %2 1 %5), same(%5 %3), notUsed(%4 'hl')
-
-replace restart {
-	ld	%4, #%1
-	add	%4, sp
-	ld	a, %2 (%4)
-	or	a, %3 (%4)
-} by {
 	ld	hl, #%1 + %3
 	add	hl, sp
 	ld	a, (hl)
@@ -1055,25 +956,6 @@ replace restart {
 } if canJoinRegs(%2 %1 %4), same(%4 %3), notUsed('hl')
 
 replace restart {
-	ld	%4, #%1
-	%3	%2 (%4)
-} by {
-	; common peephole 70 %3 (hl) instead of %2 (%4).
-	ld	hl, #%1 + %2
-	%3	(hl)
-} if same(%3 'inc' 'dec'), notUsed(%4 'hl')
-
-replace restart {
-	ld	%1, %2
-	push	%3
-	inc	sp
-} by {
-	; common peephole 71 eliminate unnecessary initialization of %1 register.
-	push	%3
-	inc	sp
-} if same(%1 'c' 'e' 'l' 'ixl' 'iyl'), canJoinRegs('' %1 %4), same(%3 %4), notUsed(%1)
-
-replace restart {
 	ld	a, %1 (%2)
 	bit	%3, a
 } by {
@@ -1088,14 +970,6 @@ replace restart {
 	; common peephole 73 tested bit %2 of (hl) directly instead of going through %1.
 	bit	%2, (hl)
 } if notUsed(%1)
-
-replace restart {
-	ld	a, %1
-	bit	%2, a
-} by {
-	; common peephole 74 tested bit %2 of %1 directly instead of going through a.
-	bit	%2, %1
-} if notUsed('a'), canAssign(%1 'b')
 
 replace restart {
 	ld	a, %1
@@ -1127,28 +1001,12 @@ replace restart {
 } if operandsLiteral(%3), immdInRange(0 256 '+' %3 1 %4), notUsed('f')
 
 replace restart {
-	ld	%1, #%2 - %3
-	inc	%1
-} by {
-	ld	%1, #%2 - %4
-	; common peephole 77b incremented immediate.
-} if operandsLiteral(%3), immdInRange(0 256 '-' %3 1 %4), notUsed('f')
-
-replace restart {
 	ld	%1, #%2 + %3
 	dec	%1
 } by {
 	ld	%1, #%2 + %4
 	; common peephole 77c decremented immediate.
 } if operandsLiteral(%3), immdInRange(0 256 '-' %3 1 %4), notUsed('f')
-
-replace restart {
-	ld	%1, #%2 - %3
-	dec	%1
-} by {
-	ld	%1, #%2 - %4
-	; common peephole 77d decremented immediate.
-} if operandsLiteral(%3), immdInRange(0 256 '+' %3 1 %4), notUsed('f')
 
 replace restart {
 	jp	nc, %1
@@ -1270,24 +1128,6 @@ replace {
 } if canJoinRegs(%6 %5 %7), operandsLiteral(%1 %2), immdInRange(0x00 0xffff '*' %2 0x100 %3), immdInRange(0x00 0xffff '|' %3 %1 %x4)
 
 replace {
-	xor	a, a
-	ld	%5, a
-	ld	%6, #%2
-} by {
-	; common peephole 92b combined constant loads into register pair.
-	ld	%7, #%4
-} if canJoinRegs(%6 %5 %7), operandsLiteral(%2), immdInRange(0x00 0xffff '*' %2 0x100 %x4), notUsed('a' 'cf' 'zf')
-
-replace {
-	xor	a, a
-	ld	%5, #%1
-	ld	%6, a
-} by {
-	; common peephole 92c combined constant loads into register pair.
-	ld	%7, #%1
-} if canJoinRegs(%6 %5 %7), operandsLiteral(%1), notUsed('a' 'cf' 'zf')
-
-replace {
 	ld	%5, #%1
 	ld	%6, #%2
 } by {
@@ -1303,15 +1143,6 @@ replace {
 	; common peephole 93b combined constant loads into register pair.
 	ld	%7, #%2
 } if canJoinRegs(%5 %6 %7), operandsLiteral(%2), notUsed('a' 'cf' 'zf')
-
-replace {
-	xor	a, a
-	ld	%5, #%1
-	ld	%6, a
-} by {
-	; common peephole 93c combined constant loads into register pair.
-	ld	%7, #%4
-} if canJoinRegs(%5 %6 %7), operandsLiteral(%1), immdInRange(0x00 0xffff '*' %1 0x100 %x4), notUsed('a' 'cf' 'zf')
 
 replace {
 	ld	%8, #%1
@@ -1376,32 +1207,6 @@ replace {
 	; common peephole 94d pushed register pair twice.
 }
 
-replace {
-	ld	%1, #%2
-	ld	%3, #%4
-	push	%1
-	push	%3
-} by {
-	ld	%1, #%2
-	ld	%3, #%4
-	push	%1
-	push	%1
-	; common peephole 94e pushed register pair twice.
-}if operandsLiteral(%2), operandsLiteral(%4), immdInRange(0 0 '-' %2 %4 %5)
-
-replace {
-	ld	%1, #%2
-	ld	%3, #%4
-	push	%3
-	push	%1
-} by {
-	ld	%1, #%2
-	ld	%3, #%4
-	push	%1
-	push	%1
-	; common peephole 94f pushed register pair twice.
-}if operandsLiteral(%2), operandsLiteral(%4), immdInRange(0 0 '-' %2 %4 %5)
-
 // optimizes genRet
 replace restart {
 	ld	(%1), %2
@@ -1436,22 +1241,6 @@ replace restart {
 	ld	%4, (%1)
 	inc	%1
 } if operandsNotRelated(%4 %5 %1), operandsNotRelated(%5 %1)
-
-// improves genRet after (hl) access
-replace restart {
-	%2	(%1)
-	dec	%1
-	ld	%4, (%1)
-	inc	%1
-	ld	%5, (%1)
-} by {
-	; common peephole 95c switched loads to %4 and %5.
-	%2	(%1)
-	ld	%5, (%1)
-	dec	%1
-	ld	%4, (%1)
-	inc	%1
-}if operandsNotRelated(%4 %5 %1), operandsNotRelated(%5 %1)
 
 replace restart {
 	%1
@@ -1577,20 +1366,20 @@ replace restart {
 }
 
 replace restart {
-	and	a, %1
+	%1	a, %2
 	or	a, a
 } by {
-	and	a, %1
-	; common peephole 100 removed redundant or after and.
-}
+	%1	a, %2
+	; common peephole 100 removed redundant or after %1.
+} if same(%1 'and' 'or' 'xor')
 
 replace restart {
-	and	a, %1 (%2)
+	%1	a, %2 (%3)
 	or	a, a
 } by {
-	and	a, %1 (%2)
-	; common peephole 100a removed redundant or after and.
-}
+	%1	a, %2 (%3)
+	; common peephole 100a removed redundant or after %1.
+} if same(%1 'and' 'or' 'xor')
 
 replace restart {
 	%2	%1
@@ -1604,37 +1393,11 @@ replace restart {
 } if same(%2 'inc' 'dec'), notUsed('cf' 'hf' 'nf' 'sf' 'pf')
 
 replace restart {
-	xor	a, %1
-	or	a, a
-} by {
-	xor	a, %1
-	; common peephole 101 removed redundant or after xor.
-}
-
-replace restart {
-	xor	a, %1 (%2)
-	or	a, a
-} by {
-	xor	a, %1 (%2)
-	; common peephole 102 removed redundant or after xor.
-}
-
-replace restart {
 	%2	a
 	or	a, a
 } by {
 	; common peephole 102a removed redundant or after %2.
 	%2	a
-} if notUsed('cf'), same(%2 'dec' 'inc')
-
-replace restart {
-	%2	%1
-	ld	a, %1
-	or	a, a
-} by {
-	; common peephole 102b removed redundant or after %2.
-	%2	%1
-	ld	a, %1
 } if notUsed('cf'), same(%2 'dec' 'inc')
 
 //TODO: check on other flags
@@ -1702,17 +1465,6 @@ replace restart {
 } if same(%1 'a' 'b' 'c' 'd' 'e' 'h' 'l' '(hl)'), same(%3 'inc' 'dec'), notVolatile(%1)
 
 replace restart {
-	push	de
-	inc	sp
-	ld	a,e
-	push	af
-	inc	sp
-} by {
-	push	de
-	; common peephole 105 pushed de
-} if notUsed('a')
-
-replace restart {
 	ld	iy, %1
 	add	iy, sp
 	ld	sp, iy
@@ -1761,17 +1513,6 @@ replace restart {
 	rlca
 	and	a, #0x01
 	; common peephole 109 replaced zero load, rla by and since rlca writes the same value to carry bit and least significant bit.
-}
-
-replace restart {
-	ld	%1, %2
-	push	%1
-	pop	%4
-	ld	%1, %3
-} by {
-	ld	%4, %2
-	; common peephole 110 moved %2 directly into de instead of going through %1.
-	ld	%1, %3
 }
 
 replace restart {
@@ -2000,21 +1741,7 @@ replace restart {
 	or	a, %3
 	; common peephole 126a shortened or using a (which has just been tested to be #0x00).
 } if canAssign('b' %3)
-// canAssign('b' %2) is true, iff or a,%2 is possible.
-
-replace restart {
-	or	a, %1
-	ld	%4, a
-	jp	nz, %2
-	ld	a, %3
-	or	a, a
-} by {
-	or	a, %1
-	ld	%4, a
-	jp	nz, %2
-	or	a, %3
-	; common peephole 126b shortened or using a (which has just been tested to be #0x00).
-} if canAssign('b' %3)
+// canAssign('b' %3) is true, iff or a, %3 is possible.
 
 replace restart {
 	sub	a, %1
@@ -2186,44 +1913,10 @@ replace {
 } if operandsLiteral(%2 %3), immdInRange(0 0xFFFF '+' %2 %3 %x4), canSplitReg(%1 %0 %0)
 
 replace {
-	ld	%1, #%2 - 0
-} by {
-	; common peephole 130d removed unnecessary -0 from constant
-	ld	%1, #%2
-}
-
-replace {
-	ld	%1, #%2 - %3
-} by {
-	; common peephole 130e subtracted -%3 from immediate %2
-	ld	%1, #%4
-} if operandsLiteral(%2 %3), immdInRange(0 0xFF '-' %2 %3 %x4)
-
-replace {
-	ld	%1, #%2 - %3
-} by {
-	; common peephole 130f subtracted -%3 from to immediate %2
-	ld	%1, #%4
-} if operandsLiteral(%2 %3), immdInRange(0 0xFFFF '-' %2 %3 %x4), canSplitReg(%1 %0 %0)
-
-replace {
 	ld	(#%2 + 0), %1
 } by {
 	; common peephole 130h removed unnecessary +0 to immediate
 	ld	(#%2), %1
-}
-
-replace restart {
-	push	hl
-	pop	iy
-	pop	hl
-	inc	iy
-} by {
-	inc	hl
-	push	hl
-	pop	iy
-	pop	hl
-	; common peephole 131a incremented in hl instead of iy.
 }
 
 replace restart {
@@ -2236,17 +1929,6 @@ replace restart {
 	pop	iy
 	; common peephole 131b incremented in bc instead of iy.
 } if notUsed('bc')
-
-replace restart {
-	ld	hl,%1
-	add	hl,%2
-	push	hl
-	pop	iy
-} by {
-	ld	iy,%1
-	add	iy,%2
-	; common peephole 132 added in iy instead of hl.
-} if notUsed('hl'), notSame(%2 'hl')
 
 replace restart {
 	pop	af
