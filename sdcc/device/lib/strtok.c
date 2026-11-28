@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
    strtok.c - part of string library functions
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta at usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -35,36 +35,40 @@
 
 char *strtok (char *restrict str, const char control[restrict static 1])
 {
-	static char * s;
-	register char * s1;
+  static char * s;
+  register char * s1;
 
-	if ( str )
-		s = str;
-	if ( !s )
-		return NULL;
+  if ( str )
+    s = str;
 
-	while (*s) {
-		if (strchr(control,*s))
-			s++;
-		else
-			break;
-	}
+  if ( !s )
+    return NULL;
 
-	s1 = s;
+  while (*s)
+    {
+      if (strchr (control, *s))
+        s++;
+      else
+        break;
+    }
 
-	while (*s) {
-		if (strchr(control,*s)) {
-			*s++ = '\0';
-			return s1;
-		}
-		s++ ;
-	}
+  s1 = s;
 
-	s = NULL;
+  while (*s)
+    {
+      if (strchr (control, *s))
+        {
+          *s++ = '\0';
+          return s1;
+        }
+      s++;
+    }
 
-	if (*s1)
-		return s1;
-	else
-		return NULL;
+  s = NULL;
+
+  if (*s1)
+    return s1;
+  else
+    return NULL;
 }
 

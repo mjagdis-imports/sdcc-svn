@@ -1,7 +1,9 @@
 /*-------------------------------------------------------------------------
-   _mulint.c - routine for (unsigned) int (16 bit) multiplication
+   __mulint.c - routine for (unsigned) int (16 bit) multiplication
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta at usa.net>
+   PIC16 code Copyright (C) 2004, Vangelis Rokas, <vrokas at otenet.gr> (2004)
+   PIC14 code Copyright (C) 2019, Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -27,6 +29,7 @@
 -------------------------------------------------------------------------*/
 
 #include <sdcc-lib.h>
+
 #include <stdbit.h>
 
 #if __STDC_ENDIAN_NATIVE__ == __STDC_ENDIAN_BIG__
@@ -42,25 +45,39 @@ union uu {
 #endif
 
 int
-_mulint (int a, int b) __SDCC_NONBANKED
+__mulint (int a, int b) __SDCC_NONBANKED
 {
 #if !defined(__SDCC_STACK_AUTO) && (defined(__SDCC_MODEL_LARGE) || defined(__SDCC_ds390))	// still needed for large
 	union uu __xdata *x;
 	union uu __xdata *y;
 	union uu t;
+
         x = (union uu __xdata *)&a;
         y = (union uu __xdata *)&b;
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+	union uu x;
+	union uu y;
+	union uu t;
+
+        x.t = a;
+        y.t = b;
 #else
 	register union uu *x;
 	register union uu *y;
 	union uu t;
+
         x = (union uu *)&a;
         y = (union uu *)&b;
 #endif
 
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+  t.t = x.s.lo * y.s.lo;
+  t.s.hi += (x.s.lo * y.s.hi) + (x.s.hi * y.s.lo);
+#else
   // sdcc is bad at handling union accesses. So we use (unsigned char)a instead of x->s.lo here.
   t.t = (unsigned char)a * (unsigned char)b;
   t.s.hi += ((unsigned char)a * y->s.hi) + (x->s.hi * (unsigned char)b);
+#endif
 
   return t.t;
 }

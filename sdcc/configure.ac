@@ -799,7 +799,7 @@ test $OPT_DISABLE_SDCDB   = 0 && AC_CONFIG_SUBDIRS(debugger/mcs51)
 test $OPT_DISABLE_SDBINUTILS = 0 && AC_CONFIG_SUBDIRS(support/sdbinutils)
 AC_CONFIG_FILES([doc/Makefile])
 
-if test $OPT_DISABLE_DS390 = 0 || test $OPT_DISABLE_DS400; then
+if test $OPT_DISABLE_DS390 = 0 || test $OPT_DISABLE_DS400 = 0; then
   AC_CONFIG_FILES([src/ds390/Makefile
                    sdas/as8xcxxx/Makefile])
   test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/ds390/Makefile
@@ -836,16 +836,30 @@ if test $OPT_DISABLE_MCS51 = 0; then
                                                        device/lib/mcs51-small-xstack-auto/Makefile])
 fi
 
+if test $OPT_DISABLE_PIC14 = 0 || test $OPT_DISABLE_PIC16 = 0; then
+  AC_CHECK_PROG(GPASM,	gpasm,	gpasm, :)
+  AC_CHECK_PROG(GPLINK,	gplink,	gplink, :)
+  AC_CHECK_PROG(GPLIB,	gplib,	gplib, :)
+  case ":$GPASM:$GPLINK:$GPLIB" in
+    *:::*)
+        AC_MSG_ERROR([gputils (gpasm, gplink, and gplib) are required but not found.
+          Either install gputils or reconfigure with --disable-pic14-port and --disable-pic16-port.])
+        ;;
+  esac;
+fi
+
 if test $OPT_DISABLE_PIC14 = 0; then
   AC_CONFIG_FILES(src/pic14/Makefile)
-  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_SUBDIRS(device/lib/pic14)
+  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/pic14/regular/Makefile
+                                                       device/lib/pic14/enhanced/Makefile])
 fi
 if test $OPT_DISABLE_PIC14 = 0 && test $OPT_DISABLE_NON_FREE = 0; then
   test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_SUBDIRS(device/non-free/lib/pic14)
 fi
+
 if test $OPT_DISABLE_PIC16 = 0; then
   AC_CONFIG_FILES(src/pic16/Makefile)
-  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_SUBDIRS(device/lib/pic16)
+  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/pic16/Makefile])
 fi
 if test $OPT_DISABLE_PIC16 = 0 && test $OPT_DISABLE_NON_FREE = 0; then
   test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_SUBDIRS(device/non-free/lib/pic16)
@@ -866,12 +880,12 @@ fi
 
 if test $OPT_DISABLE_R2K = 0 || test $OPT_DISABLE_R2KA = 0 || test $OPT_DISABLE_R3KA = 0 || test $OPT_DISABLE_R4K = 0 || test $OPT_DISABLE_R5K = 0 || test $OPT_DISABLE_R6K = 0; then
   AC_CONFIG_FILES([sdas/asrab/Makefile])
-  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/r2k/Makefile
-                                                       device/lib/r2ka/Makefile
-                                                       device/lib/r3ka/Makefile
-                                                       device/lib/r4k/Makefile
-                                                       device/lib/r5k/Makefile
-                                                       device/lib/r6k/Makefile])
+  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/r2k-small/Makefile
+                                                       device/lib/r2ka-small/Makefile
+                                                       device/lib/r3ka-small/Makefile
+                                                       device/lib/r4k-small/Makefile
+                                                       device/lib/r5k-small/Makefile
+                                                       device/lib/r6k-small/Makefile])
 fi
 
 if test $OPT_DISABLE_TLCS90 = 0; then
@@ -887,7 +901,7 @@ fi
 if test $OPT_DISABLE_STM8 = 0; then
   AC_CONFIG_FILES([src/stm8/Makefile
                    sdas/asstm8/Makefile])
-  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/stm8/Makefile
+  test $OPT_DISABLE_DEVICE_LIB = 0 && AC_CONFIG_FILES([device/lib/stm8-medium/Makefile
                                                        device/lib/stm8-large/Makefile])
 fi
 

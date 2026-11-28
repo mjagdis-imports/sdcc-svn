@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-   _divslong.c - routine for division of 32 bit long
+   __divslong.c - routine for division of 32 bit long
 
-   Copyright (C) 1999, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (C) 1999, Sandeep Dutta <sandeep.dutta AT usa.net>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -26,15 +26,14 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-
 #include <sdcc-lib.h>
 
 #if _SDCC_MANGLES_SUPPORT_FUNS
-unsigned long _divulong (unsigned long x, unsigned long y);
+unsigned long __divulong (unsigned long x, unsigned long y);
 #endif
 
 long
-_divslong (long x, long y) __SDCC_NONBANKED
+__divslong (long x, long y) __SDCC_NONBANKED
 {
   long r;
 

@@ -7,33 +7,43 @@
 
 #include <testfwk.h>
 
-#if !defined (__SDCC_mcs51) && !defined (__SDCC_sm83) && !defined (__SDCC_pdk13) && !defined (__SDCC_pdk14) && !defined (__SDCC_pdk15) && !defined (__SDCC_pdk16) && !defined (__SDCC_stm8) && !defined (__SDCC_f8) && !defined(__SDCC_f8l) // Lack of data memory
-#define true 1
-#define false 0
-#define size 8190
-#define sizepl 8191
-char flags[sizepl];
+#if defined (__SDCC_sm83) || defined (__SDCC_stm8) || defined (__SDCC_f8) || defined (__SDCC_f8l)
+//#define SIZE 2048
+//#define EXPECTED 563
+#define SIZE 4096
+#define EXPECTED 1027
+#else
+#define SIZE 8192
+#define EXPECTED 1899
 #endif
+
+#if defined (__SDCC_mcs51) || defined(__SDCC_ds390)
+__xdata char flags[SIZE];
+#else
+char flags[SIZE];
+#endif
+
+
+
 void testSieve (void) {
-#if !defined (__SDCC_mcs51) && !defined (__SDCC_sm83) && !defined (__SDCC_pdk13) && !defined (__SDCC_pdk14) && !defined (__SDCC_pdk15) && !defined (__SDCC_pdk16) && !defined (__SDCC_stm8) && !defined (__SDCC_f8) && !defined(__SDCC_f8l) // Lack of data memory
-    int i, prime, k, count, iter; 
-    for (iter = 1; iter <= 10; iter ++) {
+    int i, prime, k, count; 
+//    for (iter = 1; iter <= 10; iter ++) {
         count=0 ; 
-        for (i = 0; i <= size; i++)
-            flags[i] = true; 
-        for (i = 0; i <= size; i++) { 
+        for (i = 0; i < SIZE; i++)
+            flags[i]=1; 
+
+        for (i = 0; i < SIZE; i++) { 
             if (flags[i]) {
                 prime = i + i + 3; 
                 k = i + prime; 
-                while (k <= size) { 
-                    flags[k] = false; 
+                while (k < SIZE) { 
+                    flags[k]=0; 
                     k += prime; 
                 }
                 count = count + 1;
             }
         }
-    }
-    ASSERT (count == 1899);
-#endif
+//    }
+    ASSERT (count == EXPECTED);
 }
 
