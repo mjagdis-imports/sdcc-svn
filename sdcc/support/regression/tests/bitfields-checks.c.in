@@ -69,8 +69,8 @@ typedef struct
 #endif
 
 #if defined(__SDCC_pdk14) || defined(__SDCC_pdk15) || defined(__SDCC_pdk16)
-    #define ABS_ADDR1 0x0080
-    #define ABS_ADDR2 0x0084
+    #define ABS_ADDR1 0x0038
+    #define ABS_ADDR2 0x003c
 #elif defined(__SDCC_pic14)
     #define ABS_ADDR1 0x0100
     #define ABS_ADDR2 0x0104
@@ -117,7 +117,6 @@ typedef struct
 #elif VAR_TYPE == 6
     #ifdef ABS_ADDR2
         #define VOLATILE_BITS_DEF static volatile MEMTYPE TYPE __at(ABS_ADDR2) volatileBits
-        #define USE_ONLY_1_BYTE
     #else
         #define DUMMY_CASE
     #endif

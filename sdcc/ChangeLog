@@ -31,6 +31,11 @@
 	  Fix the test for mcs51, ds390 and pdk.
 	* support/regression/tests/bug-2304.c:
 	  Fix the test for PIC14 and PIC16.
+	* support/regression/tests/bitfields-bits1.c.in,
+	  support/regression/tests/bitfields-checks.c.in,
+	  support/regression/tests/bitfields-dead-loop.c.in,
+	  support/regression/tests/bitfields-nibbles.c.in:
+	  Enable tests for mcs51, ds390 and pdk. Fix bug #3211
 
 2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
