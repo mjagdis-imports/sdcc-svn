@@ -6,6 +6,8 @@
 	* src/SDCC.y,
 	  support/valdiag/tests/bug-2893.c:
 	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch
+	* support/regression/tests/bug-3873.c:
+	  Enable no-longer-failing test (was bug #3875).
 
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
