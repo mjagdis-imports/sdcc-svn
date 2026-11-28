@@ -3,6 +3,9 @@
 	* src/SDCCast.c,
 	  support/valdiag/tests/bug-2639.c:
 	  Fix bug #2639, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2639.patch.
+	* src/SDCC.y,
+	  support/valdiag/tests/bug-2893.c:
+	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch
 
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
