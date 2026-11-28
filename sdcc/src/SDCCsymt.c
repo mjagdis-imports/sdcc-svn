@@ -43,6 +43,19 @@ printFromToType (sym_link * from, sym_link * to)
   dbuf_write_and_destroy (&dbuf, stderr);
 }
 
+void
+printWithTypes (sym_link * from, sym_link * to)
+{
+  struct dbuf_s dbuf;
+  dbuf_init (&dbuf, 1024);
+  dbuf_append_str (&dbuf, "with type '");
+  dbuf_printTypeChain (from, &dbuf);
+  dbuf_append_str (&dbuf, "'\n and type '");
+  dbuf_printTypeChain (to, &dbuf);
+  dbuf_append_str (&dbuf, "'\n");
+  dbuf_write_and_destroy (&dbuf, stderr);
+}
+
 /* noun strings */
 const char *
 nounName (sym_link * sl)
@@ -345,7 +358,6 @@ newSymbol (const char *name, long scope)
 
   // Err on the safe side, when in doubt disabling optimizations.
   sym->funcDivFlagSafe = false;
-  sym->funcUsesVolatile = true;
   sym->funcRestartAtomicSupport = true;
   sym->funcPure = false;
 
@@ -687,7 +699,7 @@ checkTypeSanity (sym_link *etype, const char *name)
     {
       if (SPEC_BITINTWIDTH (etype) > port->s.bitint_maxwidth || SPEC_BITINTWIDTH (etype) < 1) // Check that port supports bit-precise integers this wide.
         werror (E_INVALID_BITINTWIDTH);
-      if (SPEC_BITINTWIDTH (etype) == 1 && !SPEC_USIGN (etype) && !options.std_sdcc) // In ISO C23, signed _BitInt needs to have width at least 2.
+      if (SPEC_BITINTWIDTH (etype) == 1 && !SPEC_USIGN (etype) && !options.std_c2y && !options.std_sdcc) // In ISO C23, signed _BitInt needs to have width at least 2.
         werror (W_BITINTWIDTH_1_C2Y);
     }
 }
@@ -1476,7 +1488,13 @@ arraySizes (sym_link *type, const char *name)
   if ((IS_ARRAY (type) || IS_PTR (type)) && !DCL_ELEM (type) && DCL_ELEM_AST (type))
     {
       value *tval = constExprValue (DCL_ELEM_AST (type), false);
-      if (!tval || (SPEC_SCLS (tval->etype) != S_LITERAL))
+      if (tval && !IS_INTEGRAL (tval->type))
+        {
+          werrorfl (DCL_ELEM_AST (type)->filename, DCL_ELEM_AST (type)->lineno, E_ARRAY_LENGTH_NON_INTEGER);
+          DCL_ARRAY_LENGTH_TYPE (type) = ARRAY_LENGTH_KNOWN_CONST;
+          DCL_ELEM (type) = 1; /* Recover as for a negative array length. */
+        }
+      else if (!tval || (SPEC_SCLS (tval->etype) != S_LITERAL))
         {
           if (!options.std_c99)
             werror (E_VLA_TYPE_C99);
@@ -3523,6 +3541,21 @@ compareTypeExact (sym_link *dest, sym_link *src, long level, bool check_top_std_
   if (IS_BITFIELD (dest) && IS_BITFIELD (src) && (SPEC_BLEN (dest) != SPEC_BLEN (src) || SPEC_BSTR (dest) != SPEC_BSTR (src)))
     return 0;
 
+  /* Check qualifiers before the bit-precise type comparison can return. */
+  if (check_top_std_qual)
+    {
+      if (SPEC_CONST (dest) != SPEC_CONST (src))
+        return 0;
+      if (SPEC_RESTRICT (dest) != SPEC_RESTRICT (src))
+        return 0;
+      if (SPEC_VOLATILE (dest) != SPEC_VOLATILE (src))
+        return 0;
+      if (SPEC_ATOMIC (dest) != SPEC_ATOMIC (src))
+        return 0;
+      if (SPEC_OPTIONAL (dest) != SPEC_OPTIONAL (src))
+        return 0;
+    }
+
   if ((SPEC_NOUN (dest) == V_BITINT || SPEC_NOUN (dest) == V_BITINTBITFIELD) && (SPEC_NOUN (src) == V_BITINT || SPEC_NOUN (src) == V_BITINTBITFIELD))
     {
       if (SPEC_BITINTWIDTH (dest) != SPEC_BITINTWIDTH (src) ||
@@ -3561,19 +3594,6 @@ compareTypeExact (sym_link *dest, sym_link *src, long level, bool check_top_std_
         return 0;
     }
 
-  if (check_top_std_qual)
-    {
-      if (SPEC_CONST (dest) != SPEC_CONST (src))
-        return 0;
-      if (SPEC_RESTRICT (dest) != SPEC_RESTRICT (src))
-        return 0;
-      if (SPEC_VOLATILE (dest) != SPEC_VOLATILE (src))
-        return 0;
-      if (SPEC_ATOMIC (dest) != SPEC_ATOMIC (src))
-        return 0;
-      if (SPEC_OPTIONAL (dest) != SPEC_OPTIONAL (src))
-        return 0;
-    }
   if (SPEC_STAT (dest) != SPEC_STAT (src))
     return 0;
   if (SPEC_ABSA (dest) != SPEC_ABSA (src))
@@ -3780,17 +3800,30 @@ inCalleeSaveList (char *s)
   return isinSetWith (options.calleeSavesSet, s, calleeCmp);
 }
 
-/* Return true if two pointers reference similar types.
-   Outermost access qualifiers on the referenced types may differ here;
-   atomicity and nested qualification must match. Loss of those
-   outermost access qualifiers is checked elsewhere by
-   checkPtrTargetQualifiers; pointer-kind conversions are checked
-   elsewhere by compareType and checkPtrCast. */
-static bool
-similarPtrTargetTypes (sym_link *dest, sym_link *src)
+/* Return the referenced type after array-to-pointer or function-to-pointer
+   conversion, without constructing a temporary pointer type. */
+sym_link *
+pointerTargetType (sym_link *type)
 {
-  wassert (IS_PTR (dest) && IS_PTR (src));
-  return similarTypes (dest->next, src->next);
+  if (IS_PTR (type) || IS_ARRAY (type))
+    return type->next;
+  return IS_FUNC (type) ? type : NULL;
+}
+
+/* Return true when two pointer operands need a referenced-type warning.
+   Ignore void targets here, allowing the void-pointer exceptions for equality,
+   conditional expressions and implicit conversions. Mixed function/object
+   pointer cases are checked separately. */
+bool
+needsPtrTargetTypeWarning (sym_link *left, sym_link *right)
+{
+  sym_link *leftTarget = pointerTargetType (left),
+           *rightTarget = pointerTargetType (right);
+
+  return leftTarget && rightTarget &&
+    IS_FUNC (leftTarget) == IS_FUNC (rightTarget) &&
+    !IS_VOID (leftTarget) && !IS_VOID (rightTarget) &&
+    !similarTypes (leftTarget, rightTarget);
 }
 
 /* Diagnose dissimilar referenced types in an implicit conversion.
@@ -3807,9 +3840,7 @@ diagnoseDissimilarPtrTargetTypes (sym_link *dest, sym_link *src, const char *fil
   value *converted;
 
   src = argumentTypeAfterDecay (src, &converted);
-  bool dissimilar = IS_FUNCPTR (dest) == IS_FUNCPTR (src) && IS_PTR (dest) && IS_PTR (src) &&
-    !IS_VOID (dest->next) && !IS_VOID (src->next) &&
-    !similarPtrTargetTypes (dest, src);
+  bool dissimilar = IS_PTR (dest) && IS_PTR (src) && needsPtrTargetTypeWarning (dest, src);
   if (dissimilar)
     {
       if (werrorfl (filename, lineno, W_INCOMPAT_PTYPES))
@@ -3967,11 +3998,37 @@ checkFunction (symbol * sym, symbol * csym)
       return 0;
     }
 
-  /* function cannot return aggregate */
-  if ((TARGET_IS_DS390)  && IS_AGGREGATE (sym->type->next))
+  /* This check is specific to definitions. After parameter adjustment,
+     incomplete structures and unions still cannot be passed by value. */
+  bool incompleteParameter = false;
+  for (argCnt = 1, acargs = FUNC_ARGS (sym->type); acargs; acargs = acargs->next, argCnt++)
+    if (IS_STRUCT (acargs->type) && !SPEC_STRUCT (acargs->etype)->fields)
+      {
+        werrorfl (sym->fileDef, sym->lineDef, E_INCOMPLETE_PARAMETER, argCnt, sym->name);
+        incompleteParameter = true;
+      }
+  if (incompleteParameter)
+    return 0;
+
+  /* Struct returns need a four-byte pointer on ds390. */
+  if (TARGET_IS_DS390 && options.model != MODEL_FLAT24 && IS_AGGREGATE (sym->type->next))
     {
       werrorfl (sym->fileDef, sym->lineDef, E_FUNC_AGGR, sym->name);
       return 0;
+    }
+
+  /* ds390 struct/union return needs the 10-bit hardware stack. */
+  if (TARGET_IS_DS390 && !options.stack10bit && IS_AGGREGATE (sym->type->next))
+    {
+      werrorfl (sym->fileDef, sym->lineDef, E_NOT_ALLOWED,
+                "ds390 struct/union return requires --stack-10bit");
+    }
+
+  /* ds390 struct/union return with xstack is not supported yet. */
+  if (TARGET_IS_DS390 && options.useXstack && IS_AGGREGATE (sym->type->next))
+    {
+      werrorfl (sym->fileDef, sym->lineDef, E_NOT_ALLOWED,
+                "ds390 struct/union return with --xstack");
     }
 
   /* check if this function is defined as calleeSaves
@@ -4217,6 +4274,7 @@ void
 processFuncPtr (sym_link * funcType)
 {
   processFunc (NULL, funcType);
+  changePointer (funcType);
 }
 
 /*-----------------------------------------------------------------*/
@@ -5930,6 +5988,28 @@ isAtomic (sym_link *type)
     return DCL_PTR_ATOMIC (type);
 }
 
+/*-----------------------------------------------------------------*/
+/* removeOptionalQualifier - clear outer, not nested qualification */
+/*-----------------------------------------------------------------*/
+void
+removeOptionalQualifier (sym_link *type)
+{
+  /* Find the element type that carries an array's qualification. */
+  while (IS_ARRAY (type))
+    {
+      type = type->next;
+    }
+
+  if (IS_SPEC (type))
+    {
+      SPEC_OPTIONAL (type) = false;
+    }
+  else
+    {
+      DCL_PTR_OPTIONAL (type) = false;
+    }
+}
+
 /*-------------------------------------------------------------------*/
 /* isOptional - check if the type is optional                        */
 /*-------------------------------------------------------------------*/
@@ -6035,7 +6115,11 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
 {
   symbol *sym , *sym1;
 
-  bool autocandidate = options.std_c23 && IS_SPEC (declSpecs) && SPEC_SCLS (declSpecs) == S_AUTO;
+  /* Infer a type only when the declaration has no type specifier.
+     Length and signedness specifiers can imply int without setting a noun. */
+  bool autocandidate = options.std_c23 && IS_SPEC (declSpecs) && SPEC_SCLS (declSpecs) == S_AUTO &&
+    !SPEC_NOUN (declSpecs) && !SPEC_LONG (declSpecs) && !SPEC_LONGLONG (declSpecs) &&
+    !SPEC_SHORT (declSpecs) && !SPEC_SIGN (declSpecs) && !SPEC_USIGN (declSpecs);
 
   for (sym1 = sym = reverseSyms (initDeclList); sym != NULL; sym = sym->next)
     {
@@ -6082,6 +6166,12 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
           else if (IS_FUNC (type))
             type = ptrTypeFromType (type);
           removeQualifiers (type);
+
+          /* Processing the inferred function pointer must not rename or
+             reallocate the original function's parameter symbols. */
+          for (sym_link *link = type; link; link = link->next)
+            if (IS_FUNC (link))
+              FUNC_ARGS (link) = copyValueChain (FUNC_ARGS (link));
 
           sym->type = type;
           sym->etype = getSpec (type);

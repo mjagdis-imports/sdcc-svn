@@ -106,8 +106,8 @@ struct	mne	mne[] = {
 
 	/* assembler */
 
-/*    {	NULL,	".enabl",	S_OPTN,		0,	O_ENBL	},	*/
-/*    {	NULL,	".dsabl",	S_OPTN,		0,	O_DSBL	},	*/
+    {	NULL,	".enabl",	S_OPTN,		0,	O_ENBL	},
+    {	NULL,	".dsabl",	S_OPTN,		0,	O_DSBL	},
     {	NULL,	".page",	S_PAGE,		0,	0	},
     {	NULL,	".title",	S_HEADER,	0,	O_TITLE	},
     {	NULL,	".sbttl",	S_HEADER,	0,	O_SBTTL	},
@@ -115,8 +115,8 @@ struct	mne	mne[] = {
     {	NULL,	".include",	S_INCL,		0,	I_CODE	},
     {	NULL,	".incbin",	S_INCL,		0,	I_BNRY	},
     {	NULL,	".area",	S_AREA,		0,	0	},
-    {	NULL,	".psharea",	S_AREA,		0,	O_PSH	},	
-    {	NULL,	".poparea",	S_AREA,		0,	O_POP	},	
+    {	NULL,	".psharea",	S_AREA,		0,	O_PSH	},
+    {	NULL,	".poparea",	S_AREA,		0,	O_POP	},
 /*    {	NULL,	".bank",	S_BANK,		0,	0	},	*/
     {	NULL,	".org",		S_ORG,		0,	0	},
     {	NULL,	".radix",	S_RADIX,	0,	0	},
@@ -203,10 +203,10 @@ struct	mne	mne[] = {
 /*    {	NULL,	".16bit",	S_BITS,		0,	O_2BYTE	},	*/
 /*    {	NULL,	".24bit",	S_BITS,		0,	O_3BYTE	},	*/
 /*    {	NULL,	".32bit",	S_BITS,		0,	O_4BYTE	},	*/
-/*    {	NULL,	".trace",	S_TRACE,	0,	O_TRC	},	*/
-/*    {	NULL,	".ntrace",	S_TRACE,	0,	O_NTRC	},	*/
+    {	NULL,	".trace",	S_TRACE,	0,	O_TRC	},
+    {	NULL,	".ntrace",	S_TRACE,	0,	O_NTRC	},
 /*    {	NULL,	"_______",	S_CONST,	0,	VALUE	},	*/
-/*    {	NULL,	".end",		S_END,		0,	0	},	*/
+    {	NULL,	".end",		S_END,		0,	0	},
 
 /* sdas specific */
 /*    {   NULL,   ".df",          S_FLOAT,        0,      0       },	*/
@@ -242,7 +242,6 @@ struct	mne	mne[] = {
 
     {	NULL,	".hc08",	S_CPU,		0,	X_HC08	},
     {	NULL,	".hcs08",	S_CPU,		0,	X_HCS08	},
-    {   NULL,   ".cs08",        S_CPU,          0,      X_HCS08 },
     {	NULL,	".6805",	S_CPU,		0,	X_6805	},
     {	NULL,	".hc05",	S_CPU,		0,	X_HC05	},
 

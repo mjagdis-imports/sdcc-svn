@@ -108,13 +108,27 @@ _ds390_reset_regparm (struct sym_link *funcType)
 {
   regParmFlg = 0;
   regParmFuncType = funcType;
+  while (regParmFuncType && !IS_FUNC (regParmFuncType))
+    regParmFuncType = regParmFuncType->next;
 }
 
 static int
 _ds390_regparm (sym_link * l, bool reentrant)
 {
+  wassert (regParmFuncType);
+
   if (IFFUNC_HASVARARGS (regParmFuncType))
     return 0;
+
+  /* Keep parameter registers for the struct return pointer. */
+  if (IS_STRUCT (getSpec (regParmFuncType->next)))
+    {
+      sym_link *etype = getSpec (l);
+
+      SPEC_REGPARM (etype) = 0;
+      SPEC_ARGREG (etype) = 0;
+      return 0;
+    }
 
   if (IS_STRUCT (l))
     return 0;
@@ -1164,7 +1178,7 @@ static const char *_asmCmd[] =
   "sdas390", "$l", "$3", "$2", "$1.asm", NULL
 };
 
-static const char * const _libs_ds390[] = { STD_DS390_LIB, NULL, };
+static const char * const _libs_ds390[] = { "ds390", NULL, };
 
 /* Globals */
 PORT ds390_port =
@@ -1786,7 +1800,7 @@ static void _ds400_linkRomDataArea(FILE *fp)
   fprintf(fp, "-b ROMSEG = 0x0068\n");
 }
 
-static const char * const _libs_ds400[] = { STD_DS400_LIB, NULL, };
+static const char * const _libs_ds400[] = { "ds400", NULL, };
 
 PORT ds400_port =
 {

@@ -1679,8 +1679,11 @@ createIvalCharPtr (ast * sym, sym_link * type, ast * iexpr, ast * rootVal)
       unsigned int symsize = DCL_ELEM (type);
 
       size = DCL_ELEM (iexpr->ftype);
-      if (IS_CHAR (type->next) && !IS_CHAR (iexpr->ftype->next))
-        werror (E_TYPE_MISMATCH, "initialization", "");
+      if (!stringInitializerTypesMatch (type, iexpr->ftype))
+        {
+          werrorfl (iexpr->filename, iexpr->lineno, E_TYPE_MISMATCH, "initialisation", "");
+          return newNode (NULLOP, NULL, NULL);
+        }
       if (symsize && size > symsize)
         {
           if (size > symsize)
@@ -2133,7 +2136,7 @@ constExprTree (ast *cexpr)
           // the offset of a struct field will never change
           return true;
         }
-      if (IS_AST_SYM_VALUE (cexpr) && SPEC_CONSTEXPR (AST_SYMBOL (cexpr)->type))
+      if (IS_AST_SYM_VALUE (cexpr) && SPEC_CONSTEXPR (AST_SYMBOL (cexpr)->etype))
         {
           // a C23 constexpr is by definition a constant expression
           return true;
@@ -3345,10 +3348,7 @@ ptrTypeFromType (sym_link *type)
     }
 
   p->next = copyLinkChain (type);
-  if (IS_DECL (p->next))
-    DCL_PTR_OPTIONAL (p->next) = false;
-  else
-    SPEC_OPTIONAL (p->next) = false; // _Optional qualifier is not preserved across &.
+  removeOptionalQualifier (p->next);
   return p;
 }
 
@@ -4224,6 +4224,13 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
     case DEC_OP:
       {
         sym_link *ltc = (tree->right ? RTYPE (tree) : LTYPE (tree));
+        /* nullptr_t is scalar, but increment and decrement require an
+           arithmetic or pointer operand. */
+        if (!IS_ARITHMETIC (ltc) && !IS_PTR (ltc))
+          {
+            werrorfl (tree->filename, tree->lineno, E_PLUS_INVALID, tree->opval.op == INC_OP ? "++" : "--");
+            goto errorTreeReturn;
+          }
         COPYTYPE (TTYPE (tree), TETYPE (tree), ltc);
         if (!tree->initMode && IS_CONSTANT (TTYPE (tree)))
           werrorfl (tree->filename, tree->lineno, E_CODE_WRITE, tree->opval.op == INC_OP ? "++" : "--");
@@ -4414,10 +4421,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         }
 
       p->next = copyLinkChain (LTYPE (tree));
-      if (IS_DECL (p->next))
-        DCL_PTR_OPTIONAL (p->next) = false;
-      else
-        SPEC_OPTIONAL (p->next) = false; // _Optional qualifier is not preserved across &.
+      removeOptionalQualifier (p->next);
       TTYPE (tree) = p;
       TETYPE (tree) = getSpec (TTYPE (tree));
       LLVAL (tree) = 1;
@@ -5218,7 +5222,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 
     case LEFT_OP:
     case RIGHT_OP:
-      if (!IS_INTEGRAL (LTYPE (tree)) || !IS_INTEGRAL (tree->left->etype))
+      if (!IS_INTEGRAL (LTYPE (tree)) || !IS_INTEGRAL (RTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_SHIFT_OP_INVALID);
           werrorfl (tree->filename, tree->lineno, W_CONTINUE, "left & right types are ");
@@ -5323,6 +5327,19 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       if (IS_AGGREGATE (LTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_CAST_ILLEGAL);
+          goto errorTreeReturn;
+        }
+
+      if (IS_PTR (RTYPE (tree)) && IS_FLOAT (LTYPE (tree)))
+        {
+          werrorfl (tree->filename, tree->lineno, E_CAST_PTR_TO_FLOAT);
+          goto errorTreeReturn;
+        }
+
+      /* Except for a cast to void, the operand must have scalar type. */
+      if (IS_STRUCT (RTYPE (tree)) && !IS_VOID (LTYPE (tree)))
+        {
+          werrorfl (tree->filename, tree->lineno, E_CAST_NONSCALAR);
           goto errorTreeReturn;
         }
 
@@ -5563,6 +5580,19 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       propagateConstExpr (&tree->left, resultType, reduceTypeAllowed);
       propagateConstExpr (&tree->right, resultType, reduceTypeAllowed);
 
+      /* A decisive constant left operand leaves the right operand unevaluated.
+         Require a value node so an evaluated comma expression keeps its effects. */
+      if (IS_AST_LIT_VALUE (tree->left) &&
+          (tree->opval.op == AND_OP && isEqualVal (tree->left->opval.val, 0) ||
+           tree->opval.op == OR_OP && !isEqualVal (tree->left->opval.val, 0)))
+        {
+          /* The rewrite helper must not rejoin this unevaluated side effect. */
+          tree->right = NULL;
+          rewriteAstNodeVal (tree, valLogicAndOr (tree->left->opval.val, tree->left->opval.val,
+                                                tree->opval.op, reduceTypeAllowed));
+          return decorateType (tree, resultType, reduceTypeAllowed);
+        }
+
       /* if they are both literal then */
       /* rewrite the tree */
       if (IS_LITERAL (RTYPE (tree)) && IS_LITERAL (LTYPE (tree)))
@@ -5585,6 +5615,27 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
     case EQ_OP:
     case NE_OP:
       {
+        sym_link *leftTarget = pointerTargetType (LTYPE (tree)),
+                 *rightTarget = pointerTargetType (RTYPE (tree));
+        bool equality = tree->opval.op == EQ_OP || tree->opval.op == NE_OP;
+        const char *reason = NULL;
+
+        /* Check source types before optimisation or common-type conversion.
+           Equality shares the referenced-type constraint used by conditional
+           expressions and implicit conversions. Relational operators also
+           require object types. */
+        if (leftTarget && rightTarget)
+          {
+            if (!equality && (IS_FUNC (leftTarget) || IS_FUNC (rightTarget)))
+              reason = "pointers to non-object types";
+            else if (equality ? needsPtrTargetTypeWarning (LTYPE (tree), RTYPE (tree)) :
+                !similarTypes (leftTarget, rightTarget))
+              reason = "pointers to incompatible types";
+
+            if (reason && werrorfl (tree->filename, tree->lineno, W_COMPARE_POINTERS, reason))
+              printWithTypes (LTYPE (tree), RTYPE (tree));
+          }
+
         ast *lt = optimizeCompare (tree);
 
         if (tree != lt)
@@ -5601,22 +5652,21 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
-      /* if they are pointers they must be castable */
-      else if (IS_PTR (LTYPE (tree)) && IS_PTR (RTYPE (tree)))
+      /* Compatible referenced types do not guarantee compatible pointer
+         representations across address spaces. */
+      else if (IS_PTR (LTYPE (tree)) && IS_PTR (RTYPE (tree)) &&
+          similarTypes (LTYPE (tree)->next, RTYPE (tree)->next) &&
+          compareType (LTYPE (tree), RTYPE (tree), false) == 0 &&
+          compareType (RTYPE (tree), LTYPE (tree), false) == 0)
         {
-          if (compareType (LTYPE (tree), RTYPE (tree), false) == 0 && compareType (RTYPE (tree), LTYPE (tree), false) == 0) // Compare both ways, just cast to the one that is more generic.
-            {
-              werrorfl (tree->filename, tree->lineno, E_INCOMPAT_TYPES);
-              fprintf (stderr, "comparing type ");
-              printTypeChain (LTYPE (tree), stderr);
-              fprintf (stderr, " to type ");
-              printTypeChain (RTYPE (tree), stderr);
-              fprintf (stderr, "\n");
-              goto errorTreeReturn;
-            }
+          werrorfl (tree->filename, tree->lineno, E_INCOMPAT_TYPES);
+          printWithTypes (LTYPE (tree), RTYPE (tree));
+          goto errorTreeReturn;
         }
-      /* else they should be promotable to one another */
-      else
+
+      /* Pointer comparisons were checked above, including array and function
+         conversions. Other operands must be promotable to one another. */
+      else if (!pointerTargetType (LTYPE (tree)) || !pointerTargetType (RTYPE (tree)))
         {
           if (!((IS_PTR (LTYPE (tree)) && IS_LITERAL (RTYPE (tree)))
                 || (IS_PTR (RTYPE (tree)) && IS_LITERAL (LTYPE (tree)))
@@ -5895,6 +5945,15 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       /* the type is value of the colon operator (on the right) */
       assert (IS_COLON_OP (tree->right));
 
+      /* Array and function operands are subject to pointer conversion. */
+      if (!IS_ARITHMETIC (LTYPE (tree)) && !IS_PTR (LTYPE (tree)) &&
+          !IS_ARRAY (LTYPE (tree)) && !IS_FUNC (LTYPE (tree)) &&
+          !IS_NULLPTR (LTYPE (tree)))
+        {
+          werrorfl (tree->filename, tree->lineno, E_INVALID_OP, "conditional");
+          goto errorTreeReturn;
+        }
+
       propagateConstExpr (&tree->left, resultType, reduceTypeAllowed);
 
       /* If already known then replace the tree : optimizer will do it
@@ -6001,6 +6060,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
                 if (SPEC_SCLS_IMPLICITINTRINSIC (type))
                   SPEC_SCLS (type) = S_FIXED;
               }
+            /* Nonbanked function pointers use the code-pointer kind. */
+            changePointer (type);
             removeQualifiers (type);
           }
 
@@ -6026,6 +6087,20 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
                 assoc_type = assoc->left->opval.lnk;
                 for (assoc_etype = assoc_type; !IS_SPEC(assoc_etype); assoc_etype = assoc_etype->next);
                 checkTypeSanity (assoc_etype, "(_Generic)");
+
+                /* Duplicate types are forbidden even when neither
+                   association matches the controlling type. The list is
+                   reversed: other is the earlier source association. */
+                for (ast *other = assoc_list->left; other; other = other->left)
+                  if (other->right->left &&
+                      SPEC_ADDRSPACE (assoc_etype) ==
+                        SPEC_ADDRSPACE (getSpec (other->right->left->opval.lnk)) &&
+                      compatibleTypes (assoc_type, other->right->left->opval.lnk))
+                    {
+                      werrorfl (assoc->filename, assoc->lineno, E_DUPLICATE_GENERIC_TYPE,
+                                other->right->filename, other->right->lineno);
+                      goto errorTreeReturn;
+                    }
 
                 /* treat as non-equal if the address spaces differ */
                 if (SPEC_ADDRSPACE (getSpec (type)) != SPEC_ADDRSPACE (getSpec (assoc_type)))
@@ -6064,6 +6139,13 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       return tree;
 
     case ':':
+      /* Castability alone does not satisfy the conditional operator's
+         requirement for compatible referenced types. */
+      if (needsPtrTargetTypeWarning (LTYPE (tree), RTYPE (tree)))
+        {
+          werrorfl (tree->filename, tree->lineno, W_INCOMPAT_PTYPES);
+          printWithTypes (LTYPE (tree), RTYPE (tree));
+        }
       if ((compareType (LTYPE (tree), RTYPE (tree), false) == 0) && (compareType (RTYPE (tree), LTYPE (tree), false) == 0))
         {
           if (IS_PTR (LTYPE (tree)) && !IS_GENPTR (LTYPE (tree)))
@@ -6078,7 +6160,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         !(IS_ARRAY(RTYPE (tree)) && IS_INTEGRAL(LTYPE (tree))))
         {
           werrorfl (tree->filename, tree->lineno, E_TYPE_MISMATCH, "conditional operator", " ");
-          printFromToType (RTYPE (tree), LTYPE (tree));
+          printWithTypes (RTYPE (tree), LTYPE (tree));
         }
 
       TTYPE (tree) = computeType (LTYPE (tree), RTYPE (tree), resultType, tree->opval.op);
@@ -6329,6 +6411,27 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           else
             functype = LTYPE (tree);
 
+          /* Check calls through function pointers too. */
+          if (TARGET_IS_DS390 && options.model != MODEL_FLAT24 && IS_AGGREGATE (functype->next))
+            {
+              werrorfl (tree->filename, tree->lineno, E_FUNC_AGGR);
+              goto errorTreeReturn;
+            }
+
+          if (TARGET_IS_DS390 && !options.stack10bit && IS_AGGREGATE (functype->next))
+            {
+              werrorfl (tree->filename, tree->lineno, E_NOT_ALLOWED,
+                        "ds390 struct/union return requires --stack-10bit");
+              goto errorTreeReturn;
+            }
+
+          if (TARGET_IS_DS390 && options.useXstack && IS_AGGREGATE (functype->next))
+            {
+              werrorfl (tree->filename, tree->lineno, E_NOT_ALLOWED,
+                        "ds390 struct/union return with --xstack");
+              goto errorTreeReturn;
+            }
+
           if (tree->right && tree->right->reversed)
             reverseParms (tree->right, 0);
 
@@ -6427,6 +6530,11 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       /* ifx Statement              */
       /*----------------------------*/
     case IFX:
+      if (IS_STRUCT (LTYPE (tree)))
+        {
+          werrorfl (tree->left->filename, tree->left->lineno, E_INVALID_OP, "controlling expression");
+          goto errorTreeReturn;
+        }
       tree->left = backPatchLabels (tree->left, tree->trueLabel, tree->falseLabel);
       TTYPE (tree) = TETYPE (tree) = NULL;
       return tree;
@@ -6584,12 +6692,20 @@ sym_link *
 typeofOp (ast *tree)
 {
   ++noAlloc;
-  tree = decorateType (resolveSymbols (tree), RESULT_TYPE_NONE, false);
+  tree = resolveSymbols (tree);
+  /* Preserve object qualification even when a constexpr value is folded. */
+  bool object_const = IS_AST_SYM_VALUE (tree) && !IS_LITERAL (AST_SYMBOL (tree)->etype) &&
+    isConst (AST_SYMBOL (tree)->type);
+  tree = decorateType (tree, RESULT_TYPE_NONE, false);
   tree->decorated = 0; // Reset, so we redecorate parameters later at CALL node to ensure that register parameters get marked correctly.
   --noAlloc;
   sym_link *type = copyLinkChain (tree->ftype);
   sym_link *spec_type;
   for (spec_type = type; !IS_SPEC (spec_type); spec_type = spec_type->next);
+  /* Const on a scalar literal is internal value metadata, not a qualifier
+     of the expression's C type. Do not transfer it into a declaration. */
+  if (IS_SPEC (type) && IS_LITERAL (spec_type) && !object_const)
+    SPEC_CONST (spec_type) = 0;
   SPEC_SCLS (spec_type) = 0;
   SPEC_STAT (spec_type) = 0;
   SPEC_EXTR (spec_type) = 0;
@@ -6775,7 +6891,7 @@ createCase (ast * swStat, ast * caseVal, ast * stmnt)
 
   caseVal = decorateType (resolveSymbols (caseVal), RESULT_TYPE_NONE, true);
   /* if not a constant then error  */
-  if (!IS_LITERAL (caseVal->ftype))
+  if (!IS_AST_LIT_VALUE (caseVal))
     {
       werrorfl (caseVal->filename, caseVal->lineno, E_CASE_CONSTANT);
       return NULL;
@@ -6851,24 +6967,24 @@ createCaseRange (ast * swStat, ast * caseValLow, ast * caseValHigh, ast * stmnt)
   caseValLow = decorateType (resolveSymbols (caseValLow), RESULT_TYPE_NONE, true);
   caseValHigh = decorateType (resolveSymbols (caseValHigh), RESULT_TYPE_NONE, true);
   /* if not a constant then error  */
-  if (!IS_LITERAL (caseValLow->ftype))
+  if (!IS_AST_LIT_VALUE (caseValLow))
     {
       werrorfl (caseValLow->filename, caseValLow->lineno, E_CASE_CONSTANT);
       return NULL;
     }
-  if (!IS_LITERAL (caseValHigh->ftype))
+  if (!IS_AST_LIT_VALUE (caseValHigh))
     {
       werrorfl (caseValHigh->filename, caseValLow->lineno, E_CASE_CONSTANT);
       return NULL;
     }
 
   /* if not a integer than error */
-  if (!IS_LITERAL (caseValLow->ftype))
+  if (!IS_INTEGRAL (caseValLow->ftype))
     {
       werrorfl (caseValLow->filename, caseValLow->lineno, E_CASE_CONSTANT);
       return NULL;
     }
-  if (!IS_LITERAL (caseValHigh->ftype))
+  if (!IS_INTEGRAL (caseValHigh->ftype))
     {
       werrorfl (caseValHigh->filename, caseValHigh->lineno, E_CASE_CONSTANT);
       return NULL;
@@ -6936,16 +7052,6 @@ createIf (ast * condAst, ast * ifBody, ast * elseBody)
   ast *ifTree;
   symbol *ifTrue, *ifFalse, *ifEnd;
   struct dbuf_s dbuf;
-
-  /* if neither exists */
-  if (!elseBody && !ifBody)
-    {
-      // if there are no side effects (i++, j() etc)
-      if (!hasSEFcalls (condAst))
-        {
-          return condAst;
-        }
-    }
 
   /* create the labels */
   dbuf_init (&dbuf, 128);
@@ -8100,7 +8206,7 @@ createFunction (symbol * name, ast * body)
     {
       GcurMemmap = statsg;
       codeOutBuf = &statsg->oBuf;
-      eBBlockFromiCode (iCodeFromAst (decorateType (resolveSymbols (staticAutos), RESULT_TYPE_NONE, true))); // todo: currFunc non-NULL here! problem for funcUsesVolatile, etc?
+      eBBlockFromiCode (iCodeFromAst (decorateType (resolveSymbols (staticAutos), RESULT_TYPE_NONE, true)));
       staticAutos = NULL;
     }
 

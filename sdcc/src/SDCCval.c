@@ -1330,8 +1330,13 @@ sepStrToUll (const char *nptr, char **endptr, int base)
 {
   wassert (base >= 2 && base <= 16);
 
-  unsigned long long ret = 0ull;
+  TYPE_TARGET_ULONGLONG ret = 0;
+  const TYPE_TARGET_ULONGLONG max = (TYPE_TARGET_ULONGLONG)-1;
   bool separated = false;
+  bool overflow = false;
+
+  /* The target long long must match its internal representation. */
+  wassert (LONGLONGSIZE * 8 == sizeof (ret) * CHAR_BIT);
 
   for(;;nptr++)
     {
@@ -1357,9 +1362,16 @@ sepStrToUll (const char *nptr, char **endptr, int base)
       if (!(next >= 0 && next < base))
         break;
 
+      /* Detect overflow before accumulating the digit, but retain the
+         existing accumulated result. */
+      if (ret > (max - next) / base)
+        overflow = true;
       ret *= base;
       ret += next;
     }
+
+  if (overflow)
+    werror (W_CONST_RANGE, "for a 64-bit integer literal");
 
   if(separated && !options.std_c23)
     werror (W_DIGIT_SEPARATOR_C23);
@@ -3374,7 +3386,8 @@ valRecastLitVal (sym_link * dtype, value * val)
   else
     {
       ull = (TYPE_TARGET_ULONGLONG) ullFromVal (val);
-      fval = (double)ull;
+      /* Use the source integer's signedness when converting to double. */
+      fval = floatFromVal (val);
     }
 
   if (dtype)
@@ -3472,6 +3485,15 @@ getNelements (sym_link * type, initList * ilist)
   if (IS_ARRAY (type) && (IS_CHAR (type->next) || IS_INT (type->next) && IS_UNSIGNED (type->next)) && !ilist->next)
     {
       ast *iast = ilist->init.node;
+
+      /* Generic replacement can expose a string before its array bound is inferred.
+         Inspect a copy without allocating strings or changing the initialiser. */
+      if (options.std_c2y && IS_AST_OP (iast) && iast->opval.op == GENERIC)
+        {
+          ++noAlloc;
+          iast = decorateType (resolveSymbols (copyAst (iast)), RESULT_TYPE_NONE, false);
+          --noAlloc;
+        }
       value *v = (iast->type == EX_VALUE ? iast->opval.val : NULL);
 
       if (v && IS_ARRAY (v->type) && (IS_CHAR (v->etype) || IS_INT (v->etype) && IS_UNSIGNED (v->etype) && IS_LONG (type->next) == IS_LONG (v->etype)))
@@ -3784,3 +3806,13 @@ checkParameterTypeList (value *forward_declaration, value *parameters)
     }
 }
 
+
+/* Character strings allow all character element types. Wide strings require
+   compatibility with their element type; spelling of compatible prefixes is immaterial. */
+bool
+stringInitializerTypesMatch (sym_link *array, sym_link *string)
+{
+  return IS_ARRAY (array) && IS_ARRAY (string) &&
+    (IS_CHAR (array->next) && IS_CHAR (string->next) ||
+     similarTypes (array->next, string->next));
+}
