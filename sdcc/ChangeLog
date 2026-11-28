@@ -29,6 +29,8 @@
 	  Fix PIC16 cast to bool.
 	* support/regression/tests/bitfields-checks.c.in:
 	  Fix the test for mcs51, ds390 and pdk.
+	* support/regression/tests/bug-2304.c:
+	  Fix the test for PIC14 and PIC16.
 
 2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
