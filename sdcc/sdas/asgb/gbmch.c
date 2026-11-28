@@ -23,14 +23,6 @@
  */
 
 /*
- * Extensions: P. Felber
- *
- * they seem to be:
- * ldhl
- * lda
- */
-
-/*
  * Gameboy mods by Roger Ivie (ivie at cc dot usu dot edu); see gb.h for more info
  * Gameboy testing and updates by Sebastian 'basxto' Riedel (sdcc at basxto dot de>
  */
@@ -38,7 +30,7 @@
 #include "asxxxx.h"
 #include "gb.h"
 
-char    *cpu    = "GameBoy";
+char	*cpu	= "Gameboy";
 char	*dsft	= "asm";
 
 char	imtab[3] = { 0x46, 0x56, 0x5E };
@@ -49,8 +41,8 @@ char	imtab[3] = { 0x46, 0x56, 0x5E };
 #define	OPCY_SDP	((char) (0xFF))
 #define	OPCY_ERR	((char) (0xFE))
 
-/*      OPCY_NONE       ((char) (0x80)) */
-/*      OPCY_MASK       ((char) (0x7F)) */
+#define	OPCY_NONE	((char) (0x80))
+#define	OPCY_MASK	((char) (0x7F))
 
 #define	UN	((char) (OPCY_NONE | 0x00))
 #define	P2	((char) (OPCY_NONE | 0x01))
@@ -116,13 +108,19 @@ machine(struct mne *mp)
 	int rf, v1, v2;
 	int d,c,i,th,tl,oops; /* for dealing with .tile */
 
+	/*
+	 * Using Internal Format
+	 * For Cycle Counting
+	 */
+	opcycles = OPCY_NONE;
+
 	clrexpr(&e1);
 	clrexpr(&e2);
 	op = (int) mp->m_valu;
 	rf = mp->m_type;
 	switch (rf) {
 
-	case S_INH1:
+	case S_INH:
 		outab(op);
 		break;
 
@@ -138,7 +136,7 @@ machine(struct mne *mp)
 		}
 		break;
 
-        case S_PUSH:
+	case S_PTYP:
 		if (admode(R16X)) {
 			outab(op+0x30);
 			break;
@@ -157,17 +155,6 @@ machine(struct mne *mp)
 			v1 = 0;
 		}
 		outab(op|v1);
-		break;
-
-        case S_IM:
-		expr(&e1);
-		abscheck(&e1);
-		if (e1.e_addr > 2) {
-			xerr('a', "Valid values are 0 -> 2.");
-			e1.e_addr = 0;
-		}
-		outab(op);
-		outab(imtab[(int) e1.e_addr]);
 		break;
 
 	case S_BIT:
@@ -202,8 +189,7 @@ machine(struct mne *mp)
 
 	/* TODO: where is S_SWAP? */
 
-	case S_AND:
-	case S_SUB:
+	case S_ACC:
 		t1 = 0;
 		t2 = addr(&e2);
 		if (more()) {
@@ -215,27 +201,6 @@ machine(struct mne *mp)
 		}
 		if (genop(0, op, &e2, 1) || t1)
 			xerr('a', "Invalid Addressing Mode.");
-		break;
-
-	case S_ADC:
-	case S_SBC:
-		t1 = addr(&e1);
-		t2 = 0;
-		if (more()) {
-			comma(1);
-			t2 = addr(&e2);
-		}
-		if (t2 == 0) {
-			if (genop(0, op, &e1, 1))
-				xerr('a', "Invalid Addressing Mode.");
-			break;
-		}
-		if ((t1 == S_R8) && (e1.e_addr == A)) {
-			if (genop(0, op, &e2, 1))
-				xerr('a', "Invalid Addressing Mode.");
-			break;
-		}
-		xerr('a', "Invalid Addressing Mode.");
 		break;
 
 	case S_ADD:
@@ -663,6 +628,11 @@ machine(struct mne *mp)
 			opcycles = gbPage[opcycles & OPCY_MASK][cb[1] & 0xFF];
 		}
 	}
+	/*
+	 * Translate To External Format
+	 */
+	if (opcycles == OPCY_NONE) { opcycles  =  CYCL_NONE; } else
+	if (opcycles  & OPCY_NONE) { opcycles |= (CYCL_NONE | 0x3F00); }
 }
 
 /*

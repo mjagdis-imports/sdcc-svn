@@ -53,8 +53,8 @@
 #define MB_CUR_MAX 4
 
 #if __STDC_VERSION__ >= 202311L
-typedef bool once_flag;
-#define ONCE_FLAG_INIT false
+typedef _Bool once_flag;
+#define ONCE_FLAG_INIT ((_Bool)0)
 void call_once(once_flag flag[static 1], void (*func)(void));
 #endif
 
@@ -156,10 +156,10 @@ typedef struct
 	long long int quot;
 	long long int rem;
 } lldiv_t;
-#if !defined(__SDCC_ds390) && !defined(__SDCC_ds390) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // struct return not yet supported
+#if !defined(__SDCC_ds390) // struct return not yet supported
 div_t div(int numer, int denom);
 ldiv_t ldiv(long int numer, long int denom);
-#if !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) && !defined(__SDCC_huc6280) // size of struct return is limited to <= 8 
+#if !(defined(SDCC_MOS) && defined(__SDCC_STACK_AUTO)) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // size of struct return is limited to <= 8
 lldiv_t lldiv(long long int numer, long long int denom);
 #endif
 #endif

@@ -1,3 +1,694 @@
+2026-10-12 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/bug-4139.c:
+	  Fix test for all pdk.
+
+2026-10-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c: Apply initialiser conversions before auto type
+	  inference (bug #4139). Inspect a copy of the initialiser and retain
+	  the final specifier for inferred pointer types.
+	* support/valdiag/tests/bug-4139.c,
+	  support/regression/tests/bug-4139.c: Test qualification, array and
+	  function conversions, explicit qualifiers and initialiser evaluation.
+
+2026-10-11 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* device/lib/_strpbrk.c,
+	* device/lib/bsearch.c: fixed new warnings
+	* src/mcs51/gen.c (pointerCode): changed parameter from sym_link* to operand*
+	* src/ds390/gen.c: synced to mcs51
+
+2026-10-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def:
+	  Remove some peephole optimizer rules that do not improve the code in any regression tests, fix some others.
+	* support/regression/tests/bug-4123.c:
+	  Add new tests for some peephole optimizer rules no longer triggered in other tests.
+
+2026-10-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c,
+	  src/SDCCerr.h,
+	  src/SDCCerr.c,
+	  support/valdiag/tests/bug-4117.c,
+	  support/regression/tests/bug-4117.c:
+	  Diagnose derived enum underlying types, based on patch by Christopher Bazley.
+
+2026-10-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCval.c,
+	  support/regression/tests/bug-4119.c,
+	  support/valdiag/tests/bug-4119.c:
+	  Avoid host overflow when folding signed minimum divided by minus
+	  one or its remainder. Store recovered _BitInt quotients with the
+	  correct sign extension. Patch by Christopher Bazley.
+
+2026-10-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pic16/glue.c:
+	  Fix an issue in inline function handling, bug #4122, patch by zeynelsagcan.
+	* device/lib/pic16/libsdcc/fixed16x16/fps16x16_eq.c,
+	  device/lib/pic16/libsdcc/fixed16x16/fps16x16_gt.c,
+	  device/lib/pic16/libsdcc/fixed16x16/fps16x16_gteq.c,
+	  device/lib/pic16/libsdcc/fixed16x16/fps16x16_lt.c,
+	  device/lib/pic16/libsdcc/fixed16x16/fps16x16_lteq.c,
+	  device/lib/pic16/libsdcc/fixed16x16/fps16x16_neq.c,
+	  src/SDCCsymt.c:
+	  Make fixed-point comparison support functions return unsigned char.
+	* support/regression/tests/bug-4002.c,
+	  support/regression/tests/bug-4003.c,
+	  support/regression/tests/bug-4005.c:
+	  Disable some tests for host, where we can't assume _Optional support.
+
+2026-10-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/include/stdbit.h,
+	  device/lib/__stdc_bit_width.c,
+	  device/lib/__stdc_count_ones.c,
+	  device/lib/__stdc_first_leading_one.c,
+	  device/lib/__stdc_first_trailing_one.c,
+	  device/lib/__stdc_leading_zeros.c,
+	  device/lib/__stdc_trailing_ones.c:
+	  Make stdbit.h usable without _BitInt, patch by  zeynelsagcan.
+	* src/z80/peeph-sm83.def,
+	  src/z80/peeph.def:
+	  Peephole optimizer rule fixes.
+
+2026-10-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph-sm83.def,
+	  src/z80/peeph.def:
+	  Remove some untested (i.e. they apply for no regression test) peephole optimizer rules suspected to be broken.
+
+2026-10-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def,
+	  support/regression/tests/bug-4115.c:
+	  Fix bug #4115 (the reproducible part).
+
+2026-10-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCval.c:
+	  Adjust function parameters to pointers before qualifier checking and
+	  symbol binding, fixing indirect calls (bug #3028, related to #3358), patch by Christopher Bazley.
+	* support/regression/tests/bug-3028.c,
+	  support/valdiag/tests/bug-3028.c:
+	  Test named and unnamed parameters, redeclarations, calls and _Optional, patch by Christopher Bazley.
+
+2026-10-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  src/SDCCerr.c,
+	  src/SDCCerr.h,
+	  support/regression/tests/typeof.c,
+	  support/valdiag/tests/bug-4000.c:
+	  Fix bug #4000, patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c, src/SDCCicode.c, src/SDCCicode.h, src/SDCCopt.c,
+	  src/SDCCsymt.c, src/SDCCsymt.h, support/valdiag/tests/bug-3953.c,
+	  support/valdiag/tests/bug-4006.c:
+	  Check referenced qualifiers after expression decay on assignments and
+	  returns (bug #4006). Avoid repeating incompatible-type diagnostics.
+	  Remove the late iCode qualifier checker and unused restrict-loss flag.
+	  Patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c, src/SDCCicode.c, src/SDCCsymt.c, src/SDCCsymt.h,
+	  support/regression/tests/bug-4005.c,
+	  support/valdiag/tests/_Optional-draft-2026-04-17.c:
+	  Centralise expression array decay and remove _Optional from its
+	  referenced element type (bug #4005), patch by Christopher Bazley.
+
+2026-10-07 Gabriele Gorla <gorlik@yahoo.com>
+
+	* sdas/as8051/i51mch.c,
+	  sdas/asf8/f8adr.c,
+	  sdas/asgb/gb.h,
+	  sdas/asxxsrc/asexpr.c,
+	  sdas/asxxsrc/asmain.c,
+	  sdas/asxxsrc/asout.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asz80/z80mch.c:
+	  Update the "A_" area constants to match upstream asxxxx.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4002.c,
+	  support/valdiag/tests/_Optional-draft-2026-04-17.c,
+	  support/valdiag/tests/bug-4002.c:
+	  Tests for bug #4002 (which was fixed along with #4003 earlier today), patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCC.y, src/SDCCast.c, src/SDCCast.h, src/SDCCcse.c,
+	  src/SDCCicode.c, src/SDCCicode.h, src/SDCCopt.c:
+	  Record non-null checks for arithmetic and dereferences in
+	  diagnostic-only iCode (bug #4003). Replace operand semantic-
+	  dereference markers and deferred deletion from the preliminary fix;
+	  Diagnose after value analysis and remove checks before loop
+	  optimisation, without an extra CSE pass that can introduce spills, patch by Christopher Bazley.
+	* support/regression/tests/bug-4003.c,
+	  support/valdiag/tests/bug-4003.c:
+	  Test folding, guards, discarded operations and single evaluation, patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c, src/SDCCsymt.c, src/SDCCsymt.h:
+	  Diagnose incompatible implicit pointer conversions (bug #3952).
+	  Compare types without object storage metadata, check function return
+	  types and restore parameter comparison in compareTypeExact, patch by Christopher Bazley.
+	  Print pointer type details only when warning 244 is emitted.
+	* support/valdiag/tests/bug-3952.c,
+	  support/valdiag/tests/function-type-parameters.c,
+	  support/regression/tests/function-type-parameters.c:
+	  Add diagnostic and runtime coverage, patch by Christopher Bazley.
+	* support/valdiag/tests/bug-4004.c, support/valdiag/tests/pointers.c:
+	  Update diagnostic expectations, patch by Christopher Bazley.
+	* support/regression/tests/p99-conformance.c:
+	  Suppress expected warning 244 without changing the tested code, patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c,
+	  support/valdiag/tests/bug-4094.c,
+	  support/regression/tests/bug-2102.c:
+	  Fix bug #4094, based on patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCval.c,
+	  support/regression/tests/bug-4102.c:
+	  Fix bug #4102: fold unsigned int products in host unsigned long to
+	  avoid signed integer promotion. Assert that its range holds the
+	  full target product needed by the overflow diagnostic, patch by Christopher Bazley.
+
+2026-10-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c:
+	  Insert multi-element declarator chains before the terminal specifier
+	  in addDecl, fixing function typedefs with pointer returns (#4104), patch by Christopher Bazley.
+	* support/regression/tests/bug-4104.c,
+	  support/valdiag/tests/bug-4104.c:
+	  Test reentrant function typedefs, indirect calls, null assignment,
+	  pointer depth, access qualifiers and address-space qualification, patch by Christopher Bazley.
+
+2026-10-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c:
+	  Compare integral AST literals without conversion to double;
+	  test the full literal before simplifying unsigned comparisons, patch by Christopher Bazley.
+	* src/SDCCval.c:
+	  Share folding for all six comparison operators after arithmetic
+	  conversion, preserving wide integer values and signedness (#4113), patch by Christopher Bazley.
+	* src/SDCCicode.c:
+	  Reuse valCompare for comparisons and valBitwise for bitwise folding
+	  to avoid rounding and truncating wide literal operands, patch by Christopher Bazley.
+	* support/regression/tests/bug-4113.c:
+	  Test wide comparisons, integer conversion, bitwise folding,
+	  floating operands and signed versus unsigned division, based on patch by Christopher Bazley.
+
+2026-10-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  src/SDCCerr.c,
+	  src/SDCCerr.h,
+	  support/valdiag/tests/bug-4087.c:
+	  Fix bug #4087. Diagnose invalid alignof operands and warn for incomplete arrays before C2y, patch by Christopher Bazley.
+
+2026-10-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pdk/gen.c,
+	  src/pdk/peeph.def,
+	  src/pdk/ralloc2.cc:
+	  RFE #609.
+
+2026-10-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-2320.c:
+	  Match the address cast to the unsigned char buffer declaration to prepare for fix for bug #3952, patch by Christopher Bazley.
+	* support/regression/tests/bug-2347.c,
+	  support/regression/tests/bug-3728.c,
+	  support/regression/tests/bug3475630.c,
+	  support/regression/tests/falcon-ntt.c,
+	  support/regression/tests/gcc-torture-execute-920429-1.c,
+	  support/regression/tests/gcc-torture-execute-930603-3.c,
+	  support/regression/tests/memory.c.in,
+	  support/regression/tests/snprintf.c.in,
+	  support/valdiag/tests/arraybounds.c:
+	  Suppress expected warning 244 without changing the tested code to prepare for fix for bug #3952, patch by Christopher Bazley.
+
+2026-10-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgenconstprop.cc,
+	  support/valdiag/tests/bug-4092.c:
+	  Saturate pointer object-size bounds when applying byte offsets to avoid false bounds diagnostics on 32-bit hosts (bug #4092), patch by Christopher Bazley.
+
+2026-10-05 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* src/SDCCsymt.c: fix bug #4042 by applying patch by Christopher Bazley
+	  uses IS_AUTO() instead of sym->level && !IS_STATIC(sym->etype),
+	  marks block scope function declaration extern
+	* support/valdiag/tests/bug-4042.c: new, added
+
+2026-10-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  support/regression/tests/conditional-truth.c:
+	  Fix bug #4101: test the full scalar value when folding a conditional expression, patch by Christopher Bazley.
+
+2026-10-05 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* debugger/mcs51/simi.c: fix bug #4111 by applying patch
+	* sim/ucsim/src/sims/f8.src/disass.cc,
+	* sim/ucsim/src/sims/f8.src/f8.cc: add parentheses to fix warning
+
+2026-10-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCval.c, support/valdiag/tests/bitint-negation.c:
+	  Fix bug #4100: wrap negated unsigned bit-precise constants to their declared width, patch by Christopher Bazley.
+
+2026-10-05 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/sdbinutils/bfd/asxxxx.c: Fix bug #4108 by applying patch
+
+2026-10-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c:
+	* support/regression/tests/bug-4109.c,
+	  support/valdiag/tests/bug-4109.c:
+	  Fix bug #4109: defer deletion of semantic dereferences until their diagnostics have been checked,
+	  then clear the markers and remove dead instructions; test pointer copies,
+	  null checks and single evaluation of &*. Patch by Christopher Bazley.
+	* support/regression/tests/bug-2632.c,
+	  support/regression/tests/gcc-torture-execute-20001017-2.c,
+	  support/regression/tests/gcc-torture-execute-980506-3.c,
+	  support/regression/tests/gcc-torture-execute-980617-1.c,
+	  support/regression/tests/gcc-torture-execute-pr20601-1.c:
+	  Pick some regression test changes from the patch for bug #3952 by Christopher Bazley.
+
+2026-10-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/include/stdbit.h,
+	  device/include/stdckdint.h,
+	  device/lib/strtol.c,
+	  device/lib/strtoll.c,
+	  device/lib/wcstol.c,
+	  device/lib/wcstoll.c:
+	  Pick library fixes from the patch for bug #3952 by Christopher Bazley.
+	* support/regression/tests/bug-1029883.c.in,
+	  support/regression/tests/bug-3641.c,
+	  support/regression/tests/bug-3920.c,
+	  support/regression/tests/lonesha256.c,
+	  support/regression/tests/sha3-256.c,
+	  Pick some regression test changes from the patch for bug #3952 by Christopher Bazley.
+	* support/regression/tests/bug-2320.c:
+	  Prepare a regression test for future changes in fix for bug #3952.
+
+2026-10-03 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  support/valdiag/tests/_Optional-draft-2026-04-17.c,
+	  support/regression/tests/bug-3954.c,
+	  support/regression/tests/bug-4071.c:
+	  Fix bugs #3954 and #4071, patch by Christopher Bazley.
+
+2026-10-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c,
+	  support/valdiag/tests/bug-4004.c:
+	  Fix handling of qualifiers for non-intrinsic named address spaces in the fix for bug #4004.
+
+2026-10-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  src/SDCCsymt.c,
+	  src/SDCCsymt.h,
+	  support/regression/tests/bitfields-bits1.c.in,
+	  support/regression/tests/bitfields-bits2.c.in,
+	  support/regression/tests/bug-2188.c,
+	  support/regression/tests/bug-2590.c,
+	  support/regression/tests/bug-3495411.c,
+	  support/regression/tests/bug-3560.c,
+	  support/regression/tests/bug-3685.c,
+	  support/regression/tests/bug2823963.c,
+	  support/regression/tests/dynamicc.c,
+	  support/regression/tests/dynamiccasmchk.c,
+	  support/regression/tests/far_rabbit_pointers.c,
+	  support/regression/tests/genptrs.c,
+	  support/regression/tests/largeoddstruct.c.in,
+	  support/regression/tests/memory.c.in,
+	  support/regression/tests/strnlen.c,
+	  support/regression/tests/wcsnlen.c,
+	  support/valdiag/tests/_Optional-draft-2026-04-17.c,
+	  support/valdiag/tests/bug-4004.c:
+	  Fix bug #4004, patch by Christopher Bazley.
+
+2026-10-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c:
+	  Debug dump fix for unions.
+	* src/z80/peeph.def,
+	  support/regression/tests/bug-4103.c:
+	  Fix bug #4103, based on patch by Ramin Moussavi.
+
+2026-10-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCsymt.c,
+	  src/SDCCicode.c,
+	  support/regression/tests/union-volatile.c:
+	  Apply artificial union volatility during iCode generation instead of to the declared member types (bug #4072), patch by Christopher Bazley.
+
+2026-10-01 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/as6808/m08adr.c,
+	  sdas/asxxsrc/asdata.c,
+	  sdas/asxxsrc/asexpr.c,
+	  sdas/asxxsrc/aslist.c,
+	  sdas/asxxsrc/asmain.c,
+	  sdas/asxxsrc/asout.c,
+	  sdas/asxxsrc/assubr.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asxxsrc/asexpr.c:
+	  Merge some changes from upstream asxxxx into sdas (medium memory model for Rabbit ports depends on them).
+	* src/z80/gen.c:
+	  Preparations for medium memory model for Rabbit ports.
+	* .version,
+	  doc/sdccman.lyx,
+	  sdas/linksrc/aslink.h,
+	  sdas/linksrc/lkdata.c,
+	  sdas/linksrc/lkmain.c,
+	  src/SDCCmain.c:
+	  Merge some changes from upstream asxxxx 5.50 linker into sdas, including the use of -a for area base addresses, to prepare for future merge of asxxxx 6.10 linker (which Rabbit ports need for medium memory model).
+
+2026-09-30 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCC.y,
+	  src/SDCCerr.c,
+	  src/SDCCerr.h,
+	  src/SDCCsymt.c,
+	  support/valdiag/tests/bug-4097.c,
+	  support/valdiag/tests/bug-4099.c:
+	  Fix bugs #4097 and #4099, patches by Christopher Bazley.
+	* src/z80/peep.c,
+	  support/regression/ports/ucr3ka-medium:
+	  Preparations for medium memory model for Rabbit ports.
+
+2026-09-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCerr.c,
+	  src/SDCCerr.h,
+	  src/SDCCsymt.c,
+	  support/valdiag/tests/bug-4098.c:
+	  Fix bug #4098, patch by Christopher Bazley.
+	* src/SDCCglue.c,
+	  src/SDCCmem.c,
+	  support/valdiag/tests/bug-4096.c:
+	  Fix bug #4096, patch by Christopher Bazley.
+	* src/SDCCast.c,
+	  support/valdiag/tests/bug-4092.c:
+	  Fix bug #4092, inspired by patch by Christopher Bazley.
+	* src/SDCCopt.c,
+	  support/valdiag/tests/bug-4073.c:
+	  Fix bug #4073, patch by Christopher Bazley.
+
+2026-09-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* sdas/asxxsrc/aslist.c,
+	  sdas/asxxsrc/asout.c:
+	  Remove outradix().
+
+2026-09-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCerr.h,
+	  src/SDCCerr.c,
+	  src/SDCCast.c,
+	  support/valdiag/tests/bug-4091.c:
+	  Fix bug #4091.
+
+2026-09-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCerr.h,
+	  src/SDCCerr.c,
+	  src/SDCC.y,
+	  support/valdiag/tests/bug-4095.c:
+	  Fix bug #4095.
+
+2026-09-27 Gabriele Gorla <gorlik@yahoo.com>
+
+	* sdas/as6808/m08mch.c,
+	  sdas/as8051/i8051.h,
+	  sdas/as8xcxxx/ds8.h,
+	  sdas/asf8/f8adr.c,
+	  sdas/asf8/f8mch.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/linksrc/aslink.h:
+	  More relocation mode changes from upstream asxxxx.
+	* sdas/as8xcxxx/ds8adr.c:
+	  Add fix order of '<', '>', and '#' from upstream asxxxx.
+	* sdas/asxxsrc/asxxxx.h,
+	  sdas/linksrc/aslink.h:
+	  Change sdas specific area constants to avoid conflict with upstream asxxxx. 
+	* sdas/asxxsrc/asexpr.c,
+	  sdas/asxxsrc/asmain.c,
+	  sdas/asxxsrc/asxxxx.h:
+	  Update asexpr with changes from upstream asxxxx.
+	* sdas/asxxsrc/asexpr.c:
+	  Revert change that makes __sfr16.c fail on mcs51.
+
+2026-09-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/asf8/f8mch.c:
+	  Fix assembly of sbcw (nn, z), bug #4082.
+
+2026-09-26 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/MakeList:
+	  Disable two tests for targets where they fail due to lack of memory.
+
+2026-09-26 Gabriele Gorla <gorlik@yahoo.com>
+
+	* sdas/as6500/r65mch.c,
+	  sdas/as6808/m08mch.c,
+	  sdas/as8051/i51mch.c,
+	  sdas/as8xcxxx/ds8mch.c,
+	  sdas/asf8/f8mch.c,
+	  sdas/asgb/gbmch.c,
+	  sdas/asrab/rabmch.c,
+	  sdas/asstm8/stm8mch.c,
+	  sdas/astlcs90/t90mch.c,
+	  sdas/asxxsrc/aslist.c,
+	  sdas/asxxsrc/asmain.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asz80/z80mch.c:
+	  Initial OPCY_* changes from upstream asxxxx.
+	* sdas/as6500/r65mch.c,
+	  sdas/as6808/m08mch.c,
+	  sdas/as8xcxxx/ds8mch.c,
+	  sdas/asf8/f8mch.c,
+	  sdas/asgb/gbmch.c,
+	  sdas/asrab/rabmch.c,
+	  sdas/asstm8/stm8mch.c,
+	  sdas/astlcs90/t90mch.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asz80/z80mch.c:
+	  Final OPCY_* changes from upstream asxxxx.
+	* sdas/as6500/r65pst.c,
+	  sdas/as6808/m08pst.c,
+	  sdas/as8051/i51pst.c,
+	  sdas/asgb/gbpst.c,
+	  sdas/aspdk13/pdk13pst.c,
+	  sdas/aspdk14/pdk14pst.c,
+	  sdas/aspdk15/pdk15pst.c,
+	  sdas/aspdk16/pdk16pst.c,
+	  sdas/asrab/rabpst.c,
+	  sdas/astlcs90/t90pst.c,
+	  sdas/asz80/z80pst.c:
+	  Initial relocation mode changes from upstream asxxxx.
+	* sdas/asgb/gb.h,
+	  sdas/asgb/gbmch.c,
+	  sdas/asgb/gbpst.c:
+	  Update asgb opcode handling from upstream asxxxx.
+
+
+2026-09-25 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/sdbinutils/binutils/Makefile.am,
+	  support/sdbinutils/binutils/Makefile.in:
+	  Disable build of some unneeded (sd)binutils binaries.
+
+2026-09-25 Gabriele Gorla <gorlik@yahoo.com>
+
+	* sdas/asgb/gb.h,
+	  sdas/asgb/gbadr.c,
+	  sdas/asgb/gbmch.c,
+	  sdas/asgb/gbpst.c,
+	  sdas/asxxsrc/aslex.c,
+	  sdas/asxxsrc/asout.c,
+	  sdas/asxxsrc/assym.c,
+	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asz80/z80mch.c,
+	  sdas/linksrc/aslink.h,
+	  sdas/linksrc/lkarea.c,
+	  sdas/linksrc/lkbank.c,
+	  sdas/linksrc/lkmain.c,
+	  sdas/linksrc/lkrel.c:
+	  Many trivial changes from upstream asxxxx.
+	* sdas/asxxsrc/asmain.c,
+ 	  sdas/asxxsrc/asxxxx.h,
+	  sdas/asz80/z80mch.c,
+	  sdas/linksrc/aslink.h,
+	  sdas/linksrc/lkbank.c,
+	  sdas/linksrc/lkhead.c,
+	  sdas/linksrc/lknoice.c,
+	  sdas/linksrc/lkrloc.c,
+	  sdas/linksrc/lkrloc3.c,
+	  sdas/linksrc/lksym.c:
+	  More small changes from upstream asxxxx.
+
+2026-09-25 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/f8/gen.c:
+	  Fix an issue in f8l generation affecting a regression test on big-endian power9 host.
+
+2026-09-23 Felix Salfelder <felix AT salfelder.org>
+
+	* support/cpp:
+	  Upgrade gcc 13.4.1 -> 13.5.0
+
+2026-09-23 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/asf8/f8.h,
+	  sdas/asf8/f8mch.c,
+	  sdas/asf8/f8pst.c,
+	  sdas/asf8/tst8.asm:
+	  sdas f8l support.
+
+2026-09-23 Felix Salfelder <felix AT salfelder.org>
+
+	* configure:
+	  Adjust sdcpp --version output
+	* support/cpp/gcc/BASE-VER:
+	  Fix gcc version
+
+2026-09-22 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sim/ucsim/src/core/utils.src/globals.cc,
+	  sim/ucsim/src/core/utils.src/stypes.h,
+	  sim/ucsim/src/sims/f8.src/disass.cc,
+	  sim/ucsim/src/sims/f8.src/f8.cc,
+	  sim/ucsim/src/sims/f8.src/f8cl.h,
+	  sim/ucsim/src/sims/f8.src/glob.cc,
+	  sim/ucsim/src/sims/f8.src/glob.h,
+	  sim/ucsim/src/sims/f8.src/inst.cc,
+	  sim/ucsim/src/sims/f8.src/simf8.cc,
+	  src/f8/gen.c,
+	  support/regression/ports/f8/spec.mk,
+	  support/regression/ports/f8l/spec.mk:
+	  Support f8l variant of f8 in uCsim.
+	* support/regression/MakeList:
+	  Fix exclusion of __sfr tests for stm8-large target.
+
+2026-09-21 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* .version,
+	  doc/sdccman.lyx,
+	  sdas/asf8/f8.h,
+	  sdas/asf8/f8adr.c,
+	  sdas/asf8/f8mch.c,
+	  sdas/asf8/f8pst.c,
+	  sdas/asf8/st8err.asm,
+	  sdas/asf8/tst8.asm,
+	  sim/ucsim/src/sims/f8.src/decode.h,
+	  sim/ucsim/src/sims/f8.src/glob.cc,
+	  src/f8/gen.c:
+	  Switch f8(l) opcode map.
+
+2026-09-21 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* src/SDCCast.h,
+	* src/SDCCast.c,
+	* src/SDCCsymt.h,
+	* src/SDCCsymt.c: moved removeQualifiers() from SDCCast to SDCCsymt as
+	  it is all about sym_link
+	* device/include/stdlib.h: bugfix once_flag, cannot use bool & false
+	  without including stdbool.h
+	* device/lib/call_once.c: remove unused include stdbool.h
+	* src/SDCCsystem.c,
+	* src/SDCCutil.c: removed undef TRUE/FALSE
+	* src/SDCCsymt.h: added N_PRESREGS for number of preserved registers
+	* src/SDCCsymt.c: use N_PRESREGS,
+	  no need for dbuf2, dbuf_printf() already prints at the end
+	* src/mcs51/gen.c (genNot): always use the nosidechannels variant
+	* src/SDCCast.c,
+	* src/SDCCcflow.c,
+	* src/SDCCcse.c,
+	* src/SDCCdflow.c,
+	* src/SDCCdwarf2.c,
+	* src/SDCCgen.c,
+	* src/SDCCglue.c,
+	* src/SDCChasht.c,
+	* src/SDCChasht.h,
+	* src/SDCCicode.c,
+	* src/SDCCicode.h,
+	* src/SDCCloop.c,
+	* src/SDCClospre.hpp,
+	* src/SDCClrange.c,
+	* src/SDCCmacro.c,
+	* src/SDCCmain.c,
+	* src/SDCCmem.c,
+	* src/SDCCopt.c,
+	* src/SDCCpeeph.c,
+	* src/SDCCptropt.c,
+	* src/SDCCsymt.c,
+	* src/SDCCsymt.h,
+	* src/SDCCutil.c,
+	* src/SDCCval.c,
+	* src/cdbFile.c: made boolean functions return bool,
+	  replace all TRUE/FALSE or 1/0 by true/false
+
+2026-09-21 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/fwk/include/testfwk.h:
+	  Fix for host compilers not supporting __critical.
+
+2026-09-20 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/bug-3381.c:
+	  Add regression test for bug #3381.
+	* src/mos6502/gen.c,
+	  support/regression/MakeList:
+	  Partial implementation of RFE #1019 (structreturn of size>8).
+	* src/hc08/gen.c:
+	  Implement struct return (size<=8) for hc08.
+	* device/lib/huc6280/Makefile.in,
+	  device/lib/lldiv.c,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  src/mos6502/gen.c:
+	  Enable lldiv for mos6502 non stack-auto.
+	* device/include/stdlib.h,
+	  device/lib/div.c,
+	  device/lib/ldiv.c,
+	  support/regression/MakeList,
+	  support/regression/tests/div.c:
+	  Add div and ldiv to hc08.
+	* device/include/stdlib.h,
+	  device/lib/lldiv.c,
+	  src/hc08/gen.c,
+	  src/mos6502/gen.c,
+	  support/regression/MakeList,
+	  support/regression/tests/asconhash256.c.in,
+	  support/regression/tests/bug-2419.c,
+	  support/regression/tests/div.c,
+	  support/regression/tests/gcc-torture-execute-20021011-1.c,
+	  support/regression/tests/gcc-torture-execute-20060110-2.c,
+	  support/regression/tests/structreturn.c.in:
+	  Test exclusions cleanup.
+
 2026-09-19 Gabriele Gorla <gorlik@yahoo.com>
 
 	* support/regression/MakeList,

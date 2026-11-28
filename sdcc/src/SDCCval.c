@@ -112,7 +112,7 @@ convertIListToConstList (initList * src, literalList ** lList, int size)
 
   if (src && src->type != INIT_DEEP)
     {
-      return FALSE;
+      return false;
     }
 
   iLoop = src ? src->init.deep : NULL;
@@ -121,17 +121,17 @@ convertIListToConstList (initList * src, literalList ** lList, int size)
     {
       if (iLoop->designation != NULL)
         {
-          return FALSE;
+          return false;
         }
 
       if (iLoop->type != INIT_NODE)
         {
-          return FALSE;
+          return false;
         }
 
       if (!IS_AST_LIT_VALUE (decorateType (resolveSymbols (iLoop->init.node), RESULT_TYPE_NONE, true)))
         {
-          return FALSE;
+          return false;
         }
       iLoop = iLoop->next;
       cnt++;
@@ -184,11 +184,11 @@ convertIListToConstList (initList * src, literalList ** lList, int size)
 
   if (!head)
     {
-      return FALSE;
+      return false;
     }
 
   *lList = head;
-  return TRUE;
+  return true;
 }
 
 literalList *
@@ -324,7 +324,7 @@ list2int (initList * val)
   if (i->type == INIT_DEEP)
     return list2int (val->init.deep);
 
-  return floatFromVal (constExprValue (val->init.node, TRUE));
+  return floatFromVal (constExprValue (val->init.node, true));
 }
 
 /*------------------------------------------------------------------*/
@@ -739,7 +739,7 @@ static initList *reorderIlistFull (sym_link * type, initList * ilist, bool skipa
 /*------------------------------------------------------------------*/
 initList *reorderIlist (sym_link * type, initList * ilist)
 {
-  return reorderIlistFull (type, ilist, FALSE);
+  return reorderIlistFull (type, ilist, false);
 }
 
 /*------------------------------------------------------------------*/
@@ -751,7 +751,7 @@ initList *reorderIlist (sym_link * type, initList * ilist)
 /*------------------------------------------------------------------*/
 initList *reorderIlistIval (sym_link * type, initList * ilist)
 {
-  return reorderIlistFull (type, ilist, TRUE);
+  return reorderIlistFull (type, ilist, true);
 }
 
 /*------------------------------------------------------------------*/
@@ -1310,7 +1310,7 @@ constVal (const char *s)
       if (i >= 0 && i < 256)
         {
           SPEC_NOUN (val->type) = V_CHAR;
-          SPEC_USIGN (val->type) = TRUE;
+          SPEC_USIGN (val->type) = true;
           SPEC_CVAL (val->type).v_uint = i;
         }
       else if (i >= -128 && i < 128)
@@ -1415,7 +1415,7 @@ constIntVal (const char *s)
             werror (W_OCTAL_DEPRECATED_C2Y);
         }
       dval = (double)(unsigned long long int) llval;
-      decimal = FALSE;
+      decimal = false;
     }
   else
     {
@@ -1443,7 +1443,7 @@ constIntVal (const char *s)
   // Check suffixes
   if ((p2 = strchr (p, 'u')) || (p2 = strchr (p, 'U')))
     {
-      u_suffix = TRUE;
+      u_suffix = true;
       p2++;
       if (strchr (p2, 'u') || strchr (p2, 'U'))
         werror (E_INTEGERSUFFIX, p);
@@ -1451,21 +1451,21 @@ constIntVal (const char *s)
 
   if ((p2 = strstr (p, "ll")) || (p2 = strstr (p, "LL")))
     {
-      ll_suffix = TRUE;
+      ll_suffix = true;
       p2 += 2;
       if (strchr (p2, 'l') || strchr (p2, 'L') || strchr (p2, 'z') || strchr (p2, 'Z') || strstr (p, "wb") || strstr (p, "WB"))
         werror (E_INTEGERSUFFIX, p);
     }
   else if ((p2 = strchr (p, 'l')) || (p2 = strchr (p, 'L')))
     {
-      l_suffix = TRUE;
+      l_suffix = true;
       p2++;
       if (strchr (p2, 'l') || strchr (p2, 'L') || strchr (p2, 'z') || strchr (p2, 'Z') || strstr (p, "wb") || strstr (p, "WB"))
         werror (E_INTEGERSUFFIX, p);
     }
   else if ((p2 = strchr (p, 'z')) || (p2 = strchr (p, 'Z')))
     {
-      z_suffix = TRUE;
+      z_suffix = true;
       p2++;
       if (strchr (p2, 'l') || strchr (p2, 'L') || strchr (p2, 'z') || strchr (p2, 'Z') || strstr (p, "wb") || strstr (p, "WB"))
         werror (E_INTEGERSUFFIX, p);
@@ -1512,7 +1512,7 @@ constIntVal (const char *s)
         SPEC_LONG (val->type) = 1;
     }
   else
-    {  
+    {
       if (z_suffix && (TARGET_IS_MCS51 || TARGET_IS_DS390)) // Special case for ptrdiff_t literals, see stddef.h
         l_suffix = true;
 
@@ -2485,7 +2485,11 @@ valUnaryPM (value * val, bool reduceType)
   else if (SPEC_LONGLONG (val->etype) || SPEC_NOUN (val->etype) == V_BITINT)
     {
       if (SPEC_USIGN (val->etype))
-        SPEC_CVAL (val->etype).v_ulonglong = 0 - SPEC_CVAL (val->etype).v_ulonglong;
+        {
+          SPEC_CVAL (val->etype).v_ulonglong = 0 - SPEC_CVAL (val->etype).v_ulonglong;
+          if (IS_BITINT (val->etype))
+            SPEC_CVAL (val->etype).v_ulonglong &= 0xffffffffffffffffull >> (64 - SPEC_BITINTWIDTH (val->etype));
+        }
       else
         SPEC_CVAL (val->etype).v_longlong = -SPEC_CVAL (val->etype).v_longlong;
     }
@@ -2634,7 +2638,12 @@ valMult (value * lval, value * rval, bool reduceType)
     SPEC_CVAL (val->type).v_ulong = (TYPE_TARGET_ULONG) ulFromVal (lval) * (TYPE_TARGET_ULONG) ulFromVal (rval);
   else if (SPEC_USIGN (val->type))      /* unsigned int */
     {
-      TYPE_TARGET_ULONG ul = (TYPE_TARGET_UINT) ulFromVal (lval) * (TYPE_TARGET_UINT) ulFromVal (rval);
+      /* Preserve the full product for the target overflow diagnostic. */
+      _Static_assert (ULONG_MAX / ((TYPE_TARGET_UINT) -1) >=
+                      (TYPE_TARGET_UINT) -1,
+                      "host unsigned long cannot hold a target uint product");
+      unsigned long ul = (unsigned long) (TYPE_TARGET_UINT) ulFromVal (lval) *
+        (unsigned long) (TYPE_TARGET_UINT) ulFromVal (rval);
 
       SPEC_CVAL (val->type).v_uint = (TYPE_TARGET_UINT) ul;
       if (ul != (TYPE_TARGET_UINT) ul)
@@ -2650,6 +2659,21 @@ valMult (value * lval, value * rval, bool reduceType)
     }
 
   return reduceType ? cheapestVal (val) : val;
+}
+
+/* Recognise minimum divided by minus one in the computed signed type.
+   Handle it before host division: 32- and 64-bit host operations can
+   overflow, and narrower _BitInt results need correct sign extension. */
+static bool
+valDivisionOverflow (value *val, value *lval, value *rval)
+{
+  if (!IS_INTEGRAL (val->type) || SPEC_USIGN (val->type) || IS_CHAR (val->type))
+    return false;
+
+  TYPE_TARGET_ULONGLONG sign = 1ULL << (bitsForType (val->type) - 1);
+  TYPE_TARGET_ULONGLONG mask = sign | (sign - 1);
+  return (ullFromVal (lval) & mask) == sign &&
+    (ullFromVal (rval) & mask) == mask;
 }
 
 /*------------------------------------------------------------------*/
@@ -2670,6 +2694,22 @@ valDiv (value * lval, value * rval, bool reduceType)
   val = newValue ();
   val->type = val->etype = computeType (lval->etype, rval->etype, RESULT_TYPE_INT, '/');
   SPEC_SCLS (val->etype) = S_LITERAL;   /* will remain literal */
+
+  if (valDivisionOverflow (val, lval, rval))
+    {
+      /* Return the signed minimum value for the overflowing quotient.
+         This avoids host overflow. */
+      TYPE_TARGET_LONGLONG minimum =
+        -1 - (TYPE_TARGET_LONGLONG) ((1ULL << (bitsForType (val->type) - 1)) - 1);
+      if (SPEC_LONGLONG (val->type) || IS_BITINT (val->type))
+        SPEC_CVAL (val->etype).v_longlong = minimum;
+      else if (SPEC_LONG (val->type))
+        SPEC_CVAL (val->etype).v_long = (TYPE_TARGET_LONG) minimum;
+      else
+        SPEC_CVAL (val->etype).v_int = (TYPE_TARGET_INT) minimum;
+      return reduceType ? cheapestVal (val) : val;
+    }
+
 
   if (IS_FLOAT (val->type))
     SPEC_CVAL (val->type).v_float = floatFromVal (lval) / floatFromVal (rval);
@@ -2721,6 +2761,14 @@ valMod (value * lval, value * rval, bool reduceType)
   val = newValue ();
   val->type = val->etype = computeType (lval->etype, rval->etype, RESULT_TYPE_INT, '%');
   SPEC_SCLS (val->etype) = S_LITERAL;   /* will remain literal */
+
+  if (valDivisionOverflow (val, lval, rval))
+    {
+      /* Return zero for the remainder without evaluating host remainder. */
+      SPEC_CVAL (val->etype).v_ulonglong = 0;
+      return reduceType ? cheapestVal (val) : val;
+    }
+
 
   if (SPEC_LONGLONG (val->type) || IS_BITINT (val->type))
     {
@@ -2998,94 +3046,69 @@ valCompare (value * lval, value * rval, int ctype, bool reduceType)
       SPEC_USIGN (val->type) = 0;
     }
 
+  bool less, equal, greater;
+  if (IS_FLOAT (lval->etype) || IS_FLOAT (rval->etype) ||
+      IS_FIXED16X16 (lval->etype) || IS_FIXED16X16 (rval->etype))
+    {
+      double l = floatFromVal (lval);
+      double r = floatFromVal (rval);
+      less = l < r;
+      equal = l == r;
+      greater = l > r;
+    }
+  else
+    {
+      /* Promote reduced character literals before finding the common
+         arithmetic type; integer comparisons must not round via double. */
+      sym_link *ltype = IS_CHAR (lval->type) || IS_BOOLEAN (lval->type) ?
+        newIntLink () : lval->type;
+      sym_link *rtype = IS_CHAR (rval->type) || IS_BOOLEAN (rval->type) ?
+        newIntLink () : rval->type;
+      sym_link *common = computeType (ltype, rtype, RESULT_TYPE_INT, ctype);
+      TYPE_TARGET_ULONGLONG l = ullFromVal (lval);
+      TYPE_TARGET_ULONGLONG r = ullFromVal (rval);
+
+      /* Only the low word goes through the double argument. Wide casts
+         use the full integer argument, without rounding or overflow. */
+      l = ullFromVal (valCastLiteral (common, (TYPE_TARGET_ULONG) l, l));
+      r = ullFromVal (valCastLiteral (common, (TYPE_TARGET_ULONG) r, r));
+
+      if (IS_PTR (common) || IS_UNSIGNED (common))
+        {
+          less = l < r;
+          equal = l == r;
+          greater = l > r;
+        }
+      else
+        {
+          TYPE_TARGET_LONGLONG sl = (TYPE_TARGET_LONGLONG) l;
+          TYPE_TARGET_LONGLONG sr = (TYPE_TARGET_LONGLONG) r;
+          less = sl < sr;
+          equal = sl == sr;
+          greater = sl > sr;
+        }
+    }
+
   switch (ctype)
     {
-    /* FIXME: need to add long long support to inequalities */
     case '<':
-      SPEC_CVAL (val->type).v_int = floatFromVal (lval) < floatFromVal (rval);
+      SPEC_CVAL (val->type).v_int = less;
       break;
-
     case '>':
-      SPEC_CVAL (val->type).v_int = floatFromVal (lval) > floatFromVal (rval);
+      SPEC_CVAL (val->type).v_int = greater;
       break;
-
     case LE_OP:
-      SPEC_CVAL (val->type).v_int = floatFromVal (lval) <= floatFromVal (rval);
+      SPEC_CVAL (val->type).v_int = less || equal;
       break;
-
     case GE_OP:
-      SPEC_CVAL (val->type).v_int = floatFromVal (lval) >= floatFromVal (rval);
+      SPEC_CVAL (val->type).v_int = greater || equal;
       break;
-
     case EQ_OP:
-      if (SPEC_NOUN (lval->type) == V_FLOAT || SPEC_NOUN (rval->type) == V_FLOAT)
-        {
-          SPEC_CVAL (val->type).v_int = floatFromVal (lval) == floatFromVal (rval);
-        }
-      else if (SPEC_NOUN (lval->type) == V_FIXED16X16 || SPEC_NOUN (rval->type) == V_FIXED16X16)
-        {
-          SPEC_CVAL (val->type).v_int = floatFromVal (lval) == floatFromVal (rval);
-        }
-      else
-        {
-          /* integrals: ignore signedness */
-          TYPE_TARGET_ULONGLONG l, r;
-
-          l = (TYPE_TARGET_ULONGLONG) ullFromVal (lval);
-          r = (TYPE_TARGET_ULONGLONG) ullFromVal (rval);
-          /* In order to correctly compare 'signed int' and 'unsigned int' it's
-             necessary to strip them to 16 bit.
-             Literals are reduced to their cheapest type, therefore left and
-             right might have different types. It's necessary to find a
-             common type: int (used for char too) or long */
-          if (!IS_LONGLONG (lval->etype) && !IS_BITINT (lval->etype) && !IS_LONGLONG (rval->etype) && !IS_BITINT (rval->etype))
-            {
-              r = (TYPE_TARGET_ULONG) r;
-              l = (TYPE_TARGET_ULONG) l;
-            }
-          if (!IS_LONG (lval->etype) && !IS_LONG (rval->etype))
-            {
-              r = (TYPE_TARGET_UINT) r;
-              l = (TYPE_TARGET_UINT) l;
-            }
-          SPEC_CVAL (val->type).v_int = l == r;
-        }
+      SPEC_CVAL (val->type).v_int = equal;
       break;
     case NE_OP:
-      if (SPEC_NOUN (lval->type) == V_FLOAT || SPEC_NOUN (rval->type) == V_FLOAT)
-        {
-          SPEC_CVAL (val->type).v_int = floatFromVal (lval) != floatFromVal (rval);
-        }
-      else if (SPEC_NOUN (lval->type) == V_FIXED16X16 || SPEC_NOUN (rval->type) == V_FIXED16X16)
-        {
-          SPEC_CVAL (val->type).v_int = floatFromVal (lval) != floatFromVal (rval);
-        }
-      else
-        {
-          /* integrals: ignore signedness */
-          TYPE_TARGET_ULONGLONG l, r;
-
-          l = (TYPE_TARGET_ULONGLONG) ullFromVal (lval);
-          r = (TYPE_TARGET_ULONGLONG) ullFromVal (rval);
-          /* In order to correctly compare 'signed int' and 'unsigned int' it's
-             necessary to strip them to 16 bit.
-             Literals are reduced to their cheapest type, therefore left and
-             right might have different types. It's necessary to find a
-             common type: int (used for char too) or long */
-          if (!IS_LONGLONG (lval->etype) && !IS_BITINT (lval->etype) && !IS_LONGLONG (rval->etype) && !IS_BITINT (rval->etype))
-            {
-              r = (TYPE_TARGET_ULONG) r;
-              l = (TYPE_TARGET_ULONG) l;
-            }
-          if (!IS_LONG (lval->etype) && !IS_LONG (rval->etype))
-            {
-              r = (TYPE_TARGET_UINT) r;
-              l = (TYPE_TARGET_UINT) l;
-            }
-          SPEC_CVAL (val->type).v_int = l != r;
-        }
+      SPEC_CVAL (val->type).v_int = !equal;
       break;
-
     }
 
   return val;
@@ -3736,6 +3759,17 @@ checkParameterTypeList (value *forward_declaration, value *parameters)
     }
   for (value *p = parameters; p; p = p->next)
     {
+      /* Adjust function parameters before checking qualifiers or binding
+         their symbols, so the parameter denotes a pointer object. */
+      if (IS_FUNC (p->type))
+        {
+          sym_link *pointer = newLink (DECLARATOR);
+          DCL_TYPE (pointer) = UPOINTER;
+          pointer->next = p->type;
+          p->type = pointer;
+          if (p->sym)
+            p->sym->type = pointer;
+        }
       changePointer (p->type);
       checkQualifiers (p->sym, p->type, false, true);
       if (p->sym)
