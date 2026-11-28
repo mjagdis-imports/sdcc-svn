@@ -25,7 +25,7 @@
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
   -------------------------------------------------------------------------*/
 
-#include "m6502.h"
+#include "subport.h"
 #include "ralloc.h"
 #include "gen.h"
 #include "dbuf_string.h"
@@ -256,7 +256,7 @@ genrsh8 (operand * result, operand * left, int shCount, int sign)
   if(AOP_TYPE(left)==AOP_SOF || AOP_TYPE(result)==AOP_SOF)
     needpullx=storeRegTempIfSurv(m6502_reg_x);
 
-  m6502_emitComment (TRACEGEN, "  %s - shift=%d", __func__, shCount);
+  emitComment (TRACEGEN, "  %s - shift=%d", __func__, shCount);
   if (shCount==0)
     return;
 
@@ -289,12 +289,12 @@ genrsh16 (operand * result, operand * left, int shCount, int sign)
   bool needpulla = false;
   bool needpullx = false;
 
-  m6502_emitComment (TRACEGEN, "  %s - shift=%d  sign:%c",
+  emitComment (TRACEGEN, "  %s - shift=%d  sign:%c",
                      __func__, shCount, sign?'y':'n');
 
   if (shCount >= 8)
     {
-      m6502_emitComment (TRACEGEN, "  %s - shCount>=8", __func__);
+      emitComment (TRACEGEN, "  %s - shCount>=8", __func__);
 
       if (shCount != 8 || sign)
 	{
@@ -349,7 +349,7 @@ genrsh16 (operand * result, operand * left, int shCount, int sign)
       if ( m6502_sameRegs (AOP (left), AOP (result))
            && shCount<=countLimit)
         {
-	  //m6502_emitComment (TRACEGEN, "  %s - non register path in place shCount==%d", __func__, shCount);
+	  //emitComment (TRACEGEN, "  %s - non register path in place shCount==%d", __func__, shCount);
           if(!sign)
             {
 	      while (shCount--)
@@ -397,7 +397,7 @@ genrsh16 (operand * result, operand * left, int shCount, int sign)
 	}
       else if( !sign )
 	{
-	  //     m6502_emitComment (TRACEGEN, "  %s - non register path generic", __func__);
+	  //     emitComment (TRACEGEN, "  %s - non register path generic", __func__);
 
           needpulla = storeRegTempIfSurv (m6502_reg_a);
 
@@ -851,7 +851,7 @@ shiftRLong3 (operand * left, operand * result, int shift, int sign)
       symbol *tlbl = m6502_safeNewiTempLabel (NULL);
 
       m6502_emitCmp(m6502_reg_a, 0x80);
-      m6502_emitBranch ("bcc", tlbl);
+      m6502_emitBranch ("bcc", tlbl, BR_DEFAULT);
       m6502_rmwWithReg ("dec", m6502_reg_x);
       m6502_safeEmitLabel(tlbl);
       m6502_rmwWithReg ("ror", m6502_reg_a);
@@ -1075,7 +1075,7 @@ shiftRLong4 (operand * left, operand * result, int shift, int sign)
 static void
 genrsh32 (operand * result, operand * left, int shCount, int sign)
 {
-  m6502_emitComment (TRACEGEN, "  %s - shift=%d", __func__, shCount);
+  emitComment (TRACEGEN, "  %s - shift=%d", __func__, shCount);
   bool needpullx = false;
 
   if(AOP_TYPE(left)==AOP_SOF || AOP_TYPE(result)==AOP_SOF)
@@ -1109,12 +1109,12 @@ genRightShiftLiteral (operand * left, operand * result, int shCount, int sign)
 {
   int size, offset;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   //  size = AOP_SIZE (left);
   /* test the LEFT size !!! */
   size = AOP_SIZE (result);
-  m6502_emitComment (TRACEGEN|VVDBG, "  %s - result size=%d, left size=%d",
+  emitComment (TRACEGEN|VVDBG, "  %s - result size=%d, left size=%d",
 		     __func__, size, AOP_SIZE (left));
 
   if (shCount == 0)
@@ -1193,14 +1193,15 @@ m6502_genRightShift (iCode * ic)
   operand *result = IC_RESULT (ic);
 
   int size, offset;
-  symbol *loop_label, *skip_label;
+  symbol *bitloop, *endlabel;
   reg_info *countreg = NULL;
   bool restore_a = false;
+  bool restore_x = false;
   bool restore_y = false;
   bool minus = false;
   bool sign;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (right, ic);
   m6502_aopOp (left, ic);
@@ -1219,19 +1220,19 @@ m6502_genRightShift (iCode * ic)
      otherwise the result is implementation defined ", MY definition
      is that the sign does not get propagated */
 
-  /* if the shift count is known then do it
-     as efficiently as possible */
+  size = AOP_SIZE (result);
+
+  /* if the shift count is known then do it as efficiently as possible */
   if (AOP_TYPE (right) == AOP_LIT &&
-      (getSize (operandType (result)) == 1 || getSize (operandType (result)) == 2 || getSize (operandType (result)) == 4))
+      (size == 1 || size == 2 || size == 4))
     {
       int shCount = (int) ulFromVal (AOP (right)->aopu.aop_lit);
       genRightShiftLiteral (left, result, shCount, sign);
       goto release;
     }
 
-  /* shift count is unknown then we have to form
-     a loop get the loop count in X : Note: we take
-     only the lower order byte since shifting
+  /* shift count is unknown then we have to form a loop.
+     Note: we take only the lower order byte since shifting
      more that 64 bits make no sense anyway, ( the
      largest size of an object can be only 64 bits ) */
 
@@ -1241,9 +1242,8 @@ m6502_genRightShift (iCode * ic)
     aopResult = forceZeropageAop (AOP (result), m6502_sameRegs (AOP (left), AOP (result)));
 #endif
 
-  size = AOP_SIZE (result);
-  loop_label = m6502_safeNewiTempLabel (NULL);
-  skip_label = m6502_safeNewiTempLabel (NULL);
+  bitloop = m6502_safeNewiTempLabel (NULL);
+  endlabel = m6502_safeNewiTempLabel (NULL);
 
   if(IS_AOP_A(AOP(right)) && IS_AOP_Y(AOP(left)) && !m6502_reg_x->isDead)
     {
@@ -1268,11 +1268,10 @@ m6502_genRightShift (iCode * ic)
 
   bool msb_in_x = (src_x || dst_x) && AOP_TYPE(result)!=AOP_DIR;
 
-
   bool early_load_count = (AOP_TYPE(left)==AOP_SOF || AOP_TYPE(right)==AOP_SOF
 			   || IS_AOP_WITH_A(AOP(right)) || m6502_sameRegs (AOP(result), AOP(right)) );
 
-  int a_loc = ( src_x | dst_x )? 0 : size-1; // FIXME: should change to msb_in_x ?
+  int a_loc = ( src_x | dst_x ) ? 0 : size-1; // FIXME: should change to msb_in_x ?
 
   /* find a count register */
   if (m6502_reg_y->isDead && !IS_AOP_WITH_Y (AOP (result)) && !IS_AOP_WITH_Y (AOP (left)))
@@ -1292,7 +1291,10 @@ m6502_genRightShift (iCode * ic)
       countreg = m6502_reg_y;
     }
 
-  m6502_emitComment (TRACEGEN, "  %s - enter size:%d src_x:%d dst_x:%d tmsb:%d countreg:%s",
+  if(AOP_TYPE (left) == AOP_SOF || AOP_TYPE (right) == AOP_SOF || AOP_TYPE (result) == AOP_SOF)
+    restore_x = storeRegTempIfSurv(m6502_reg_x);
+
+  emitComment (TRACEGEN, "  %s - enter size:%d src_x:%d dst_x:%d tmsb:%d countreg:%s",
 		     __func__, size, src_x, dst_x, msb_in_x, countreg->name);
 
   if(size==1)
@@ -1308,13 +1310,13 @@ m6502_genRightShift (iCode * ic)
 
   if(early_load_count)
     {
-      m6502_emitComment (TRACEGEN, "  %s - early count", __func__);
+      emitComment (TRACEGEN, "  %s - early count", __func__);
       m6502_loadRegFromAop (countreg, AOP (right), 0);
     }
 
   if(src_x)
     {
-      m6502_emitComment (TRACEGEN, "  %s - src op has x", __func__);
+      emitComment (TRACEGEN, "  %s - src op has x", __func__);
 
       late_x = src_x && dst_x && !IS_AOP_A (AOP (right)) && AOP_TYPE(right)!=AOP_SOF;  
 
@@ -1342,7 +1344,7 @@ m6502_genRightShift (iCode * ic)
     }
   else if(dst_x)
     {
-      m6502_emitComment (TRACEGEN, "  %s - dst op has x", __func__);
+      emitComment (TRACEGEN, "  %s - dst op has x", __func__);
       m6502_loadRegFromAop (m6502_reg_xa, AOP (left), 0);
       late_x = true;
     }
@@ -1359,13 +1361,13 @@ m6502_genRightShift (iCode * ic)
 
   if(!early_load_count)
     {
-      m6502_emitComment (TRACEGEN, "%s: late countreg", __func__);
+      emitComment (TRACEGEN, "%s: late countreg", __func__);
       m6502_loadRegFromAop (countreg, AOP (right), 0);
     }
 
   if(src_x || dst_x)
     {
-      m6502_emitComment (TRACEGEN, "  %s - src or dst op has x", __func__);
+      emitComment (TRACEGEN, "  %s - src or dst op has x", __func__);
       
       // FIXME: optimize if X is literal (sign is known)
       if(m6502_reg_x->isLitConst)
@@ -1384,15 +1386,18 @@ m6502_genRightShift (iCode * ic)
   // FIXME: make this conditional on opt code-speed
   if(size==8 /*|| size==4*/)
     {
-      symbol *skiplbl = m6502_safeNewiTempLabel (NULL);
-      symbol *looplbl = m6502_safeNewiTempLabel (NULL);
+      symbol *byteskip = m6502_safeNewiTempLabel (NULL);
+      symbol *byteloop = m6502_safeNewiTempLabel (NULL);
 
       m6502_storeRegToAop (m6502_reg_a, AOP(result) , a_loc);
 
       m6502_emitCmp(countreg, 8);
-      m6502_emitBranch ("bcc", skiplbl);
-      m6502_safeEmitLabel (looplbl);
-      m6502_dirtyAllRegs();
+      m6502_emitBranch ("bcc", byteskip, BR_DEFAULT);
+      m6502_safeEmitLabel (byteloop);
+      m6502_dirtyReg(m6502_reg_a);
+      m6502_dirtyReg(m6502_reg_y);
+      if(m6502_reg_x->aop!=&m6502_tsxaop)
+        m6502_dirtyReg(m6502_reg_x);
 
       m6502_loadRegFromAop (m6502_reg_a, AOP (result), 1);
       m6502_storeRegToAop (m6502_reg_a, AOP(result) , 0);
@@ -1428,14 +1433,14 @@ m6502_genRightShift (iCode * ic)
       //if(size==8)
       {
 	m6502_emitCmp(countreg, 8);
-	m6502_emitBranch ("bcs", looplbl);
+        m6502_emitBranch ("bcs", byteloop, BR_DEFAULT);
       }
       m6502_loadRegFromAop (m6502_reg_a, AOP (result), a_loc);
-      m6502_safeEmitLabel (skiplbl);
+      m6502_safeEmitLabel (byteskip);
     }
 
   m6502_emitCmp(countreg, 0);
-  m6502_emitBranch ("beq", skip_label);
+  m6502_emitBranch ("beq", endlabel, BR_DEFAULT);
 
   if(msb_in_x && late_x)
     {
@@ -1447,7 +1452,7 @@ m6502_genRightShift (iCode * ic)
   //  if(IS_AOP_WITH_A (AOP (right)) && m6502_sameRegs (AOP (left), AOP (result)) )
   //    m6502_loadRegFromAop (m6502_reg_a, AOP (left), a_loc);
 
-  m6502_safeEmitLabel (loop_label); // loop label
+  m6502_safeEmitLabel (bitloop); // bit loop label
 
   if(a_loc==0 && size==2)
     {
@@ -1487,12 +1492,12 @@ m6502_genRightShift (iCode * ic)
     }
 
   m6502_rmwWithReg ("dec", countreg);
-  m6502_emitBranch ("bne", loop_label);
+  m6502_emitBranch ("bne", bitloop, BR_DEFAULT);
 
   if (msb_in_x && countreg!=m6502_reg_x)
     m6502_loadRegTemp(m6502_reg_x);
 
-  m6502_safeEmitLabel (skip_label); // end label
+  m6502_safeEmitLabel (endlabel); // end label
 
   if (msb_in_x && countreg==m6502_reg_x)
     m6502_loadRegTemp(m6502_reg_x);
@@ -1515,6 +1520,8 @@ m6502_genRightShift (iCode * ic)
       countreg->litConst = 0;
     }
 
+  if (restore_x)
+    m6502_loadRegTemp (m6502_reg_x);
   if(restore_y)
     m6502_loadRegTemp (m6502_reg_y);
   if(restore_a)

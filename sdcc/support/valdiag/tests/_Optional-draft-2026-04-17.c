@@ -9,6 +9,15 @@
 #ifdef TEST1
 #include <stdio.h>
 
+/* The type check below is affected by bug #4071 on ds390 and mcs51, and
+   currently also fails on pdk13, pdk14 and pdk15. */
+#if !defined(__SDCC_ds390) && !defined(__SDCC_MODEL_LARGE) && \
+    !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && \
+    !defined(__SDCC_pdk15) && \
+    (!defined(__SDCC_mcs51) || defined(__SDCC_STACK_AUTO))
+#define CHECK_POINTER_TO_ARRAY_CONVERSION
+#endif
+
 struct S {
   char m[64];
 };
@@ -23,7 +32,7 @@ char *str_from_struct(_Optional const struct S *pocs)
 
   static_assert(_Generic(pocs->m,
                          const char *: 1,
-                         default: 0)); /* IGNORE */ // TODO: implement!
+                         default: 0));
 
   // constraint violation: decayed type is pointer to const char
   return pocs->m; /* WARNING */
@@ -38,12 +47,14 @@ char *str_from_array(_Optional const char (*paocc)[64])
   // valid: array to pointer decay removes _Optional
   puts(*paocc);
 
+#ifdef CHECK_POINTER_TO_ARRAY_CONVERSION
   static_assert(_Generic(*paocc,
                          const char *: 1,
-                         default: 0)); /* IGNORE */ // TODO: implement!
+                         default: 0));
+#endif
 
   // constraint violation: decayed type is pointer to const char
-  return *paocc; // TODO: implement warning!
+  return *paocc; /* WARNING */
 }
 #endif
 
@@ -495,7 +506,7 @@ ptrdiff_t blue(_Optional int *poi, int *pi)
 
 int *green(_Optional int *poi)
 {
-  return poi - 0; // recommended diagnostic /* IGNORE */ // BUG: missing warning
+  return poi - 0; // recommended diagnostic /* WARNING */
 }
 
 int *black(_Optional int *poi)
@@ -709,7 +720,7 @@ void free_str_1(_Optional const char *s)
 void free_str_2(_Optional const char *s)
 {
   // constraint violation: const qualifier is lost
-  free(optional_cast(s)); /* IGNORE */ //BUG: missing diagnostic
+  free(optional_cast(s)); /* WARNING */
 }
 
 // s has the intended type
@@ -1551,4 +1562,3 @@ int main(void)
   return 0;
 }
 #endif
-

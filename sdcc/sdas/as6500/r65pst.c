@@ -36,8 +36,7 @@
 #include "asxxxx.h"
 #include "r6500.h"
 
-#if 0
-
+#ifdef ONLY_ASXXXX
 /*
  * Coding Banks
  */
@@ -54,6 +53,7 @@ struct	area	area[2] = {
     {	NULL,		&bank[0],	"_CODE",	0,	0,	0,	A_1BYTE|A_BNK|A_CSEG	},
     {	&area[0],	&bank[1],	"_DATA",	1,	0,	0,	A_1BYTE|A_BNK|A_DSEG	}
 };
+#endif
 
 /*
  * Basic Relocation Mode Definition
@@ -101,8 +101,6 @@ struct	mode	*modep[16] = {
 	NULL,		NULL,		NULL,		NULL
 };
 
-#endif
-
 /*
  * Mnemonic Structure
  */
@@ -130,8 +128,8 @@ struct	mne	mne[] = {
 
 	/* assembler */
 
-/*    {	NULL,	".enabl",	S_OPTN,		0,	O_ENBL	},	*/
-/*    {	NULL,	".dsabl",	S_OPTN,		0,	O_DSBL	},	*/
+    {	NULL,	".enabl",	S_OPTN,		0,	O_ENBL	},
+    {	NULL,	".dsabl",	S_OPTN,		0,	O_DSBL	},
     {	NULL,	".page",	S_PAGE,		0,	0	},
     {	NULL,	".title",	S_HEADER,	0,	O_TITLE	},
     {	NULL,	".sbttl",	S_HEADER,	0,	O_SBTTL	},
@@ -227,10 +225,10 @@ struct	mne	mne[] = {
 /*    {	NULL,	".16bit",	S_BITS,		0,	O_2BYTE	},	*/
 /*    {	NULL,	".24bit",	S_BITS,		0,	O_3BYTE	},	*/
 /*    {	NULL,	".32bit",	S_BITS,		0,	O_4BYTE	},	*/
-/*    {	NULL,	".trace",	S_TRACE,	0,	O_TRC	},	*/
-/*    {	NULL,	".ntrace",	S_TRACE,	0,	O_NTRC	},	*/
+    {	NULL,	".trace",	S_TRACE,	0,	O_TRC	},
+    {	NULL,	".ntrace",	S_TRACE,	0,	O_NTRC	},
 /*    {	NULL,	"_______",	S_CONST,	0,	VALUE	},	*/
-/*    {	NULL,	".end",		S_END,		0,	0	},	*/
+    {	NULL,	".end",		S_END,		0,	0	},
 
 /* sdas specific */
 /*    {   NULL,   ".df",          S_FLOAT,        0,      0       },	*/

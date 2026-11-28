@@ -33,6 +33,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 #include "glob.h"
 #include "decode.h"
 
+
 #ifdef WORDS_BIGENDIAN
 #define REGPAIR(N,N16,NH,NL) union			\
 		      {				\
@@ -129,7 +130,7 @@ public:
   class cl_cell16 *rop16; // The 16-bit register that acc8 is part of.
   int prefixes;
 public:
-  cl_f8(class cl_sim *asim);
+  cl_f8(struct cpu_entry *Itype, class cl_sim *asim);
   virtual int init(void);
   virtual const char *id_string(void);
   virtual void reset(void);

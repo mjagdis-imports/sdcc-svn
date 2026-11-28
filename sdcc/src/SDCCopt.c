@@ -1396,7 +1396,7 @@ convertToFcall (eBBlock ** ebbs, int count)
           if (ic->op == '%' && isOperandLiteral (IC_RIGHT(ic)))
             {
               bool us = IS_UNSIGNED (operandType (IC_LEFT(ic)));
-              bool upcast = FALSE;
+              bool upcast = false;
               iCode *dic = NULL;
 
               // Chek if left really is just an upcasted unsigned value.
@@ -1883,9 +1883,7 @@ replaceRegEqvOperand (iCode *ic, operand **opp, int force_isaddr, int new_isaddr
 
       nop = operandFromOperand (OP_REQV (op));
       nop->isConstEliminated = op->isConstEliminated;
-      nop->isRestrictEliminated = op->isRestrictEliminated;
       nop->isOptionalEliminated = op->isOptionalEliminated;
-      nop->isSemDeref = op->isSemDeref;
 
       /* Copy def/use info from true symbol to register equivalent */
       /* but only if this hasn't been done already. */
@@ -1960,7 +1958,7 @@ replaceRegEqv (ebbIndex *ebbi)
   /* a defining iCode or not. Only replace a local variable     */
   /* with its register equivalent if there is a defining iCode; */
   /* otherwise, the port's register allocater may choke.        */
-  cseAllBlocks (ebbi, TRUE);
+  cseAllBlocks (ebbi, true);
 
   for (i = 0; i < count; i++)
     {
@@ -2029,8 +2027,8 @@ findReqv (symbol * prereqv, eBBlock ** ebbs, int count)
 static int
 killiCode (eBBlock **ebbs, int i, int count, iCode *ic)
 {
-  bool volLeft = IS_SYMOP (IC_LEFT (ic)) && isOperandVolatile (IC_LEFT (ic), FALSE);
-  bool volRight = IS_SYMOP (IC_RIGHT (ic))  && isOperandVolatile (IC_RIGHT (ic), FALSE);
+  bool volLeft = IS_SYMOP (IC_LEFT (ic)) && isOperandVolatile (IC_LEFT (ic), false);
+  bool volRight = IS_SYMOP (IC_RIGHT (ic))  && isOperandVolatile (IC_RIGHT (ic), false);
 
   // A dead address-of operation should die, even if taking the address of a volatile object.
   if (ic->op == ADDRESS_OF)
@@ -2172,7 +2170,7 @@ killDeadCode (ebbIndex *ebbi, bool cleanblocks)
               /* valid. */
 
               /* if the result is volatile then continue */
-              if (IC_RESULT (ic) && isOperandVolatile (IC_RESULT (ic), FALSE))
+              if (IC_RESULT (ic) && isOperandVolatile (IC_RESULT (ic), false))
                 continue;
 
               /* if the result is a temp & isaddr then skip */
@@ -2280,25 +2278,6 @@ checkStaticArrayParams (ebbIndex *ebbi)
   for (int i = 0; i < count; i++)
     for (iCode *ic = ebbs[i]->sch; ic; ic = ic->next)
       {
-        if (ic->left && ic->left->isSemDeref)
-          {
-            const struct valinfo v = getOperandValinfo (ic, ic->left, false);
-            if ((v.anything || !v.nonnull) && ic->left->isSemDeref)
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_PTR_DEREF);
-          }
-        if (ic->right && ic->right->isSemDeref)
-          {
-            const struct valinfo v = getOperandValinfo (ic, ic->right, false);
-            if ((v.anything || !v.nonnull) && ic->right->isSemDeref)
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_PTR_DEREF);
-          }
-        if (ic->result && ic->result->isSemDeref)
-          {
-            const struct valinfo v = getOperandValinfo (ic, ic->right, false);
-            if ((v.anything || !v.nonnull) && ic->result->isSemDeref)
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_PTR_DEREF);
-          }
-
         if ((ic->op == IPUSH || ic->op == SEND) &&
           ic->right || // variable arguments lack type information (and so do some arguments to builtin functions).
           ic->op == '=' && IS_PARM (ic->result))
@@ -2421,9 +2400,6 @@ checkStaticArrayParams (ebbIndex *ebbi)
               werrorfl (ic->filename, ic->lineno, W_INVALID_PTR_DEREF);
             else if (!v.anything && roff + size > (long long)v.maybemaxsize)
               werrorfl (ic->filename, ic->lineno, W_MAYBE_INVALID_PTR_DEREF);
-            if ((v.anything || !v.nonnull) &&
-              (isOptional (operandType (ic->left)->next) && !ic->left->isOptionalEliminated || ic->left->isSemDeref))
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_PTR_DEREF);
           }
         else if (POINTER_SET (ic))
           {
@@ -2433,27 +2409,38 @@ checkStaticArrayParams (ebbIndex *ebbi)
               werrorfl (ic->filename, ic->lineno, W_INVALID_PTR_DEREF);
             else if (!v.anything && size > (long long)v.maybemaxsize)
               werrorfl (ic->filename, ic->lineno, W_MAYBE_INVALID_PTR_DEREF);
-            if ((v.anything || !v.nonnull) &&
-              (isOptional(operandType (ic->result)->next) && !ic->result->isOptionalEliminated || ic->result->isSemDeref))
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_PTR_DEREF);
           }
-        else if (ic->op == '<' || ic->op == '>' || ic->op == LE_OP || ic->op == GE_OP)
+        else if (ic->op == POINTER_NONNULL_CHECK)
           {
-            bool left_optional_maybenull = false;
-            bool right_optional_maybenull = false;
-            if (IS_PTR (operandType (ic->left)) && isOptional (operandType (ic->left)->next) && !ic->left->isOptionalEliminated)
-              left_optional_maybenull = !getOperandValinfo (ic, ic->left, false).nonnull;
-            if (IS_PTR (operandType (ic->right)) && isOptional (operandType (ic->right)->next) && !ic->right->isOptionalEliminated)
-              right_optional_maybenull = !getOperandValinfo (ic, ic->right, false).nonnull;
-            if (left_optional_maybenull || right_optional_maybenull)
-              werrorfl (ic->filename, ic->lineno, W_OPTIONAL_RELATIONAL);
+            if (ic->left && !getOperandValinfo (ic, ic->left, false).nonnull ||
+                ic->right && !getOperandValinfo (ic, ic->right, false).nonnull)
+              werrorfl (ic->filename, ic->lineno,
+                        ic->pointerCheck == POINTER_ARITHMETIC ?
+                          W_OPTIONAL_ARITHMETIC :
+                        ic->pointerCheck == POINTER_RELATIONAL ?
+                          W_OPTIONAL_RELATIONAL : W_OPTIONAL_PTR_DEREF);
           }
-        else if (ic->op == '+' || ic->op == '-')
-          if (IS_PTR (operandType (ic->left)) && isOptional (operandType (ic->left)->next) && !ic->left->isOptionalEliminated && !getOperandValinfo (ic, ic->left, false).nonnull)
-            werrorfl (ic->filename, ic->lineno, W_OPTIONAL_ARITHMETIC);
-          else if (IS_PTR (operandType (ic->right)) && isOptional (operandType (ic->right)->next) && !ic->left->isOptionalEliminated && !getOperandValinfo (ic, ic->right, false).nonnull)
-            werrorfl (ic->filename, ic->lineno, W_OPTIONAL_ARITHMETIC);
       }
+}
+
+/* Remove diagnostic uses before optimisations for code generation. */
+static bool
+removePointerChecks (ebbIndex *ebbi)
+{
+  bool removed = false;
+  for (int i = 0; i < ebbi->count; ++i)
+    for (iCode *ic = ebbi->bbOrder[i]->sch; ic; )
+      {
+        iCode *next = ic->next;
+        if (ic->op == POINTER_NONNULL_CHECK)
+          {
+            unsetDefsAndUses (ic);
+            remiCodeFromeBBlock (ebbi->bbOrder[i], ic);
+            removed = true;
+          }
+        ic = next;
+      }
+  return removed;
 }
 
 /*-----------------------------------------------------------------*/
@@ -3180,24 +3167,56 @@ optimizeCastCast (eBBlock **ebbs, int count)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* optimizeFinalCast - remove unneeded intermediate casts.         */
-/* Backends can handle wrong types onmany pointers in poiner write */
-/* and read. Exploit this to optimize out some casts. Typically    */
-/* done late (i.e. just before register allocation).               */
-/*-----------------------------------------------------------------*/
+/* Fold an adjacent, same-width signed-to-unsigned cast into an operation
+   that consumes the same bits. */
+static bool
+foldFinalIntegerCast (eBBlock *ebp, iCode *ic, iCode *operation)
+{
+  operand *source = IC_RIGHT (ic);
+  operand *temporary = IC_RESULT (ic);
+  sym_link *from = operandType (source);
+  sym_link *to = operandType (temporary);
+  if (!IS_INTEGRAL (from) || !IS_INTEGRAL (to) ||
+      IS_BOOL (to) || IS_BITFIELD (from) || IS_BITFIELD (to) ||
+      SPEC_USIGN (from) || !SPEC_USIGN (to) ||
+      SPEC_NOUN (from) != SPEC_NOUN (to) || bitsForType (from) != bitsForType (to) ||
+      bitsForType (to) < INTSIZE * 8 || bitsForType (to) != getSize (to) * 8 ||
+      getAddrspace (from) || isOperandVolatile (source, true) || isAtomic (from))
+    return false;
+
+  if (!IC_RESULT (operation))
+    return false;
+
+  sym_link *result = operandType (IC_RESULT (operation));
+  if (!IS_INTEGRAL (result) || !SPEC_USIGN (result) || bitsForType (result) != bitsForType (to))
+    return false;
+
+  if (isOperandEqual (IC_LEFT (operation), temporary))
+    IC_LEFT (operation) = operandFromOperand (source);
+  if (isOperandEqual (IC_RIGHT (operation), temporary))
+    IC_RIGHT (operation) = operandFromOperand (source);
+
+  bitVectUnSetBit (OP_USES (temporary), operation->key);
+  unsetDefsAndUses (ic);
+  if (IS_SYMOP (source))
+    bitVectSetBit (OP_USES (source), operation->key);
+  remiCodeFromeBBlock (ebp, ic);
+  hTabDeleteItem (&iCodehTab, ic->key, ic, DELETE_ITEM, NULL);
+  return true;
+}
+
+/* Fold casts into their final use before register allocation. */
 static void
 optimizeFinalCast (ebbIndex *ebbi)
 {
-  // Apparently this triggers a bug in the mcs51 and ds390 backends.
+  // Folding pointer access casts triggers a bug in the mcs51 and ds390 backends.
   // Some regression tests fail, including gcc-torture-execute-pr38236;
   // looking into that one for -mmcs51 --model-small , register allocation
   // puts the result of a 16-bit read from e generic pointer into dptr,
   // which codegen can't handle (it generated code where dpl is overwritten by
   // the lower byte of the result, then used as pointer once more).
   // This also triggers a pic16 bug resulting in invalid asm code being generated.
-  if (TARGET_MCS51_LIKE || TARGET_IS_PIC16)
-    return;
+  const bool foldPointerCasts = !TARGET_MCS51_LIKE && !TARGET_IS_PIC16;
 
   for (int i = 0; i < ebbi->count; i++)
     {
@@ -3210,6 +3229,15 @@ optimizeFinalCast (ebbIndex *ebbi)
             continue;
 
           if (bitVectnBitsOn (OP_USES (ic->result)) != 1 || bitVectnBitsOn (OP_DEFS (ic->result)) != 1)
+            continue;
+
+          iCode *next = ic->next;
+          if (next && (next->op == '+' || next->op == '-' || next->op == BITWISEAND ||
+                       next->op == '|' || next->op == '^' || next->op == '~') &&
+              bitVectBitValue (OP_USES (ic->result), next->key) && foldFinalIntegerCast (ebp, ic, next))
+            continue;
+
+          if (!foldPointerCasts)
             continue;
 
           iCode *uic = hTabItemWithKey (iCodehTab, bitVectFirstBit (OP_USES (ic->result)));
@@ -3247,6 +3275,10 @@ optimizeFinalCast (ebbIndex *ebbi)
                 continue;
 
              if (!IS_PTR (type1) || IS_BITFIELD(type1->next) || !IS_PTR (type2) || IS_BITFIELD(type2->next))
+               continue;
+
+             /* The access must retain the volatility specified by the cast. */
+             if (isVolatile (type1->next) != isVolatile (type2->next))
                continue;
             }
 
@@ -3537,11 +3569,11 @@ void guessCounts (iCode *start_ic, ebbIndex *ebbi)
   for (ic = start_ic; ic; ic = ic->next)
     ic->count = 0;
   start_ic->pcount = 1.0f;
-  needprop = TRUE;
+  needprop = true;
 
   for(i = 0; needprop && i < 24; i++) // 24 is an arbitrary limit to reduce runtime at the cost of accuracy.
     {
-      needprop = FALSE;
+      needprop = false;
       for (ic = start_ic; ic; ic = ic->next)
         {
           if(ic->pcount <= 0.01) // 0.01 is an arbitrary limit to reduce runtime at the cost of accuracy.
@@ -3553,7 +3585,7 @@ void guessCounts (iCode *start_ic, ebbIndex *ebbi)
             {
               iCode *target = hTabItemWithKey (labelDef, IC_LABEL (ic)->key);
               target->pcount += ic->pcount;
-              needprop = TRUE;
+              needprop = true;
             }
           else if(ic->op == IFX) // Use a classic, simple branch prediction. Works well for typical loops.
             {
@@ -3570,7 +3602,7 @@ void guessCounts (iCode *start_ic, ebbIndex *ebbi)
                   if(ic->next)
                     ic->next->pcount += ic->pcount / 4;
                 }
-              needprop = TRUE;
+              needprop = true;
             }
           else if(ic->op == JUMPTABLE)
             {
@@ -3582,7 +3614,7 @@ void guessCounts (iCode *start_ic, ebbIndex *ebbi)
                   iCode *target = hTabItemWithKey (labelDef, label->key);
                   target->pcount += ic->pcount / n;
                 }
-              needprop = TRUE;
+              needprop = true;
             }
             else if(ic->op == CALL && IS_SYMOP (IC_LEFT (ic)) && IFFUNC_ISNORETURN (OP_SYMBOL (IC_LEFT (ic))->type))
               ;
@@ -3753,7 +3785,6 @@ checkPurity (const iCode *ic)
 
   if (currFunc)
     {
-      currFunc->funcUsesVolatile = uses_volatile;
       currFunc->funcPure = pure;
     }
 }
@@ -3861,7 +3892,7 @@ eBBlockFromiCode (iCode *ic)
   killDeadCode (ebbi, false);
 
   /* do common subexpression elimination for each block */
-  change = cseAllBlocks (ebbi, FALSE);
+  change = cseAllBlocks (ebbi, false);
 
   /* dumpraw if asked for */
   if (options.dump_i_code)
@@ -3879,14 +3910,14 @@ eBBlockFromiCode (iCode *ic)
   /* global common subexpression elimination  */
   if (optimize.global_cse)
     {
-      change += cseAllBlocks (ebbi, FALSE);
+      change += cseAllBlocks (ebbi, false);
       if (options.dump_i_code)
         dumpEbbsToFileExt (DUMP_GCSE, ebbi);
     }
   else
     {
       // compute the dataflow only
-      assert(cseAllBlocks (ebbi, TRUE)==0);
+      assert(cseAllBlocks (ebbi, true)==0);
     }
 
   /* kill dead code */
@@ -3916,6 +3947,12 @@ eBBlockFromiCode (iCode *ic)
       checkStaticArrayParams (ebbi);
     }
 
+  if (removePointerChecks (ebbi))
+    {
+      computeDataFlow (ebbi);
+      kchange += killDeadCode (ebbi, false);
+    }
+
   /* do loop optimizations */
   change += (lchange = loopOptimizations (loops, ebbi));
   if (options.dump_i_code)
@@ -3931,7 +3968,7 @@ eBBlockFromiCode (iCode *ic)
   if (lchange || kchange)
     {
       computeDataFlow (ebbi);
-      change += cseAllBlocks (ebbi, FALSE);
+      change += cseAllBlocks (ebbi, false);
       if (options.dump_i_code)
         dumpEbbsToFileExt (DUMP_LOOPG, ebbi);
 
