@@ -6,11 +6,17 @@
 
 #pragma disable_warning 88
 
-// Disable for ds390: bug #3211
-// Absolute addressing has some issues for pdk. And if those are fixed, there might be a lack of memory, still.
-// mcs51 creates invalid assembler. Don't know if that is a bug or just a bad choice for ABS_ADDR1 and ABS_ADDR2 below.
-#if defined(__SDCC_ds390) || defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15) || defined(__SDCC_mcs51)
+// lack of memory
+#if defined(__SDCC_pdk13)
 #define DUMMY_CASE
+#endif
+
+#if defined(__SDCC_pic14) || defined (__SDCC_pic16) 
+#define MEMTYPE __data
+#elif defined(__SDCC_mcs51) || defined (__SDCC_ds390) || defined (__SDCC_ds400)
+#define MEMTYPE __xdata
+#else
+#define MEMTYPE
 #endif
 
 #include <testfwk.h>
@@ -62,12 +68,15 @@ typedef struct
     #define TYPE uint8_t
 #endif
 
-#if defined(__SDCC_pic16)
-    #define ABS_ADDR1 0x0200
-    #define ABS_ADDR2 0x0204
+#if defined(__SDCC_pdk14) || defined(__SDCC_pdk15) || defined(__SDCC_pdk16)
+    #define ABS_ADDR1 0x0080
+    #define ABS_ADDR2 0x0084
 #elif defined(__SDCC_pic14)
     #define ABS_ADDR1 0x0100
     #define ABS_ADDR2 0x0104
+#elif defined(__SDCC_pic16)
+    #define ABS_ADDR1 0x0200
+    #define ABS_ADDR2 0x0204
 #elif defined(__SDCC_stm8)
     #define ABS_ADDR1 0x1000
     #define ABS_ADDR2 0x1004
@@ -75,11 +84,9 @@ typedef struct
     #define ABS_ADDR1 0x3000
     #define ABS_ADDR2 0x3004
 #else
-    #if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // TODO: Make test suitable for pdk
-        #if !defined(PORT_HOST) // Never do absolute address test with host
-            #define ABS_ADDR1 0xCA00
-            #define ABS_ADDR2 0xCA04
-        #endif
+    #if !defined(PORT_HOST) // Never do absolute address test with host
+        #define ABS_ADDR1 0xCA00
+        #define ABS_ADDR2 0xCA04
     #endif
 #endif
 
@@ -87,13 +94,13 @@ typedef struct
     volatile TYPE volatileBits;
 #elif VAR_TYPE == 1
     #ifdef ABS_ADDR1
-        #define volatileBits (*(volatile TYPE*)ABS_ADDR1)
+        #define volatileBits (*(volatile MEMTYPE TYPE*)ABS_ADDR1)
     #else
         #define DUMMY_CASE
     #endif
 #elif VAR_TYPE == 2
     #ifdef ABS_ADDR2
-        #define volatileBits (*(volatile TYPE*)ABS_ADDR2)
+        #define volatileBits (*(volatile MEMTYPE TYPE*)ABS_ADDR2)
     #else
         #define DUMMY_CASE
     #endif
@@ -103,13 +110,13 @@ typedef struct
     #define VOLATILE_BITS_DEF static volatile TYPE volatileBits
 #elif VAR_TYPE == 5
     #ifdef ABS_ADDR1
-        #define VOLATILE_BITS_DEF static volatile TYPE __at(ABS_ADDR1) volatileBits
+        #define VOLATILE_BITS_DEF static volatile MEMTYPE TYPE __at(ABS_ADDR1) volatileBits
     #else
         #define DUMMY_CASE
     #endif
 #elif VAR_TYPE == 6
     #ifdef ABS_ADDR2
-        #define VOLATILE_BITS_DEF static volatile TYPE __at(ABS_ADDR2) volatileBits
+        #define VOLATILE_BITS_DEF static volatile MEMTYPE TYPE __at(ABS_ADDR2) volatileBits
         #define USE_ONLY_1_BYTE
     #else
         #define DUMMY_CASE
