@@ -67,8 +67,8 @@ typedef struct structdef
   struct symbol *fields;        /* pointer to fields          */
   unsigned size;                /* sizeof the table in bytes  */
   int type;                     /* STRUCT or UNION            */
-  bool b_flexArrayMember;       /* has got a flexible array member,
-                                   only needed for syntax checks */
+  bool b_flexArrayMember;       /* has a flexible array member, or is a union
+                                   recursively containing such a structure */
   bool being_defined;           /* member list is currently being parsed */
   bool redefinition;            /* is a redefinition only needed for syntax checks */
   struct symbol *tagsym;        /* tag symbol (NULL if no tag) */
@@ -158,6 +158,7 @@ typedef struct specifier
   struct symbol *addrspace;             // is in named address space
   unsigned b_typedef:1;             /* is typedefed               */
   unsigned b_isregparm:1;           /* is the first parameter     */
+  unsigned b_enum_fixed:1;          /* has a fixed underlying type */
   unsigned b_isenum:1;              /* is an enumerated type      */
   unsigned b_bitUnnamed:1;          /* is an unnamed bit-field    */
   unsigned b_needspar:1;            /* has to be a parameter      */
@@ -365,7 +366,6 @@ typedef struct symbol
   unsigned ptrreg:1;                /* this symbol assigned to a ptr reg */
   unsigned noSpilLoc:1;             /* cannot be assigned a spil location */
   bool funcDivFlagSafe:1;           // We know this function is safe to call with undocumented stm8 flag bit 6 set
-  bool funcUsesVolatile:1;          // The function potentially accesses a volatile variable
   bool funcRestartAtomicSupport:1;  /* The function uses (directly or indirectly) restartable atomic support routines. */
   bool funcPure:1;                  // The function is pure (i.e. it has no side-effects, and the return value only depends on the parameters) - roughly equivalent to GCC __attribute__((const)) and Keil __pure.
   unsigned isstrlit;                /* is a string literal and it's usage count  */
@@ -519,6 +519,7 @@ extern sym_link *validateLink (sym_link * l,
 #define SPEC_IMPLICIT_SIGN(x) validateLink(x, "SPEC_IMPLICIT_SIGN", #x, SPECIFIER, __FILE__, __LINE__)->select.s.b_implicit_sign
 #define SPEC_SCLS(x) validateLink(x, "SPEC_SCLS", #x, SPECIFIER, __FILE__, __LINE__)->select.s.sclass
 #define SPEC_SCLS_IMPLICITINTRINSIC(x) validateLink(x, "SPEC_SCLS", #x, SPECIFIER, __FILE__, __LINE__)->select.s.sclass_implicitintrinsic
+#define SPEC_ENUM_FIXED(x) ((x)->select.s.b_enum_fixed)
 #define SPEC_ENUM(x) validateLink(x, "SPEC_ENUM", #x, SPECIFIER, __FILE__, __LINE__)->select.s.b_isenum
 #define SPEC_OCLS(x) validateLink(x, "SPEC_OCLS", #x, SPECIFIER, __FILE__, __LINE__)->select.s.oclass
 #define SPEC_STAT(x) validateLink(x, "SPEC_STAT", #x, SPECIFIER, __FILE__, __LINE__)->select.s.b_static
@@ -750,6 +751,8 @@ sym_link *newVoidLink ();
 int compareType (sym_link *, sym_link *, bool ignoreimplicitintrinsic);
 bool compatibleTypes (sym_link *, sym_link *);
 bool similarTypes (sym_link *, sym_link *);
+sym_link *pointerTargetType (sym_link *);
+bool needsPtrTargetTypeWarning (sym_link *, sym_link *);
 bool diagnoseDissimilarPtrTargetTypes (sym_link *, sym_link *, const char *, int);
 int compareTypeExact (sym_link *, sym_link *, long level, bool check_top_std_qual);
 int compareTypeInexact (sym_link *, sym_link *);
@@ -796,6 +799,7 @@ bool isVolatile (sym_link *type);
 bool isRestrict (sym_link *type);
 bool isAtomic (sym_link *type);
 bool isOptional (sym_link *type);
+void removeOptionalQualifier (sym_link *type);
 value *aggregateToPointer (value *);
 void convertArrayToPointerType (sym_link *);
 void leaveBlockScope (int block);

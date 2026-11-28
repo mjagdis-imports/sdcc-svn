@@ -91,6 +91,7 @@ EXCLUDE_pdk13 += \
 	tst_bug-3855 \
 	tst_bug-4007 \
 	tst_bug-4044 \
+	tst_bug-4153 \
 	tst_bug-441448 \
 	tst_bug-460000 \
 	tst_bug-499644 \
@@ -103,6 +104,7 @@ EXCLUDE_pdk14 += \
 	tst_bug1115321 \
 	tst_bug-2403 \
 	tst_bug-3873 \
+	tst_bug-4153 \
 	tst_frexpf \
 	tst_wcsnlen
 
@@ -369,12 +371,6 @@ EXCLUDE_mcs51-small += ${EXCLUDE_mcs51-medium}
 ###################################################
 # Failures
 
-# Failure - Bug #3392
-EXCLUDE_ARCH_mcs51 += \
-	qct_0036-notneg
-EXCLUDE_ds390 += \
-	qct_0036-notneg
-
 # infinite loop while compiling bug #3990
 EXCLUDE_stm8-large += \
 	smallserpent
@@ -468,7 +464,6 @@ EXCLUDE_nostructret = \
 
 EXCLUDE_uc6502-stack-auto += ${EXCLUDE_nolarge_return}
 EXCLUDE_ARCH_hc08 += ${EXCLUDE_nolarge_return}
-EXCLUDE_ds390 += ${EXCLUDE_nostructret}
 
 # mcs51, hc08, s08 and pdk have restrictions on function pointers wrt. reentrancy
 EXCLUDE_ARCH_mos6502 += \

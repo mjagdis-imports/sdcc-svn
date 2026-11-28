@@ -358,7 +358,6 @@ newSymbol (const char *name, long scope)
 
   // Err on the safe side, when in doubt disabling optimizations.
   sym->funcDivFlagSafe = false;
-  sym->funcUsesVolatile = true;
   sym->funcRestartAtomicSupport = true;
   sym->funcPure = false;
 
@@ -700,7 +699,7 @@ checkTypeSanity (sym_link *etype, const char *name)
     {
       if (SPEC_BITINTWIDTH (etype) > port->s.bitint_maxwidth || SPEC_BITINTWIDTH (etype) < 1) // Check that port supports bit-precise integers this wide.
         werror (E_INVALID_BITINTWIDTH);
-      if (SPEC_BITINTWIDTH (etype) == 1 && !SPEC_USIGN (etype) && !options.std_sdcc) // In ISO C23, signed _BitInt needs to have width at least 2.
+      if (SPEC_BITINTWIDTH (etype) == 1 && !SPEC_USIGN (etype) && !options.std_c2y && !options.std_sdcc) // In ISO C23, signed _BitInt needs to have width at least 2.
         werror (W_BITINTWIDTH_1_C2Y);
     }
 }
@@ -862,6 +861,7 @@ mergeSpec (sym_link * dest, sym_link * src, const char *name)
   SPEC_BSTR (dest) |= SPEC_BSTR (src);
   SPEC_TYPEDEF (dest) |= SPEC_TYPEDEF (src);
   SPEC_ENUM (dest) |= SPEC_ENUM (src);
+  SPEC_ENUM_FIXED (dest) |= SPEC_ENUM_FIXED (src);
   if (SPEC_ARGREG (src) && !SPEC_ARGREG (dest))
     SPEC_ARGREG (dest) = SPEC_ARGREG (src);
 
@@ -955,26 +955,33 @@ mergeDeclSpec (sym_link * dest, sym_link * src, const char *name)
         }
     }
 
-  // for pointers, type qualifiers go in the declarator
-  if (DCL_TYPE (decl) != ARRAY && DCL_TYPE (decl) != FUNCTION)
+  /* Array typedef qualifiers apply to their elements. For pointer
+     elements, put the qualifiers on the pointer, not its target. */
+  lnk = decl;
+  while (IS_ARRAY (lnk))
+    lnk = lnk->next;
+  if (IS_PTR (lnk))
     {
-      DCL_PTR_CONST (decl) |= SPEC_CONST (spec);
-      DCL_PTR_VOLATILE (decl) |= SPEC_VOLATILE (spec);
-      DCL_PTR_RESTRICT (decl) |= SPEC_RESTRICT (spec);
-      DCL_PTR_ATOMIC (decl) |= SPEC_ATOMIC (spec);
-      DCL_PTR_OPTIONAL (decl) |= SPEC_OPTIONAL (spec);
-      if (DCL_PTR_ADDRSPACE (decl) && SPEC_ADDRSPACE (spec) &&
-        strcmp (DCL_PTR_ADDRSPACE (decl)->name, SPEC_ADDRSPACE (spec)->name))
-        werror (E_SYNTAX_ERROR, yytext);
-      if (SPEC_ADDRSPACE (spec))
-        DCL_PTR_ADDRSPACE (decl) = SPEC_ADDRSPACE (spec);
+      DCL_PTR_CONST (lnk) |= SPEC_CONST (spec);
+      DCL_PTR_VOLATILE (lnk) |= SPEC_VOLATILE (spec);
+      DCL_PTR_RESTRICT (lnk) |= SPEC_RESTRICT (spec);
+      DCL_PTR_ATOMIC (lnk) |= SPEC_ATOMIC (spec);
+      DCL_PTR_OPTIONAL (lnk) |= SPEC_OPTIONAL (spec);
+      if (IS_PTR (decl))
+        {
+          if (DCL_PTR_ADDRSPACE (decl) && SPEC_ADDRSPACE (spec) &&
+            strcmp (DCL_PTR_ADDRSPACE (decl)->name, SPEC_ADDRSPACE (spec)->name))
+            werror (E_SYNTAX_ERROR, yytext);
+          if (SPEC_ADDRSPACE (spec))
+            DCL_PTR_ADDRSPACE (decl) = SPEC_ADDRSPACE (spec);
+          SPEC_ADDRSPACE (spec) = 0;
+        }
 
       SPEC_CONST (spec) = 0;
       SPEC_VOLATILE (spec) = 0;
       SPEC_RESTRICT (spec) = 0;
       SPEC_ATOMIC (spec) = 0;
       SPEC_OPTIONAL (spec) = 0;
-      SPEC_ADDRSPACE (spec) = 0;
     }
   else if (DCL_TYPE (decl) == FUNCTION)
     {
@@ -1855,6 +1862,7 @@ compStructSize (structdef * sdef)
 {
   int sum = 0, usum = 0;
   int bitOffset = 0;
+  bool hasNamedMember = false;
   symbol *loop;
   const int oldlineno = lineno;
 
@@ -1991,6 +1999,20 @@ compStructSize (structdef * sdef)
           checkDecl (loop, 1);
           sum += getSize (loop->type);
 
+          /* A union containing a flexible-array structure inherits its
+             restrictions on use as a structure member or array element. */
+          if (sdef->type == UNION && IS_STRUCT (loop->type) &&
+              SPEC_STRUCT (loop->type)->b_flexArrayMember)
+            sdef->b_flexArrayMember = true;
+
+          /* Array members of unions have the same element-type restriction
+             as other arrays. Direct flexible array members are separate. */
+          if (sdef->type == UNION)
+            for (sym_link *type = loop->type; type && type->next; type = type->next)
+              if (IS_ARRAY (type) && IS_STRUCT (type->next) &&
+                  SPEC_STRUCT (type->next)->b_flexArrayMember)
+                werror (W_INVALID_FLEXARRAY);
+
           /* search for "flexible array members" */
           /* and do some syntax checks */
           if (sdef->type == STRUCT)
@@ -2003,8 +2025,8 @@ compStructSize (structdef * sdef)
                   /* is another struct-member following? */
                   if (loop->next)
                     werror (E_FLEXARRAY_NOTATEND, loop->name);
-                  /* is it the first struct-member? */
-                  else if (loop == sdef->fields)
+                  /* Unnamed bit-fields do not supply another named member. */
+                  else if (!hasNamedMember)
                     werror (E_FLEXARRAY_INEMPTYSTRCT, loop->name);
                 }
               else if (ret == INCOMPLETE)
@@ -2012,6 +2034,19 @@ compStructSize (structdef * sdef)
                   werror (E_INCOMPLETE_FIELD, loop->name);
                 }
             }
+          else if (IS_ARRAY (loop->type) &&
+                   DCL_ARRAY_LENGTH_TYPE (loop->type) == ARRAY_LENGTH_UNKNOWN)
+            werror (E_INCOMPLETE_FIELD, loop->name);
+        }
+
+      if (!loop->bitUnnamed && *loop->name)
+        hasNamedMember = true;
+      else if (!*loop->name && IS_STRUCT (loop->type))
+        {
+          /* Promoted members of an anonymous aggregate count as members. */
+          for (symbol *field = SPEC_STRUCT (loop->type)->fields; field; field = field->next)
+            if (!field->bitUnnamed && *field->name)
+              hasNamedMember = true;
         }
 
       loop = loop->next;
@@ -3801,17 +3836,30 @@ inCalleeSaveList (char *s)
   return isinSetWith (options.calleeSavesSet, s, calleeCmp);
 }
 
-/* Return true if two pointers reference similar types.
-   Outermost access qualifiers on the referenced types may differ here;
-   atomicity and nested qualification must match. Loss of those
-   outermost access qualifiers is checked elsewhere by
-   checkPtrTargetQualifiers; pointer-kind conversions are checked
-   elsewhere by compareType and checkPtrCast. */
-static bool
-similarPtrTargetTypes (sym_link *dest, sym_link *src)
+/* Return the referenced type after array-to-pointer or function-to-pointer
+   conversion, without constructing a temporary pointer type. */
+sym_link *
+pointerTargetType (sym_link *type)
 {
-  wassert (IS_PTR (dest) && IS_PTR (src));
-  return similarTypes (dest->next, src->next);
+  if (IS_PTR (type) || IS_ARRAY (type))
+    return type->next;
+  return IS_FUNC (type) ? type : NULL;
+}
+
+/* Return true when two pointer operands need a referenced-type warning.
+   Ignore void targets here, allowing the void-pointer exceptions for equality,
+   conditional expressions and implicit conversions. Mixed function/object
+   pointer cases are checked separately. */
+bool
+needsPtrTargetTypeWarning (sym_link *left, sym_link *right)
+{
+  sym_link *leftTarget = pointerTargetType (left),
+           *rightTarget = pointerTargetType (right);
+
+  return leftTarget && rightTarget &&
+    IS_FUNC (leftTarget) == IS_FUNC (rightTarget) &&
+    !IS_VOID (leftTarget) && !IS_VOID (rightTarget) &&
+    !similarTypes (leftTarget, rightTarget);
 }
 
 /* Diagnose dissimilar referenced types in an implicit conversion.
@@ -3828,9 +3876,7 @@ diagnoseDissimilarPtrTargetTypes (sym_link *dest, sym_link *src, const char *fil
   value *converted;
 
   src = argumentTypeAfterDecay (src, &converted);
-  bool dissimilar = IS_FUNCPTR (dest) == IS_FUNCPTR (src) && IS_PTR (dest) && IS_PTR (src) &&
-    !IS_VOID (dest->next) && !IS_VOID (src->next) &&
-    !similarPtrTargetTypes (dest, src);
+  bool dissimilar = IS_PTR (dest) && IS_PTR (src) && needsPtrTargetTypeWarning (dest, src);
   if (dissimilar)
     {
       if (werrorfl (filename, lineno, W_INCOMPAT_PTYPES))
@@ -4000,11 +4046,25 @@ checkFunction (symbol * sym, symbol * csym)
   if (incompleteParameter)
     return 0;
 
-  /* function cannot return aggregate */
-  if ((TARGET_IS_DS390)  && IS_AGGREGATE (sym->type->next))
+  /* Struct returns need a four-byte pointer on ds390. */
+  if (TARGET_IS_DS390 && options.model != MODEL_FLAT24 && IS_AGGREGATE (sym->type->next))
     {
       werrorfl (sym->fileDef, sym->lineDef, E_FUNC_AGGR, sym->name);
       return 0;
+    }
+
+  /* ds390 struct/union return needs the 10-bit hardware stack. */
+  if (TARGET_IS_DS390 && !options.stack10bit && IS_AGGREGATE (sym->type->next))
+    {
+      werrorfl (sym->fileDef, sym->lineDef, E_NOT_ALLOWED,
+                "ds390 struct/union return requires --stack-10bit");
+    }
+
+  /* ds390 struct/union return with xstack is not supported yet. */
+  if (TARGET_IS_DS390 && options.useXstack && IS_AGGREGATE (sym->type->next))
+    {
+      werrorfl (sym->fileDef, sym->lineDef, E_NOT_ALLOWED,
+                "ds390 struct/union return with --xstack");
     }
 
   /* check if this function is defined as calleeSaves
@@ -5331,7 +5391,7 @@ initCSupport (void)
   floatTypeNear = newFloatLink ();
   floatTypeNear->select.s.sclass=S_DATA;
 
-  if(!(TARGET_IS_MOS6502 && !options.stackAuto))
+  if(!(TARGET_MOS6502_LIKE && !options.stackAuto))
     {
       floatTypeNear=floatType;
     }
@@ -5468,7 +5528,7 @@ initCSupport (void)
           dbuf_printf (&dbuf, "_%s%s%s", smuldivmod[muldivmod], ssu[su], sbwd[bwd]);
           muldiv[muldivmod][bwd][su] =
             funcOfType2 (_mangleFunctionName (dbuf_c_str (&dbuf)),
-              multypes[((TARGET_IS_PIC16 || TARGET_IS_PIC14 || TARGET_IS_STM8 || TARGET_Z80_LIKE || TARGET_PDK_LIKE || TARGET_MOS6502_LIKE || TARGET_F8_LIKE) && bwd == 0) ? 1 : bwd][(bool)su],
+              multypes[1][(bool)su],
               multypes[bwd][su % 2],
               multypes[bwd][su == 1 || su == 2],
               options.intlong_rent);
@@ -5657,6 +5717,7 @@ newEnumType (symbol *enumlist, sym_link *userRequestedType)
   symbol *sym;
   sym_link *type = newLink (SPECIFIER);
   SPEC_ENUM (type) = 1;
+  SPEC_ENUM_FIXED (type) = userRequestedType != NULL;
 
   /* Catch user-requested types that make no sense for an enum; provide fallback if none specified */
   if (userRequestedType)
@@ -5964,6 +6025,28 @@ isAtomic (sym_link *type)
     return DCL_PTR_ATOMIC (type);
 }
 
+/*-----------------------------------------------------------------*/
+/* removeOptionalQualifier - clear outer, not nested qualification */
+/*-----------------------------------------------------------------*/
+void
+removeOptionalQualifier (sym_link *type)
+{
+  /* Find the element type that carries an array's qualification. */
+  while (IS_ARRAY (type))
+    {
+      type = type->next;
+    }
+
+  if (IS_SPEC (type))
+    {
+      SPEC_OPTIONAL (type) = false;
+    }
+  else
+    {
+      DCL_PTR_OPTIONAL (type) = false;
+    }
+}
+
 /*-------------------------------------------------------------------*/
 /* isOptional - check if the type is optional                        */
 /*-------------------------------------------------------------------*/
@@ -6083,8 +6166,8 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
       for (l0 = sym->type; l0 != NULL; l0 = l0->next)
         if (IS_PTR (l0))
           break;
-      /* perform sanity checks concerning constexpr initialization */
-      if (IS_CONSTEXPR (declSpecs) && (sym->ival == NULL || !constExprTree (list2expr (sym->ival))))
+      /* Inspect a copy: decoration may replace the initialiser root. */
+      if (IS_CONSTEXPR (declSpecs) && (sym->ival == NULL || !constExprTree (copyAst (list2expr (sym->ival)))))
         {
           /* constexpr must be initialized with a constant expression (duh!) */
           werror (sym->ival ? E_CONST_EXPECTED : E_CONSTEXPR_WITHOUT_INIT);

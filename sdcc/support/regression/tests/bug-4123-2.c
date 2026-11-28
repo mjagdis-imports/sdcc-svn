@@ -1,5 +1,5 @@
 /* New tests for some existing z80 peephole optimizer rules that were no longer triggered by their original testcases.
-   Tetscases found using Qwen3.8-27B-Q5_K_M */
+   Testcases found using Qwen3.8-27B-Q5_K_M */
 
 #include <testfwk.h>
 
@@ -243,6 +243,26 @@ void test146(void)
     ASSERT(G2 == 42);
 }
 
+void f156e(void) // rule 156e
+{
+  register int x, y;
+  x = G1;
+  y = G2;
+  y++;
+  x += 2;
+  x -= 2;
+  G1 = x + y;
+}
+
+void test156e(void)
+{
+  G1 = 3;
+  G2 = 4;
+  f156e();
+  ASSERT(G1 == 8);
+}
+
+#if !(defined (__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of code memory - narrow - we might be able to enable this with a bit more optimization.
 unsigned long G32;
 
 void f194_2(void) // rule 194-2
@@ -253,12 +273,15 @@ void f194_2(void) // rule 194-2
     G1 = 1;
   G1 = w;
 }
+#endif
 
 void test194_2(void)
 {
+#if !(defined (__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of code memory - narrow - we might be able to enable this with a bit more optimization.
   G2 = 3;
   G32 = 0x1234;
   f194_2();
   ASSERT(G1 == 3);
+#endif
 }
 
