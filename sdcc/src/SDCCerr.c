@@ -335,7 +335,7 @@ struct
   { W_INT_TO_GEN_PTR_CAST, ERROR_LEVEL_WARNING,
      "converting integer type to generic pointer: assuming XDATA", 0 },
   { W_ESC_SEQ_OOR_FOR_CHAR, ERROR_LEVEL_WARNING,
-     "escape sequence out of range for char.", 0 },
+     "numeric escape sequence out of range", 0 },
   { E_INVALID_HEX, ERROR_LEVEL_ERROR,
      "\\x used without valid hexadecimal digits.", 0 },
   { W_FUNCPTR_IN_USING_ISR, ERROR_LEVEL_WARNING,
@@ -441,7 +441,7 @@ struct
   { E_FLEXARRAY_NOTATEND, ERROR_LEVEL_ERROR,
      "flexible array member '%s' not at end of struct", 0 },
   { E_FLEXARRAY_INEMPTYSTRCT, ERROR_LEVEL_ERROR,
-     "flexible array '%s' in otherwise empty struct", 0 },
+     "flexible array member '%s' in struct with no other named member", 0 },
   { W_EMPTY_TRANSLATION_UNIT, ERROR_LEVEL_PEDANTIC,
      "ISO C forbids an empty translation unit", 0 },
   { W_BAD_PRAGMA_ARGUMENTS, ERROR_LEVEL_WARNING,
@@ -813,6 +813,12 @@ struct
      "pointer cannot be cast to floating type", 0},
   {E_CAST_NONSCALAR, ERROR_LEVEL_ERROR,
      "operand of cast to non-void type must be scalar", 0},
+  {E_ENUM_REDECL, ERROR_LEVEL_ERROR,
+     "enumeration %s redeclared with incompatible underlying type or fixedness", 0},
+  {E_SIZEOF_FUNCTION, ERROR_LEVEL_ERROR,
+     "sizeof applied to a function type", 0 },
+  {E_CONSTEXPR_INTEGER, ERROR_LEVEL_ERROR,
+     "initialiser for constexpr integer object is not an integer constant expression", 0},
 };
 
 /* -------------------------------------------------------------------------------

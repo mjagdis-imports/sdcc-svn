@@ -1,3 +1,1033 @@
+2026-11-13 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/pdk15-stack-auto/__gptrget.s,
+	  device/lib/pdk15-stack-auto/__gptrget2.s,
+	  device/lib/pdk15-stack-auto/heap.s,
+	  device/lib/pdk15-stack-auto/setjmp.s,
+	  device/lib/pdk15-stack-auto/Makefile.in:
+	  Fix pdk15-stack-auto regression failures.
+
+2026-11-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (recomputeValinfos): Preserve value information
+	  for non-volatile const objects across function calls and indirect
+	  writes, even when their addresses escape (RFE #1043). Use the
+	  declared object's type to distinguish a const pointer object from
+	  a mutable object accessed through a pointer to const.
+	* support/regression/tests/feature-request-1043.c: Test preservation of
+	  const-qualified object values across calls and indirect writes,
+	  including pointer objects and objects with static or automatic storage
+	  duration. Test runtime and repeated initialisation, indirect calls,
+	  and changes to objects accessed through const-qualified lvalues.
+	* support/valdiag/tests/feature-request-1043.c: Test preservation of
+	  constant values and non-null information across calls and indirect
+	  writes. Check invalidation of information about objects also accessible
+	  through non-const-qualified lvalues. Test objects with internal and
+	  external linkage, volatile-qualified objects, and indirect calls.
+
+2026-11-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c, src/SDCCval.h (checkConstexprBoolInitialiser):
+	  Diagnose constexpr boolean initialisers whose original integer
+	  values are not zero or one (bug #4230).
+	* src/SDCCast.c (createIval, gatherAutoInit): Check explicit constexpr
+	  initialisers of automatic scalars and aggregate subobjects.
+	* src/SDCCglue.c (printIvalType, printIvalBitFields): Check static
+	  scalars and aggregate subobjects, including boolean bit-fields.
+	* support/valdiag/tests/bug-4230.c: Test invalid boolean initialisers.
+	* support/regression/tests/bug-4230.c: Test valid boolean initialisers.
+
+2026-11-12 Gabriele Gorla <gorlik@yahoo.com>
+
+	  device/lib/_divschar.c,
+	  device/lib/_divuchar.c,
+	  device/lib/_modschar.c,
+	  device/lib/_moduchar.c,
+	  device/lib/common_files.mk,
+	  device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/ez80/Makefile.in,
+	  device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,,
+	  device/lib/library_build.mk,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/sm83/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  src/SDCCsymt.c,
+	  device/lib/_divmixchar.c,
+	  device/lib/_modmixchar.c,
+	  device/lib/ez80/_mulint.s,
+	  device/lib/r2k/_mulint.s,
+	  device/lib/r800/_mulint.s,
+	  device/lib/rabbit-common/_divsint.s,
+	  device/lib/rabbit-common/_divuint.s,
+	  device/lib/rabbit-common/_moduchar.s,
+	  device/lib/rabbit-common/_moduint.s,
+	  device/lib/sm83/_divmixchar.s,
+	  device/lib/sm83/_divschar.s,
+	  device/lib/sm83/_divsint.s,
+	  device/lib/sm83/_divuchar.s,
+	  device/lib/sm83/_divuint.s,
+	  device/lib/sm83/_modmixchar.s,
+	  device/lib/sm83/_modschar.s,
+	  device/lib/sm83/_modsint.s,
+	  device/lib/sm83/_moduchar.s,
+	  device/lib/sm83/_moduint.s,
+	  device/lib/sm83/_mulint.s,
+	  device/lib/tlcs90/_mulint.s,
+	  device/lib/z180/_mulint.s,
+	  device/lib/z80/_mulint.s,
+	  device/lib/z80-common/_divmixchar.s,
+	  device/lib/z80-common/_divsint.s,
+	  device/lib/z80-common/_divuint.s,
+	  device/lib/z80-common/_modmixchar.s,
+	  device/lib/z80-common/_modschar.s,
+	  device/lib/z80-common/_modsint.s,
+	  device/lib/z80-common/_moduchar.s,
+	  device/lib/z80-common/_moduint.s,
+	  device/lib/z80n/_mulint.s:
+	  Split div and mod for z80 like all other ports.
+	* device/lib/_mullong.c,
+	  device/lib/mcs51-large/_mullong.s,
+	  device/lib/mcs51-medium/_mullong.s,
+	  device/lib/mcs51-small/_mullong.s,
+	  device/lib/mcs51-small-stack-auto/_mullong.s:
+	  Complete RFE #327
+
+2026-11-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (prepareDeclarationSymbol),
+	  src/SDCC.y (postfix_expression): Inspect a copy of the initialiser
+	  when checking whether it is constant.
+	* src/SDCCast.c (constExprValue): Evaluate a copy of a constexpr
+	  object's initialiser. Preserve stored initialisers when decoration
+	  replaces their root, fixing bug #4228.
+	* support/valdiag/tests/bug-4228.c,
+	  support/regression/tests/bug-4228.c: Add valdiag and regression
+	  tests for generic-selection initialisers at file and block scope,
+	  including checks for representability and unselected associations.
+
+2026-11-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.h, src/SDCCval.c (checkConstexprIntegerInitialiser):
+	  Check the source expression's integer type before implicit conversion.
+	* src/SDCCast.c (createIval, gatherAutoInit): Check explicit constexpr
+	  initialisers, including automatic objects (bug #4178).
+	  (constExprValue): Copy the initialiser value before recasting it, so
+	  reading a constexpr cannot change its source initialiser's type.
+	* src/SDCCglue.c (printIvalType, printIvalBitFields): Check static
+	  scalar and aggregate members, including bit-fields.
+	* src/SDCCerr.h, src/SDCCerr.c: Add E_CONSTEXPR_INTEGER.
+	* support/valdiag/tests/bug-4178.c: Check scalar, local, aggregate,
+	  bit-field and named initialisers, preserving explicit integer casts.
+	* support/regression/tests/bug-4178.c: Check valid constexpr values.
+
+2026-11-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4171.c,
+	  src/z80/peeph-sm83.def:
+	  Fix bug #4171.
+
+2026-11-11 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/common_files.mk,
+	  device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/ez80/Makefile.in,
+	  device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/sm83/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in:
+	  Group files that are not supported by all ports.
+	* device/lib/clean.mk:
+	  Fix library clean script.
+	* device/lib/common_files.mk,
+	  device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/ez80/Makefile.in,
+	  device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/sm83/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  device/lib/heap.c,
+	  device/lib/pdk-common/setjmp.s:
+	  Add __itoa, __ltoa, setjmp and heap to common_files.mk
+
+2026-11-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (compStructSize): Propagate flexible-array containment
+	  through unions. Diagnose prohibited array members of unions (bug #4197).
+	* src/SDCCsymt.h (structdef): Document the containment flag.
+	* support/valdiag/tests/bug-4197.c: Check nested unions, array types,
+	  members, anonymous aggregates and valid pointer/fixed-array controls.
+	* support/regression/tests/bug-4197.c: Check valid union objects and pointers.
+
+2026-11-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y (checkTagKind, struct_or_union_specifier,
+	  enum_specifier): Check the shared tag namespace for conflicting
+	  structure, union and enumeration definitions in the same scope.
+	  Preserve inner-scope shadowing and matching C23 redefinitions.
+	  Avoid a second compatibility diagnostic after a tag-kind error
+	  (bug #4201).
+	* support/valdiag/tests/bug-4201.c: Cover all six pairs of tag
+	  kinds, fixed underlying enumeration types, forward declarations,
+	  shadowing and matching repeated definitions.
+
+2026-11-11 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/_divulong.c,
+	  device/lib/_modslong.c,
+	  device/lib/_modulong.c,
+	  device/lib/mcs51-small/_mulint.s,
+	  device/lib/mcs51-small/_divulong.s,
+	  device/lib/mcs51-small/_modslong.s,
+	  device/lib/mcs51-small/_modulong.s,
+	  device/lib/mcs51-small-stack-auto/_divulong.s,
+	  device/lib/mcs51-small-stack-auto/_modslong.s,
+	  device/lib/mcs51-small-stack-auto/_modulong.s:
+	  Move 8051 assembly out of common C files for divulong, modulong and modslong (RFE #327).
+
+2026-11-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (compStructSize): Reject incomplete array members
+	  of unions. Require a preceding named member for a flexible array
+	  member, excluding unnamed bit-fields but counting named members
+	  of anonymous aggregates (bug #4221).
+	* src/SDCCerr.c (E_FLEXARRAY_INEMPTYSTRCT): Describe the missing
+	  named member rather than an empty structure.
+	* support/valdiag/tests/bug-4221.c: Add invalid union and unnamed
+	  bit-field cases, valid named and anonymous members, typedefs,
+	  and controls for existing diagnostics and extensions.
+
+2026-11-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCmain.c (main): Exclude typedef names when completing
+	  file-scope arrays of unknown bound at the end of translation (bug #4246).
+	* support/valdiag/tests/bug-4246.c: Check incomplete-array typedefs,
+	  aliases, flexible array members, initialised objects and genuine
+	  tentative definitions.
+	* support/regression/tests/bug-4246.c: Check independent object bounds
+	  and values when reusing an incomplete-array typedef.
+
+2026-11-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose sizeof
+	  misapplied to a function (bug #4090).
+	* src/SDCCerr.c, src/SDCCerr.h:
+	  Define new error code, E_SIZEOF_FUNCTION.
+	* support/valdiag/tests/bug-4090.c: Add tests for
+	  the constraint violation.
+
+2026-11-11 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/common_files.mk,
+	  device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in:
+	  Move vprintf to common_files.mk
+	* device/lib/_moduint.c,
+	  device/lib/_mulint.c,
+	  device/lib/mcs51-small/_modsint.s,
+	  device/lib/ds390/_mulint.s,
+	  device/lib/mcs51-large/_mulint.s,
+	  device/lib/mcs51-small/_moduint.s,
+	  device/lib/mcs51-small/_mulint.s,
+	  device/lib/mcs51-small-stack-auto/_moduint.s,
+	  device/lib/mcs51-small-stack-auto/_mulint.s:
+	  Move 8051 assembly out of common C files for mulint, moduint and modsint (RFE #327).
+	* device/lib/mcs51-common/printf_fast.c,
+	  device/lib/mcs51-common/printf_fast_f.c,
+	  device/lib/mcs51-common/printf_tiny.s,
+	  device/lib/mcs51-common/printfl.c:
+	  Move 8051 specific files to the mcs51-common directory.
+	* device/lib/mcs51-small-xstack-auto/config.inc,
+	  device/lib/mcs51-small-xstack-auto/setjmp.c,
+	  support/regression/ports/mcs51-xstack-auto/spec.mk:
+	  Fix mcs51-small-xstack-auto regression infrastructure.
+	* device/lib/mcs51-large-stack-auto/_mulint.s:
+	  Add assembly implementation of mulint to mcs51-large-stack-auto.
+	* device/lib/s08-stack-auto/Makefile.in:
+	  Correct typo in s08-stack-auto makefile.
+
+2026-11-11 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph-r2k.def,
+	  src/z80/peeph.def:
+	  Reorganise rab vs. z80 common peephole optimiser rules.
+
+2026-11-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y (postfix_expression, unary_expression):
+	  Fix inconsistent diagnostic messages when constraint
+	  on unary & operator is violated (bug #3960).
+	  A new member of struct ast records the origin of
+	  an address: DOT (from the . operator), EXPLICIT
+	  (from unary &), or INTERNAL (everything else).
+	  DOT is needed so that the result of member
+	  access inherits the non-lvalue status of the
+	  original structure expression; INTERNAL is required
+	  because a.b is represented internally as (&a)->b
+	  so not every address-of node represents use of &.
+	* src/SDCCast.c (copyAst, copyAstNode, decorateType):
+	  E_LVALUE_REQUIRED is now reported only for
+	  explicit unary &. Assignments and calls are marked
+	  as non-lvalues, and the left operand of assignment
+	  is checked before any structure-assignment rewriting.
+	* src/SDCCast.h: Add the addressOrigin member to struct
+	  ast and defined its values in an enum.
+	* support/valdiag/tests/bug-3960.c:
+	  Add new tests to verify that function calls and
+	  assignments do not produce lvalues.
+
+2026-11-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4170.c.in,
+	  src/z80/peeph-tlcs90.def,
+	  src/z80/peeph.def:
+	  Fix bug #4170.
+	* src/z80/peep.c:
+	  z80CanAssign fixes for issues found by zlfn (https://github.com/zlfn/alive-sdcc/blob/main/FINDINGS.md).
+	* support/regression/tests/bug-4172.c,
+	  src/z80/peeph-r2k.def:
+	  Fix bug #4172.
+
+2026-11-10 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/ds390/tinibios.c,
+	  device/lib/ds400/tinibios.c:
+	  Fix ds390 regression broken by [r17163]
+	* device/lib/expf.c,
+	  device/lib/logf.c,
+	  device/lib/mcs51-huge/config.inc,
+	  device/lib/mcs51-large/config.inc,
+	  device/lib/mcs51-large-stack-auto/config.inc,
+	  device/lib/mcs51-medium/config.inc,
+	  device/lib/mcs51-small/config.inc,
+	  device/lib/mcs51-small-stack-auto/config.inc,
+	  device/lib/mcs51-small-xstack-auto/config.inc,
+	  device/lib/mcs51-common/asmfloat/_fsrshift.s,
+	  device/lib/mcs51-common/asmfloat/_logexpf.s,
+	  device/lib/mcs51-common/asmfloat/expf.s,
+	  device/lib/mcs51-common/asmfloat/logf.s:
+	  Move 8051 assembly out of common C files for logf and expf (RFE #327).
+	* device/lib/_srulonglong.c:
+	  Fix warning.
+	* device/lib/mcs51-common/asmfloat/_logexpf.s,
+	  device/lib/mcs51-common/asmfloat/expf.s,
+	  device/lib/mcs51-common/asmfloat/logf.s:
+	  Share temp between logf and expf.
+	* src/SDCCsymt.c:
+	  Enable FP functions parameter passing in ZP for mos65c02 and huc6280.
+	* support/regression/ports/pic14/spec.mk:
+	  Fix bug #4241
+
+2026-11-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/linksrc/lkmain.c:
+	  Fix a comment that had been reverted to its outdated upstream version earlier.
+
+2026-11-10 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/examples,
+	  device/examples/ds390,
+	  device/examples/ds390/i2c390.c,
+	  device/examples/ds390/putchar.c,
+	  device/examples/ds390/rtc390.c,
+	  device/examples/ds390/tinibios.c,
+	  device/examples/ds400,
+	  device/examples/ds400/ds400rom.c,
+	  device/examples/ds400/tinibios.c,
+	  device/examples/mcs51,
+	  device/examples/mcs51/_autobaud.c,
+	  device/examples/mcs51/_ser.c,
+	  device/examples/mcs51/ser_ir.c,
+	  device/examples/mcs51/ser_ir_cts_rts.c,
+	  device/examples/mcs51/serial.c:
+	  Move non standard library files to devices/examples directory.
+
+2026-11-09 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/r2k/config.inc,
+	  device/lib/r2ka/config.inc,
+	  device/lib/r3ka/config.inc,
+	  device/lib/r4k/config.inc,
+	  device/lib/r5k/config.inc,
+	  device/lib/r6k/config.inc:
+	  Add missing files for the rabbit-common changes.
+	* device/lib/Makefile.in,
+	  device/lib/clean.mk,
+	  device/lib/library_build.mk,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/pdk-common,
+	  device/lib/pdk-common/__gptrget.s,
+	  device/lib/pdk-common/__gptrget2.s,
+	  device/lib/pdk-common/__setjmp.s,
+	  device/lib/pdk-common/_muluchar.s,
+	  device/lib/pdk-common/heap.s,
+	  device/lib/pdk13/config.inc,
+	  device/lib/pdk14/config.inc,
+	  device/lib/pdk15/config.inc,
+	  device/lib/pdk15-stack-auto/config.inc,
+	  device/lib/ports.mk:
+	  Move pdk common library files into pdk-common.
+	* device/lib/ez80/Makefile.in,
+	  device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in,
+	  device/lib/ports.mk,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/tlcs90/memmove.s,
+	  device/lib/ez80/config.inc,
+	  device/lib/tlcs90/config.inc:
+	  Move tcls90, ez80, f8 and f8l to new library build infrastructure.
+	* device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in:
+	  Correct typos in f8 Makefiles.
+	* device/lib/_fsadd.c,
+	  device/lib/_fsdiv.c,
+	  device/lib/_fsmul.c,
+	  device/lib/_fssub.c,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-huge/config.inc,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large/config.inc,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/config.inc,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-medium/config.inc,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small/config.inc,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/config.inc,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/config.inc,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/mcs51-common/_fsadd.s,
+	  device/lib/mcs51-common/_fsdiv.s,
+	  device/lib/mcs51-common/_fsmul.s,
+	  device/lib/mcs51-common/_fsreturnval.s,
+	  device/lib/mcs51-common/_fssub.s:
+	  Move 8051 assembly out of common C files for _fsadd, _fssub, _fsmul and _fsdiv (RFE #327).
+	* device/lib/_fseq.c,
+	  device/lib/_fslt.c,
+	  device/lib/_fsneq.c:
+	  Move 8051 assembly out of common C files for _fseq, _fsneq, and _fslt (RFE #327).
+	* device/lib/_fs2schar.c,
+	  device/lib/_fs2sint.c,
+	  device/lib/_fs2slong.c,
+	  device/lib/_fs2uchar.c,
+	  device/lib/_fs2uint.c,
+	  device/lib/_fs2ulong.c,
+	  device/lib/mcs51-common/asmfloat/_fseq.s,
+	  device/lib/mcs51-common/asmfloat/_fs2schar.s,
+	  device/lib/mcs51-common/asmfloat/_fs2sint.s,
+	  device/lib/mcs51-common/asmfloat/_fs2slong.s,
+	  device/lib/mcs51-common/asmfloat/_fs2uchar.s,
+	  device/lib/mcs51-common/asmfloat/_fs2uint.s,
+	  device/lib/mcs51-common/asmfloat/_fs2ulong.s:
+	  Move 8051 assembly out of common C files for _f2Xchar, _f2Xint, and _f2Xlong (RFE #327).
+	* device/lib/_schar2fs.c,
+	  device/lib/_sint2fs.c,
+	  device/lib/_slong2fs.c,
+	  device/lib/_srulonglong.c,
+	  device/lib/_uchar2fs.c,
+	  device/lib/_uint2fs.c,
+	  device/lib/_ulong2fs.c,
+	  device/lib/mcs51-common/asmfloat/_schar2fs.s,
+	  device/lib/mcs51-common/asmfloat/_sint2fs.s,
+	  device/lib/mcs51-common/asmfloat/_slong2fs.s,
+	  device/lib/mcs51-common/asmfloat/_uchar2fs.s,
+	  device/lib/mcs51-common/asmfloat/_uint2fs.s,
+	  device/lib/mcs51-common/asmfloat/_ulong2fs.s:
+	  Move 8051 assembly out of common C files for _Xchar2fs, _Xint2fs, and _Xlong2fs (RFE #327).
+
+2026-11-08 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/library_build.mk,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/sm83/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  device/lib/mcs51-common/Makefile.in:
+	  Use new library build infrastructure for mcs51, s08, stm8, sm83 and z80.
+	* device/lib/ds390/config.inc,
+	  device/lib/ds400/config.inc,
+	  device/lib/r800/config.inc,
+	  device/lib/z180/config.inc,
+	  device/lib/z80n/config.inc:
+	  Add CPU type to config files.
+	* device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  device/lib/rabbit-common,
+	  device/lib/rabbit-common/__sdcc_call_hl.s,
+	  device/lib/rabbit-common/__sdcc_call_iy.s,
+	  device/lib/rabbit-common/abs.s,
+	  device/lib/rabbit-common/atomic_flag_test_and_set.s,
+	  device/lib/rabbit-common/crtenter.s,
+	  device/lib/rabbit-common/divmixed.s,
+	  device/lib/rabbit-common/divsigned.s,
+	  device/lib/rabbit-common/divunsigned.s,
+	  device/lib/rabbit-common/heap.s,
+	  device/lib/rabbit-common/memcpy.s,
+	  device/lib/rabbit-common/memmove.s,
+	  device/lib/rabbit-common/modmixed.s,
+	  device/lib/rabbit-common/modsigned.s,
+	  device/lib/rabbit-common/modunsigned.s,
+	  device/lib/rabbit-common/mulchar.s,
+	  device/lib/rabbit-common/setjmp.s,
+	  device/lib/rabbit-common/strcpy.s:
+	  Move r4k, r5k and r6k common library files into rabbit-common.
+	* device/lib/r2k/Makefile.in,
+	  device/lib/r2k/memcpy.s,
+	  device/lib/r2k/memmove.s,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r2ka/memcpy.s,
+	  device/lib/r2ka/memmove.s,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/rabbit-common/memcpy.s,
+	  device/lib/rabbit-common/memmove.s:
+	  Move r2k, r2ka and r3ka common library files into rabbit-common.
+
+2026-11-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/regression/tests/bug-4209.c: Don't use a colon
+	  in the comment at the head of the file because it
+	  upsets the test framework.
+
+2026-11-07 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* device/lib/mcs51-medium/config.inc: fix .optsdcc
+
+2026-11-06 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/gptr_cmp.s,
+	  device/lib/ds390/config.inc,
+	  device/lib/mcs51-common/bp.s,
+	  device/lib/mcs51-common/bpx.s,
+	  device/lib/mos6502/config.inc,
+	  device/lib/mos65c02/config.inc,
+	  device/lib/r800/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  support/regression/ports/uc6502/spec.mk:
+	  Fix Z80 and MOS6502 build.
+	* device/lib/mcs51-common/atomic_flag_clear.s,
+	  device/lib/ds390/labs.s:
+	  Fix ds390 regression introduced by library merging.
+	* device/lib/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/common_files.mk,
+	  device/lib/library_build.mk:
+	  New library build infrastructure.
+
+2026-11-05 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/config.inc,
+	  device/lib/ds400/config.inc,
+	  device/lib/huc6280/config.inc,
+	  device/lib/mcs51-huge/config.inc,
+	  device/lib/mcs51-large/config.inc,
+	  device/lib/mcs51-medium/config.inc,
+	  device/lib/mcs51-small/config.inc,
+	  device/lib/mcs51-small-stack-auto/config.inc,
+	  device/lib/mcs51-small-xstack-auto/config.inc,
+	  device/lib/mos6502/config.inc,
+	  device/lib/mos65c02/config.inc,
+	  device/lib/r800/config.inc,
+	  device/lib/z180/config.inc,
+	  device/lib/z80/config.inc,
+	  device/lib/z80n/config.inc:
+	  Make all library assembly configuration consistent.
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds390/gptr_cmp.c,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/mcs51-common/abs.s,
+	  device/lib/mcs51-common/crtxpush.s,
+	  device/lib/mcs51-common/gptr_cmp.s,
+	  device/lib/mcs51-common/labs.s,
+	  device/lib/mcs51-common/setjmp.c,
+	  device/lib/mcs51-common/strlen.s,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  src/SDCCmem.c,
+	  src/ds390/gen.c,
+	  src/ds390/main.c,
+	  src/mcs51/gen.c,
+	  support/regression/ports/mcs51-small-stack-auto/spec.mk,
+	  device/lib/mcs51-common/bp.s,
+	  device/lib/mcs51-common/bpx.s:
+	  Hide several internal symbols from C namespace.
+	* support/cpp/libcpp/lex.cc:
+	  Partial fix for bug #4241
+
+
+2026-11-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCmain.c (_preCmd): Pass -ffreestanding when invoking the
+	  preprocessor, matching SDCC's documented implementation model
+	  (bug #4209).
+	* support/regression/tests/bug-4209.c: Check __STDC_HOSTED__.
+
+2026-11-04 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/ez80/Makefile.in,
+	  device/lib/f8/Makefile.in,
+	  device/lib/f8l/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/incl.mk,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/pdk13/Makefile.in,
+	  device/lib/pdk14/Makefile.in,
+	  device/lib/pdk15/Makefile.in,
+	  device/lib/pdk15-stack-auto/Makefile.in,
+	  device/lib/pic14/libc/Makefile.am,
+	  device/lib/pic14/libc/Makefile.in,
+	  device/lib/r2k/Makefile.in,
+	  device/lib/r2ka/Makefile.in,
+	  device/lib/r3ka/Makefile.in,
+	  device/lib/r4k/Makefile.in,
+	  device/lib/r5k/Makefile.in,
+	  device/lib/r6k/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/sm83/Makefile.in,
+	  device/lib/stm8/Makefile.in,
+	  device/lib/stm8-large/Makefile.in,
+	  device/lib/tlcs90/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  device/lib/atof.c,
+	  device/lib/memchr.c,
+	  device/lib/memcmp.c,
+	  device/lib/memmove.c,
+	  device/lib/memset.c,
+	  device/lib/mos-common/memcmp.s,
+	  device/lib/mos-common/memset.s,
+	  device/lib/mos-common/strchr.s,
+	  device/lib/mos-common/strcmp.s,
+	  device/lib/mos-common/strcpy.s,
+	  device/lib/mos-common/strrchr.s,
+	  device/lib/strcat.c,
+	  device/lib/strchr.c,
+	  device/lib/strcmp.c,
+	  device/lib/strcpy.c,
+	  device/lib/strcspn.c,
+	  device/lib/strncat.c,
+	  device/lib/strncmp.c,
+	  device/lib/strncpy.c,
+	  device/lib/strpbrk.c,
+	  device/lib/strrchr.c,
+	  device/lib/strspn.c,
+	  device/lib/strstr.c:
+	  Rename atof, memchr, memcmp, memmove, memset and all string functions.
+	* device/lib/Makefile.in,
+	  device/lib/_divsint.c,
+	  device/lib/_divslong.c,
+	  device/lib/_divuint.c,
+	  device/lib/memset.c,
+	  device/lib/mcs51-large/memset.c,
+	  device/lib/mcs51-small/_divsint.c,
+	  device/lib/mcs51-small/_divslong.c,
+	  device/lib/mcs51-small/_divuint.c,
+	  device/lib/mcs51-small/memset.c,
+	  device/lib/mcs51-small-stack-auto/_divsint.c,
+	  device/lib/mcs51-small-stack-auto/_divslong.c,
+	  device/lib/mcs51-small-stack-auto/_divuint.c,
+	  device/lib/sm83/memset.c,
+	  device/lib/z80-common/memset.c:
+	  Move assembly to port specific directories for memset, divsint, divuint, divslong.
+
+2026-11-03 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/linksrc/lkmain.c:
+	  Fix bug #4238 by reducing the diff to upstream asxxxx 6.10.
+
+2026-11-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c (utf_32_from_utf_8, utf_16_from_utf_32): Move to
+	  SDCCutil.c without changing their implementations.
+	* src/SDCCutil.c: Define the moved conversion functions.
+	* src/SDCCutil.h: Include stdint.h and declare both functions.
+
+2026-11-02 Gabriele Gorla <gorlik@yahoo.com>
+
+	* configure,
+	  configure.ac,
+	  device/lib/Makefile.in,
+	  device/lib/clean.mk,
+	  device/lib/mos6502/Makefile.in,
+	  src/mcs51/main.c,
+	  support/regression/ports/mcs51-common/spec.mk,
+	  support/regression/ports/mcs51-huge/spec.mk,
+	  support/regression/ports/mcs51-large/spec.mk,
+	  support/regression/ports/mcs51-large-stack-auto/spec.mk,
+	  support/regression/ports/mcs51-medium/spec.mk,
+	  support/regression/ports/mcs51-small/spec.mk,
+	  support/regression/ports/mcs51-small-stack-auto/spec.mk,
+	  device/lib/mcs51-common,
+	  device/lib/mcs51-common/atomic_flag_clear.s,
+	  device/lib/mcs51-common/crtbank.s,
+	  device/lib/mcs51-common/crtcall.s,
+	  device/lib/mcs51-common/crtclear.s,
+	  device/lib/mcs51-common/crtpagesfr.s,
+	  device/lib/mcs51-common/crtstart.s,
+	  device/lib/mcs51-common/crtxclear.s,
+	  device/lib/mcs51-common/crtxinit.s,
+	  device/lib/mcs51-common/crtxpop.s,
+	  device/lib/mcs51-common/crtxpush.s,
+	  device/lib/mcs51-common/crtxstack.s,
+	  device/lib/mcs51-common/gptr_cmp.s,
+	  device/lib/mcs51-common/sdcc_atomic_maybe_rollback.s,
+	  device/lib/mcs51-huge,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto,
+	  device/lib/mcs51-small-stack-auto/Makefile.in,
+	  device/lib/mcs51-small-xstack-auto,
+	  device/lib/mcs51-small-xstack-auto/Makefile.in:
+	  Merge mcs51 libraries into single file. First step of RFE #327
+	* device/lib/mos6502/Makefile.in,
+	  device/lib/r800/Makefile.in,
+	  device/lib/z180/Makefile.in,
+	  device/lib/z80/Makefile.in,
+	  device/lib/z80n/Makefile.in,
+	  device/lib/r800/config.inc,
+	  device/lib/z180/config.inc,
+	  device/lib/z80/config.inc,
+	  device/lib/z80n/config.inc,
+	  device/lib/z80-common,
+	  device/lib/z80-common/README,
+	  device/lib/z80-common/__itoa.s,
+	  device/lib/z80-common/__ltoa.s,
+	  device/lib/z80-common/__sdcc_bcall.s,
+	  device/lib/z80-common/__sdcc_call_hl.s,
+	  device/lib/z80-common/__sdcc_call_iy.s,
+	  device/lib/z80-common/__strreverse.s,
+	  device/lib/z80-common/__uitobcd.s,
+	  device/lib/z80-common/__ultobcd.s,
+	  device/lib/z80-common/abs.s,
+	  device/lib/z80-common/atomic_flag_test_and_set.s,
+	  device/lib/z80-common/crtenter.s,
+	  device/lib/z80-common/divmixed.s,
+	  device/lib/z80-common/divsigned.s,
+	  device/lib/z80-common/divunsigned.s,
+	  device/lib/z80-common/heap.s,
+	  device/lib/z80-common/memcpy.s,
+	  device/lib/z80-common/memmove.s,
+	  device/lib/z80-common/modmixed.s,
+	  device/lib/z80-common/modsigned.s,
+	  device/lib/z80-common/modunsigned.s,
+	  device/lib/z80-common/setjmp.s,
+	  device/lib/z80-common/strcpy.s,
+	  device/lib/z80-common/strlen.s:
+	  Move all z80 common library files into z80-common. Step 2 of RFE #327
+	* device/lib/mcs51-common/_autobaud.c,
+	  device/lib/mcs51-common/_bp.c,
+	  device/lib/mcs51-common/_bpx.c,
+	  device/lib/mcs51-common/_decdptr.c,
+	  device/lib/mcs51-common/_gptrget.c,
+	  device/lib/mcs51-common/_gptrgetc.c,
+	  device/lib/mcs51-common/_gptrput.c,
+	  device/lib/mcs51-common/_ser.c,
+	  device/lib/mcs51-common/_spx.c,
+	  device/lib/mcs51-common/serial.c,
+	  device/lib/mcs51-huge/Makefile.in,
+	  device/lib/mcs51-large/Makefile.in,
+	  device/lib/mcs51-large-stack-auto/Makefile.in,
+	  device/lib/mcs51-medium/Makefile.in,
+	  device/lib/mcs51-small/Makefile.in,
+	  device/lib/mcs51-small-stack-auto/Makefile.in:
+	  Move more files to mcs51-common.
+	* device/lib/Makefile.in,
+	  device/lib/_modsint.c,
+	  device/lib/abs.c,
+	  device/lib/labs.c,
+	  device/lib/strlen.c,
+	  device/lib/mcs51-common/abs.s,
+	  device/lib/mcs51-common/labs.s,
+	  device/lib/mcs51-common/strlen.s,
+	  device/lib/mcs51-small/_modsint.s,
+	  device/lib/mcs51-small-stack-auto/_modsint.s,
+	  device/lib/mcs51-huge/config.inc,
+	  device/lib/mcs51-large/config.inc,
+	  device/lib/mcs51-large-stack-auto/config.inc,
+	  device/lib/mcs51-medium/config.inc,
+	  device/lib/mcs51-small/config.inc,
+	  device/lib/mcs51-small-stack-auto/config.inc,
+	  device/lib/mcs51-small-xstack-auto/config.inc:
+	  Remove inline assembly from abs, labs, strlen and _modsint.
+	* device/lib/ds390/Makefile.in,
+	  device/lib/ds400/Makefile.in,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/huc6280/Makefile.in,
+	  device/lib/mos6502/Makefile.in,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in,
+	  device/lib/hc08/setjmp.c,
+	  device/lib/mcs51-common/setjmp.c,
+	  device/lib/mos-common/setjmp.s,
+	  device/lib/mos6502-stack-auto/setjmp.s,
+	  device/lib/mos65c02-stack-auto/setjmp.s,
+	  device/lib/s08/setjmp.c,
+	  device/lib/s08-stack-auto/setjmp.c:
+	  Cleanup setjmp naming across ports.
+
+2026-11-02 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.h, src/SDCCsymt.c (newEnumType, mergeSpec): Preserve
+	  whether an enumeration has a fixed underlying type.
+	* src/SDCC.y (simple_typed_enum_decl): Establish the tagged
+	  enumeration type in declarations without an enumerator list.
+	  (enum_specifier, simple_typed_enum_decl): Diagnose incompatible
+	  underlying types and changes of fixedness in the same scope
+	  (bug #4176).
+	* src/SDCCerr.h, src/SDCCerr.c: Add E_ENUM_REDECL.
+	* support/valdiag/tests/bug-4176.c: Check incompatible declarations,
+	  compatible typedefs, definitions, inner-scope shadowing and sibling
+	  blocks at equal nesting levels, including later redeclarations.
+	* support/regression/tests/bug-4176.c: Check object widths, compatible
+	  underlying type and values before and after the enum definition.
+
+2026-11-02 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (hasConstMember, decorateType): Diagnose aggregate
+	  assignments with const-qualified members, recursively including
+	  nested aggregates and array elements. Stop at pointer members and
+	  allow initialisation (bug #4210).
+	* support/valdiag/tests/bug-4210.c: Test nested structures, unions,
+	  arrays, const pointer members, pointers to const and valid
+	  initialisation and member assignments.
+
+2026-11-02 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (mergeDeclSpec): Apply qualifiers on an array
+	  typedef to its first non-array element. Put qualifiers on pointer
+	  elements rather than their targets (bug #4164).
+	* support/regression/tests/bug-4164.c: Test const, volatile, restrict
+	  and _Optional qualification of array typedefs, multiple dimensions,
+	  pointer depth and preservation of qualified pointer targets.
+
+2026-11-02 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCutil.c, src/SDCCutil.h (parseEscape, escapeValueInRange,
+	  copyStrWithEscapeLimit, copyStr): Share escape decoding between
+	  character and string literals. Check numeric escapes before narrowing,
+	  including overflow in strtoul. Preserve unrestricted decoding for
+	  non-literal uses such as inline assembly (bug #4179).
+	* src/SDCCval.c (literalEscapeLimit, strVal, charVal,
+	  constCharacterVal): Apply prefix-specific numeric escape limits.
+	  Distinguish numeric byte escapes from universal character names and
+	  require a u8 character literal to end after its single code unit.
+	* src/SDCCerr.c: Reword warning 137 for numeric escapes.
+	* support/valdiag/tests/bug-4179.c: Check numeric limits, overflow,
+	  malformed delimited escapes, trailing characters and valid escapes.
+	  Select tests by language features and wide-character limits.
+	* support/regression/tests/bug-4179.c: Check stored literal values,
+	  simple escapes, delimited escapes and prefix-specific boundaries.
+	  Account for signed wchar_t when checking its unsigned escape value.
+
 2026-11-02 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/pic16/pcode.c:
