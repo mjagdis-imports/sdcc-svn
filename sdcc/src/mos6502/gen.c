@@ -1,14 +1,14 @@
 /*-------------------------------------------------------------------------
   gen.c - source file for code generation for the MOS6502
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
   Bug Fixes - Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
   Hacked for the HC08:
-  Copyright (C) 2003, Erik Petrich
+  Copyright (c) 2003, Erik Petrich
   Hacked for the MOS6502:
-  Copyright (C) 2020, Steven Hugg  hugg@fasterlight.com
-  Copyright (C) 2021-2026, Gabriele Gorla
+  Copyright (c) 2020, Steven Hugg  hugg@fasterlight.com
+  Copyright (c) 2021-2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -25,10 +25,17 @@
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
   -------------------------------------------------------------------------*/
 
-#include "m6502.h"
+#include "subport.h"
 #include "ralloc.h"
 #include "gen.h"
 #include "dbuf_string.h"
+
+//#define DBG_MSG (REGALLOC)
+#define DBG_MSG (REGALLOC|TRACEGEN|COST)
+//#define DBG_MSG (REGALLOC|TRACEGEN|REGOPS/*|COST*/)
+//#define DBG_MSG (REGALLOC|TRACEGEN|TRACE_STACK/*|COST*/)
+//#define DBG_MSG (DEBUG_ALL/*|VVDBG*/)
+//#define DBG_MSG ((DEBUG_ALL|VVDBG)&~COST)
 
 extern int allocInfo;
 
@@ -136,10 +143,10 @@ regTrackAop(reg_info *reg, asmop *aop, int offset)
         {
           reg->aop->op = aop->op;
           reg->aopofs = offset;
-          m6502_emitComment (REGOPS|VVDBG, "%s -  reg %s = A+%d", __func__, reg->name, offset);
+          emitComment (REGOPS|VVDBG, "%s -  reg %s = A+%d", __func__, reg->name, offset);
         }
       else
-        m6502_emitComment (REGOPS|VVDBG, "%s -  reg %s = cleared", __func__, reg->name);
+        emitComment (REGOPS|VVDBG, "%s -  reg %s = cleared", __func__, reg->name);
       break;
     case XA_IDX:
       regTrackAop (m6502_reg_a, aop, offset);
@@ -165,7 +172,7 @@ regTrackAop(reg_info *reg, asmop *aop, int offset)
 void
 dirtyRegAop(reg_info *reg, asmop *aop, int offset)
 {
-  m6502_emitComment (REGOPS|VVDBG, " %s - reg=%s  asmop=%08x off=%d",
+  emitComment (REGOPS|VVDBG, " %s - reg=%s  asmop=%08x off=%d",
                      __func__, reg?reg->name:"NULL", aop, offset);
 
   if (reg==m6502_reg_xa)
@@ -186,7 +193,7 @@ dirtyRegAop(reg_info *reg, asmop *aop, int offset)
     {
       if(m6502_sameRegs (m6502_reg_a->aop, aop) && (m6502_reg_a->aopofs == offset) )
         {
-          m6502_emitComment (REGOPS|VVDBG, "  marking A stale");
+          emitComment (REGOPS|VVDBG, "  marking A stale");
           m6502_reg_a->aop = NULL;
         }
     }
@@ -195,7 +202,7 @@ dirtyRegAop(reg_info *reg, asmop *aop, int offset)
     {
       if (m6502_sameRegs (m6502_reg_x->aop, aop) && (m6502_reg_x->aopofs == offset) )
         {
-          m6502_emitComment (REGOPS|VVDBG, "  marking X stale");
+          emitComment (REGOPS|VVDBG, "  marking X stale");
           m6502_reg_x->aop = NULL;
         }
     }
@@ -204,7 +211,7 @@ dirtyRegAop(reg_info *reg, asmop *aop, int offset)
     {
       if (m6502_sameRegs (m6502_reg_y->aop, aop) && (m6502_reg_y->aopofs == offset) )
         {
-          m6502_emitComment (REGOPS|VVDBG, "  marking Y stale");
+          emitComment (REGOPS|VVDBG, "  marking Y stale");
           m6502_reg_y->aop = NULL;
         }
     }
@@ -283,125 +290,6 @@ int
 m6502_getLastTempOfs()
 {
   return _S.tempOfs-1;
-}
-
-/**************************************************************************
- * Returns the cycle count for the instruction
- *
- * @param opcode  pointer to opcode entry in the opcode table
- * @param arg string constant with the opcode argument
- * @return minimum number of cycles for the instruction
- *************************************************************************/
-int
-m6502_opcodeCycles(const m6502opcodedata *opcode, const char *arg)
-{
-  int lastpos;
-
-  lastpos = (*arg) ? strlen(arg)-1 : 0;
-
-  switch (opcode->type)
-    {
-    case M6502OP_INH: /* Inherent addressing mode */
-    case M6502OP_IDD:
-    case M6502OP_IDI:
-    case M6502OP_BR:  /* Branch (1 byte signed offset) */
-      if (opcode->name[0]=='r' && opcode->name[1]=='t') // rti and rts
-        return 6;
-      return 2;
-    case M6502OP_SPH:
-      return 3;
-    case M6502OP_SPL:
-      return 4;
-    case M6502OP_BBR:  /* Branch on bit (1 byte signed offset) */
-      return 3;
-    case M6502OP_RMW: /* read/modify/write instructions */
-      if (!strcmp (arg, "a"))  /* accumulator */
-        return 2;
-      if (arg[0] == '*') /* Zero page */
-        return 5;
-      if (lastpos>2 && arg[lastpos-1]!=',' && arg[lastpos]=='x' )
-        return 7;
-      return 6;  /* absolute */
-
-    case M6502OP_REG: /* standard instruction */
-    case M6502OP_CMP:
-    case M6502OP_LD:
-      if (arg[0] == '#') /* Immediate addressing mode */
-        return 2;
-      if (arg[0] == '*')
-        { /* Zero page */
-          if (arg[lastpos]=='x' || arg[lastpos]=='y')
-            return 4;
-          return 3;
-        }
-      if (arg[0] == '[')
-        { /* indirect */
-          if (arg[lastpos]==']')
-            return 6;
-          return 5;
-        }
-      return 4; /* Otherwise, must be absolute addressing mode */
-
-    case M6502OP_ST:
-      if (arg[0] == '*')
-        { /* Zero page */
-          if (arg[lastpos]=='x' || arg[lastpos]=='y')
-            return 4;
-          return 3;
-        }
-      if (arg[0] == '[')  /* indirect */
-        return 6;
-      if (arg[lastpos]=='x' || arg[lastpos]=='y')
-        return 5;
-      return 4;
-
-    case M6502OP_JMP:
-      if (opcode->name[1]=='s')
-        return 6;
-      if (arg[0]=='[')
-        return 5;
-      return 3;
-    default:
-      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "unknown instruction type in m6502_opcodeSize");
-      return 3;
-    }
-}
-
-/**************************************************************************
- * Emits comments and debug messages
- *
- * @param level  bitfield based on enum debug_messages
- * @param fmt string constant or printf style format string
- *************************************************************************/
-void
-m6502_emitComment (unsigned int level, const char *fmt, ...)
-{
-  bool print=false;
-  va_list ap;
-
-  va_start (ap, fmt);
-
-  if (level & DBG_MSG )
-    {
-      if (!(level & VVDBG))
-        print=true;
-      else if (DBG_MSG & VVDBG)
-        print=true;
-    }
-
-  if (level==VASM && options.verboseAsm)
-    print=true;
-
-  if (level==ALWAYS)
-    print=true;
-
-  if (regalloc_dry_run)
-    print=false;
-
-  if (print)
-    va_emitcode (";", fmt, ap);
-
-  va_end (ap);
 }
 
 /**************************************************************************
@@ -551,8 +439,95 @@ m6502_printIC(iCode *ic)
   opInfo(tmpstr[1], left);
   opInfo(tmpstr[2], right);
 
-  m6502_emitComment (TRACEGEN|VVDBG, "  [%s] = [%s] %s [%s]", tmpstr[0],
+  emitComment (TRACEGEN|VVDBG, "  [%s] = [%s] %s [%s]", tmpstr[0],
                      tmpstr[1], getTableEntry (ic->op)->printName, tmpstr[2]);
+}
+
+/**************************************************************************
+ * Returns the cycle count for the instruction
+ *
+ * @param opcode  pointer to opcode entry in the opcode table
+ * @param arg string constant with the opcode argument
+ * @return minimum number of cycles for the instruction
+ *************************************************************************/
+int
+m6502_opcodeCycles(const m6502opcodedata *opcode, const char *arg)
+{
+  int lastpos;
+
+  lastpos = (*arg) ? strlen(arg)-1 : 0;
+
+  switch (opcode->type)
+    {
+    case M6502OP_INH: /* Inherent addressing mode */
+    case M6502OP_IDD:
+    case M6502OP_IDI:
+    case M6502OP_SPH:
+    case M6502OP_SPL:
+      return opcode->cycles;
+
+    case M6502OP_BR:  /* Branch (1 byte signed offset) */
+      return 2;
+
+    case M6502OP_BBR: /* Branch on bit (1 byte signed offset) */
+      return 3;
+
+    case M6502OP_RMW: /* read/modify/write instructions */
+      if (!strcmp (arg, "a"))  /* accumulator */
+        return opcode->cycles;
+      if (arg[0] == '*')
+        {  /* Zero page */
+          if (arg[lastpos]=='x' || arg[lastpos]=='y')
+            return opcode->cycles+4;
+          return opcode->cycles+3;
+        }
+      if (lastpos>2 && arg[lastpos-1]==',' && arg[lastpos]=='x' )
+        return opcode->cycles+5;
+      return opcode->cycles+4;  /* absolute */
+
+    case M6502OP_STD: /* standard instruction */
+    case M6502OP_CMP:
+    case M6502OP_LD:
+      if (arg[0] == '#') /* Immediate addressing mode */
+        return opcode->cycles;
+      if (arg[0] == '*')
+        { /* Zero page */
+          if (arg[lastpos]=='x' || arg[lastpos]=='y')
+            return opcode->cycles+2;
+          return opcode->cycles+1;
+        }
+      if (arg[0] == '[')
+        { /* indirect */
+          if (arg[lastpos]==']')
+            return opcode->cycles+4;
+          return opcode->cycles+3;
+        }
+      return opcode->cycles+2; /* Otherwise, must be absolute addressing mode */
+
+    case M6502OP_ST:
+      if (arg[0] == '*')
+        { /* Zero page */
+          if (arg[lastpos]=='x' || arg[lastpos]=='y')
+            return opcode->cycles+1;
+          return opcode->cycles;
+        }
+      if (arg[0] == '[')  /* indirect */
+        return opcode->cycles+3;
+      if (arg[lastpos]=='x' || arg[lastpos]=='y')
+        return opcode->cycles+2;
+      return opcode->cycles+1;
+
+    case M6502OP_JMP:
+//      if (opcode->name[1]=='s')
+//        return opcode->cycles+3;
+      if (arg[0]=='[')
+        return opcode->cycles+2;
+      return opcode->cycles;
+
+    default:
+      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "unknown instruction type in m6502_opcodeSize");
+      return 3;
+    }
 }
 
 /**************************************************************************
@@ -568,7 +543,6 @@ m6502_emitOp (const char *inst, const char *fmt, ...)
   va_list ap;
   int isize = 0;
   float cycles = 0;
-  float probability = 1;
 
   const m6502opcodedata *opcode = m6502_getOpcodeData(inst);
 
@@ -601,7 +575,7 @@ m6502_emitOp (const char *inst, const char *fmt, ...)
 
           m6502_dirtyReg (dst_reg);
           break;
-        case M6502OP_REG: // target is accumulator
+        case M6502OP_STD: // target is accumulator
 #if 1
           if (dst_reg && dst_reg->isLitConst && fmt[0]=='#' && isdigit (fmt[1]))
             {
@@ -686,7 +660,7 @@ m6502_emitOp (const char *inst, const char *fmt, ...)
           // 50% not taken (2 cycles)
           // 40% taken with target in the same page (3 cycles)
           // 10% taken with target in a different page (4 cycles)
-          cycles += (0.4 * 1) + (0.1 * 2);
+          //cycles += (0.4 * 1) + (0.1 * 2);
           break;
         case M6502OP_ST:
         case M6502OP_JMP:
@@ -704,7 +678,7 @@ m6502_emitOp (const char *inst, const char *fmt, ...)
     }
 
   regalloc_dry_run_cost_bytes += isize;
-  regalloc_dry_run_cost_cycles += cycles * probability;
+  regalloc_dry_run_cost_cycles += cycles;
 
   va_start (ap, fmt);
   if (options.verboseAsm)
@@ -716,7 +690,7 @@ m6502_emitOp (const char *inst, const char *fmt, ...)
 
       if (DBG_MSG & COST)
         {
-          snprintf(dstring[0], 64, " sz=%d cl=%f p=%f", isize, cycles, probability);
+          snprintf(dstring[0], 64, " sz=%d cl=%f", isize, cycles);
         }
 
       if (DBG_MSG & REGALLOC)
@@ -749,7 +723,7 @@ m6502_unimplemented(const char *msg)
 #ifndef DEBUG_UNIMPLEMENTED
   regalloc_dry_run_cost_bytes  += 500;
   regalloc_dry_run_cost_cycles += 500;
-  m6502_emitComment (ALWAYS, "%s - %s", __func__, msg);
+  emitComment (ALWAYS, "%s - %s", __func__, msg);
 #else
   regalloc_dry_run_cost_bytes  = 0;
   regalloc_dry_run_cost_cycles = 0;
@@ -804,7 +778,7 @@ emitUnsignedBranch (bool gt, bool eq, symbol * tlbl)
  *
  *************************************************************************/
 void
-m6502_emitBranch (const char *branchop, symbol * tlbl)
+m6502_emitBranch (const char *branchop, symbol * tlbl, float probability)
 {
   if (!strcmp("bls", branchop))
     {
@@ -834,8 +808,12 @@ m6502_emitBranch (const char *branchop, symbol * tlbl)
     {
       if (IS_MOS6502 && !strcmp (branchop, "bra"))
         branchop = "jmp";
+
       m6502_emitOp (branchop, "%05d$", m6502_safeLabelNum (tlbl));
+      if (strcmp (branchop, "jmp")) // not jmp
+        regalloc_dry_run_cost_cycles += probability * 1.2; // 20% probability that the branch crosses a page 
     }
+  
 }
 
 /**************************************************************************
@@ -892,7 +870,7 @@ m6502_emitCmp (reg_info *reg, unsigned char v)
 bool
 m6502_smallAdjustReg (reg_info *reg, int n)
 {
-  m6502_emitComment (REGOPS, __func__ );
+  emitComment (REGOPS, __func__ );
 
   if (n==0)
     return true;
@@ -957,15 +935,15 @@ m6502_transferRegReg (reg_info *sreg, reg_info *dreg, bool freesrc)
       return;
     }
 
-  m6502_emitComment (REGOPS, "  %s(%s,%s)", __func__, sreg->name, dreg->name);
-  m6502_emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr () );
+  emitComment (REGOPS, "  %s(%s,%s)", __func__, sreg->name, dreg->name);
+  emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr () );
 
   srcidx = sreg->rIdx;
   dstidx = dreg->rIdx;
 
   if (srcidx == dstidx)
     {
-      m6502_emitComment (REGOPS|VVDBG, "  %s: sameregs", __func__);
+      emitComment (REGOPS|VVDBG, "  %s: sameregs", __func__);
       m6502_useReg (dreg);
       return;
     }
@@ -1100,7 +1078,7 @@ m6502_transferRegReg (reg_info *sreg, reg_info *dreg, bool freesrc)
         }
     }
 
-  m6502_emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr () );
+  emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr () );
 }
 
 /**************************************************************************
@@ -1173,7 +1151,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
 {		
   int regidx = reg->rIdx;
 
-  m6502_emitComment (REGOPS, "      %s (%s, %s, %d)", __func__,
+  emitComment (REGOPS, "      %s (%s, %s, %d)", __func__,
                      reg->name, aopName (aop), loffset);
 
   if (aop->stacked && aop->stk_aop[loffset])
@@ -1191,7 +1169,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
   if (reg->aop && reg->aop->op && aop->op && operandsEqu (reg->aop->op, aop->op) && (reg->aopofs == loffset))
     {
       m6502_useReg (reg);
-      m6502_emitComment (REGOPS, "  already had correct value for %s", reg->name);
+      emitComment (REGOPS, "  already had correct value for %s", reg->name);
       return;
     }
 
@@ -1201,7 +1179,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
       reg_info *srcreg=m6502_findRegAop (aop, loffset);
       if (srcreg)
         {
-          m6502_emitComment (REGOPS, "  found correct value for %s in %s", reg->name, srcreg->name);
+          emitComment (REGOPS, "  found correct value for %s in %s", reg->name, srcreg->name);
           m6502_transferRegReg (srcreg, reg, false);
           m6502_useReg (reg);
           return;
@@ -1229,7 +1207,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
         {
           // TODO: add support for ldy aaaa,x
           bool needloada = storeRegTempIfUsed (m6502_reg_a); // FIXME: maybe push?
-          m6502_emitComment (TRACEGEN|VVDBG, "  %s - reg:%s ofs:%d", __func__, reg->name, loffset);
+          emitComment (TRACEGEN|VVDBG, "  %s - reg:%s ofs:%d", __func__, reg->name, loffset);
 
           m6502_loadRegFromAop (m6502_reg_a, aop, loffset);
           m6502_transferRegReg (m6502_reg_a, reg, false);
@@ -1238,7 +1216,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
       else
         {
           if (aop->type == AOP_SOF)
-            m6502_emitComment (TRACE_STACK|VVDBG, "      %s: A [%d, %d]", __func__, aop->aopu.aop_stk, loffset);
+            emitComment (TRACE_STACK|VVDBG, "      %s: A [%d, %d]", __func__, aop->aopu.aop_stk, loffset);
           aopAdrPrepare (aop, loffset);
           const char *l = aopAdrStr (aop, loffset, false);
           m6502_emitOp (regidx == A_IDX ? "lda" : regidx == X_IDX ? "ldx" : "ldy", l);
@@ -1251,7 +1229,7 @@ m6502_loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
         }
       break;
     case XA_IDX:
-      m6502_emitComment (REGOPS, "  %s - XA", __func__);
+      emitComment (REGOPS, "  %s - XA", __func__);
       if (IS_AOP_XA (aop))
         break;
       else if (IS_AOP_XY (aop))
@@ -1390,7 +1368,7 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
   bool needloadx = false;
   int regidx = reg->rIdx;
 
-  m6502_emitComment (TRACE_AOP, "      %s (%s, %s, %d), stacked=%d",
+  emitComment (TRACE_AOP, "      %s (%s, %s, %d), stacked=%d",
                      __func__, reg->name, aopName (aop), loffset, aop->stacked);
 
   if (aop->type == AOP_DUMMY)
@@ -1476,7 +1454,7 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
       switch (regidx)
         {
         case A_IDX:
-          m6502_emitComment (TRACE_STACK|VVDBG, "      %s: A [%d, %d]",
+          emitComment (TRACE_STACK|VVDBG, "      %s: A [%d, %d]",
                              __func__, aop->aopu.aop_stk, loffset);
           if (m6502_reg_x->aop != &m6502_tsxaop)
             {
@@ -1496,7 +1474,7 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
           m6502_loadOrFreeRegTemp (m6502_reg_a, needloada);
           break;
         case XA_IDX:
-          m6502_emitComment (REGOPS, "      %s - XA", __func__);
+          emitComment (REGOPS, "      %s - XA", __func__);
           // options.stackAuto
           //        m6502_pushReg(m6502_reg_a, true);
           storeRegTemp (m6502_reg_x, true);
@@ -1507,10 +1485,10 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
           //        m6502_pullReg(m6502_reg_a);
           m6502_loadRegTemp (m6502_reg_a);
           m6502_emitOp ("sta", aopAdrStr (aop, loffset, false));
-     //     if(m6502_reg_x->isDead)
-    //        m6502_loadRegTemp (NULL);
-     //     else
-            m6502_loadRegTemp (m6502_reg_x);
+	  //     if(m6502_reg_x->isDead)
+	  //        m6502_loadRegTemp (NULL);
+	  //     else
+	  m6502_loadRegTemp (m6502_reg_x);
           break;
         case XY_IDX:
           needloada = storeRegTempIfSurv (m6502_reg_a);
@@ -1532,8 +1510,8 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
 
   if (!reg->isLitConst)
     {
-      //      m6502_emitComment (ALWAYS /*TRACE_AOP|VVDBG*/, " %s - looking for stale reg", __func__);
-      //      m6502_emitComment (ALWAYS /*TRACE_AOP|VVDBG*/, " %s - reg_a->aop=%08x aop=%08x aop->op=%08x",
+      //      emitComment (ALWAYS /*TRACE_AOP|VVDBG*/, " %s - looking for stale reg", __func__);
+      //      emitComment (ALWAYS /*TRACE_AOP|VVDBG*/, " %s - reg_a->aop=%08x aop=%08x aop->op=%08x",
       //                   __func__, m6502_reg_a->aop, aop, aop->op);
       regTrackAop (reg, aop, loffset);
     }
@@ -1545,7 +1523,7 @@ m6502_storeRegToAop (reg_info *reg, asmop * aop, int loffset)
 void
 m6502_loadRegFromConst (reg_info * reg, int c)
 {
-  m6502_emitComment (REGOPS, __func__ );
+  emitComment (REGOPS, __func__ );
 
   c &= 0xff;
   if (reg->isLitConst && reg->litConst == c)
@@ -1553,84 +1531,84 @@ m6502_loadRegFromConst (reg_info * reg, int c)
 
   switch (reg->rIdx)
     {
-  case A_IDX:
-    if (c==0 && HAS_REG_CLR)
-      m6502_emitOp ("cla", "");
-    else if (m6502_reg_y->isLitConst && m6502_reg_y->litConst == c)
-      m6502_transferRegReg (m6502_reg_y, reg, false);
-    else if (m6502_reg_x->isLitConst && m6502_reg_x->litConst == c)
-      m6502_transferRegReg (m6502_reg_x, reg, false);
-    else
-      m6502_emitOp ("lda", IMMDFMT, (unsigned int)c);
-    break;
+    case A_IDX:
+      if (c==0 && HAS_REG_CLR)
+	m6502_emitOp ("cla", "");
+      else if (m6502_reg_y->isLitConst && m6502_reg_y->litConst == c)
+	m6502_transferRegReg (m6502_reg_y, reg, false);
+      else if (m6502_reg_x->isLitConst && m6502_reg_x->litConst == c)
+	m6502_transferRegReg (m6502_reg_x, reg, false);
+      else
+	m6502_emitOp ("lda", IMMDFMT, (unsigned int)c);
+      break;
 
-  case X_IDX:
-    if (c==0 && HAS_REG_CLR)
-      m6502_emitOp ("clx", "");
-    else if (m6502_reg_a->isLitConst && m6502_reg_a->litConst == c)
-      m6502_transferRegReg (m6502_reg_a, reg, false);
-    else
-      {
-        if (reg->isLitConst)
-      {
-        if (((reg->litConst + 1) & 0xff) == c)
-          {
-            m6502_emitOp ("inx", "");
-            break;
-          }
-        if (((reg->litConst - 1) & 0xff) == c)
-          {
-            m6502_emitOp ("dex", "");
-            break;
-          }
-      }
-        m6502_emitOp ("ldx", IMMDFMT, (unsigned int)c);
-      }
-    break;
+    case X_IDX:
+      if (c==0 && HAS_REG_CLR)
+	m6502_emitOp ("clx", "");
+      else if (m6502_reg_a->isLitConst && m6502_reg_a->litConst == c)
+	m6502_transferRegReg (m6502_reg_a, reg, false);
+      else
+	{
+	  if (reg->isLitConst)
+	    {
+	      if (((reg->litConst + 1) & 0xff) == c)
+		{
+		  m6502_emitOp ("inx", "");
+		  break;
+		}
+	      if (((reg->litConst - 1) & 0xff) == c)
+		{
+		  m6502_emitOp ("dex", "");
+		  break;
+		}
+	    }
+	  m6502_emitOp ("ldx", IMMDFMT, (unsigned int)c);
+	}
+      break;
 
-  case Y_IDX:
-    if (c==0 && HAS_REG_CLR)
-      m6502_emitOp ("cly", "");
-    else if (m6502_reg_a->isLitConst && m6502_reg_a->litConst == c)
-      m6502_transferRegReg (m6502_reg_a, reg, false);
-    else
-      {
- if (reg->isLitConst)
-      {
-        if (((reg->litConst + 1) & 0xff) == c)
-          {
-            m6502_emitOp ("iny", "");
-            break;
-          }
-        if (((reg->litConst - 1) & 0xff) == c)
-          {
-            m6502_emitOp ("dey", "");
-            break;
-          }
-      }
+    case Y_IDX:
+      if (c==0 && HAS_REG_CLR)
+	m6502_emitOp ("cly", "");
+      else if (m6502_reg_a->isLitConst && m6502_reg_a->litConst == c)
+	m6502_transferRegReg (m6502_reg_a, reg, false);
+      else
+	{
+	  if (reg->isLitConst)
+	    {
+	      if (((reg->litConst + 1) & 0xff) == c)
+		{
+		  m6502_emitOp ("iny", "");
+		  break;
+		}
+	      if (((reg->litConst - 1) & 0xff) == c)
+		{
+		  m6502_emitOp ("dey", "");
+		  break;
+		}
+	    }
 
-        m6502_emitOp ("ldy", IMMDFMT, (unsigned int)c);
-      }
-    break;
+	  m6502_emitOp ("ldy", IMMDFMT, (unsigned int)c);
+	}
+      break;
 
-  case XA_IDX:
-    c &= 0xffff;
-    m6502_loadRegFromConst (m6502_reg_x, c >> 8);
-    m6502_loadRegFromConst (m6502_reg_a, c);
-    break;
+    case XA_IDX:
+      c &= 0xffff;
+      m6502_loadRegFromConst (m6502_reg_x, c >> 8);
+      m6502_loadRegFromConst (m6502_reg_a, c);
+      break;
 
-  case XY_IDX:
-    c &= 0xffff;
-    m6502_loadRegFromConst (m6502_reg_x, c >> 8);
-    m6502_loadRegFromConst (m6502_reg_y, c);
-    break;
+    case XY_IDX:
+      c &= 0xffff;
+      m6502_loadRegFromConst (m6502_reg_x, c >> 8);
+      m6502_loadRegFromConst (m6502_reg_y, c);
+      break;
 
-  default:
-    emitcode ("ERROR", "bad reg 0x%02x in %s", reg->rIdx, __func__);
-    return;
-  }
+    default:
+      emitcode ("ERROR", "bad reg 0x%02x in %s", reg->rIdx, __func__);
+      return;
+    }
 
-end:
+ end:
   m6502_dirtyReg (reg);
   reg->isLitConst = 1;
   reg->litConst = c;
@@ -1644,7 +1622,7 @@ end:
 static void
 loadRegFromImm (reg_info * reg, char * c)
 {
-  m6502_emitComment (REGOPS, __func__ );
+  emitComment (REGOPS, __func__ );
 
   if(!c) {
     werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "loadRegFromImm called with a null arg pointer");
@@ -1652,7 +1630,8 @@ loadRegFromImm (reg_info * reg, char * c)
 
   if (*c == '#')
     c++;
-  switch (reg->rIdx) {
+  switch (reg->rIdx)
+  {
   case A_IDX:
     m6502_emitOp ("lda", "#%s", c);
     break;
@@ -1685,7 +1664,7 @@ loadRegFromImm (reg_info * reg, char * c)
 void
 m6502_storeConstToAop (int c, asmop * aop, int loffset)
 {
-  m6502_emitComment (REGOPS, __func__ );
+  emitComment (REGOPS, __func__ );
 
   if (aop->stacked && aop->stk_aop[loffset])
     {
@@ -1779,7 +1758,7 @@ m6502_storeConstToAop (int c, asmop * aop, int loffset)
 /**************************************************************************
  * Store immediate value to asmop
  *
- * @param c  pointer to the immediate value
+ * @param c pointer to the immediate value
  * @param aop pointer to the asmop
  * @param loffset asmop offset
  *************************************************************************/
@@ -1789,7 +1768,7 @@ storeImmToAop (char *c, asmop * aop, int loffset)
   reg_info *reg = NULL;
   bool savea = false;
 
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   if (aop->stacked && aop->stk_aop[loffset])
     {
@@ -1845,7 +1824,7 @@ m6502_signExtendReg(reg_info *reg)
     m6502_emitCmp (reg, 0x80);
 
   m6502_loadRegFromConst (reg, 0);
-  m6502_emitBranch ("bcc", skip_lbl);
+  m6502_emitBranch ("bcc", skip_lbl, BR_DEFAULT);
   m6502_loadRegFromConst (reg, 0xff);
   m6502_safeEmitLabel (skip_lbl);
   m6502_dirtyReg (reg);
@@ -1861,7 +1840,7 @@ m6502_signExtendReg(reg_info *reg)
 static void
 storeRegSignToUpperAop (reg_info * reg, asmop * aop, int loffset, bool isSigned)
 {
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   int size = aop->size;
 
@@ -1896,7 +1875,7 @@ m6502_storeRegToFullAop (reg_info *reg, asmop *aop, bool isSigned)
   int regidx = reg->rIdx;
   int size = aop->size;
 
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   switch (regidx)
     {
@@ -1913,7 +1892,7 @@ m6502_storeRegToFullAop (reg_info *reg, asmop *aop, bool isSigned)
             {
               symbol *tlbl = m6502_safeNewiTempLabel (NULL);
               m6502_emitCmp (m6502_reg_a, 0x80);
-              m6502_emitBranch ("bcc", tlbl);
+              m6502_emitBranch ("bcc", tlbl, BR_DEFAULT);
               m6502_loadRegFromConst (m6502_reg_x, 0xff);
               m6502_safeEmitLabel (tlbl);
               m6502_dirtyReg (m6502_reg_x);
@@ -1981,7 +1960,7 @@ m6502_transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
   bool freereg = true;
   reg_info *reg = NULL;
 
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   if (!srcaop || !dstaop)
     {
@@ -2011,9 +1990,9 @@ m6502_transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
       return;
     }
 
-  m6502_emitComment (TRACE_AOP|VVDBG, "    %s from (%s, %d, 0x%x)",
+  emitComment (TRACE_AOP|VVDBG, "    %s from (%s, %d, 0x%x)",
                      __func__, aopName (srcaop), srcofs, srcaop->regmask);
-  m6502_emitComment (TRACE_AOP|VVDBG, "    %s to (%s, %d, 0x%x)",
+  emitComment (TRACE_AOP|VVDBG, "    %s to (%s, %d, 0x%x)",
                      __func__, aopName (dstaop), dstofs, dstaop->regmask);
 
   if (dstofs >= dstaop->size)
@@ -2022,7 +2001,7 @@ m6502_transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
   // same registers and offset, no transfer
   if (srcaop->type == AOP_REG && dstaop->type == AOP_REG)
     {
-      m6502_emitComment (TRACE_AOP|VVDBG, "  %s: regreg", __func__);
+      emitComment (TRACE_AOP|VVDBG, "  %s: regreg", __func__);
       m6502_transferRegReg (srcaop->aopu.aop_reg[srcofs], dstaop->aopu.aop_reg[dstofs], false);
       return;
     }
@@ -2032,7 +2011,7 @@ m6502_transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
   if (srcaop->type == AOP_SOF && dstaop->type == AOP_SOF)
     if( (srcaop->aopu.aop_stk+srcofs) == (dstaop->aopu.aop_stk+dstofs) )
       {
-        m6502_emitComment (TRACE_AOP|VVDBG, "    %s:  AOP_SOF same offset", __func__);
+        emitComment (TRACE_AOP|VVDBG, "    %s:  AOP_SOF same offset", __func__);
         return;
       }
 #endif
@@ -2067,7 +2046,7 @@ m6502_transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
         }
     }
 
-  m6502_emitComment (TRACE_AOP|VVDBG, "  %s: general case", __func__);
+  emitComment (TRACE_AOP|VVDBG, "  %s: general case", __func__);
 
   m6502_loadRegFromAop (reg, srcaop, srcofs);
   m6502_storeRegToAop (reg, dstaop, dstofs);
@@ -2092,7 +2071,7 @@ static asmop * forceStackedAop (asmop * aop, bool copyOrig)
   memcpy (newaop, aop, sizeof (*newaop));
   newaop->aopu.aop_dir = "REGTEMP";
 
-  m6502_emitComment (TRACE_AOP|VVDBG, "  forcedStackedAop %s", aopName (aop));
+  emitComment (TRACE_AOP|VVDBG, "  forcedStackedAop %s", aopName (aop));
 
   if (copyOrig)
     {
@@ -2144,7 +2123,7 @@ static asmop * forceStackedAop (asmop * aop, bool copyOrig)
 void
 m6502_accopWithAop (const char *accop, asmop *aop, int loffset)
 {
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   if (aop->stacked && aop->stk_aop[loffset])
     {
@@ -2223,8 +2202,7 @@ m6502_rmwWithReg (char *rmwop, reg_info * reg)
       else if (!strcmp(rmwop, "neg"))
         {
           m6502_emitOp ("eor", "#0xff");
-          m6502_emitSetCarry (0);
-          m6502_emitOp ("adc", "#0x01");
+          m6502_rmwWithReg ("inc", m6502_reg_a);
         }
       else
         {
@@ -2265,13 +2243,13 @@ m6502_rmwWithReg (char *rmwop, reg_info * reg)
 /**************************************************************************
  * m6502_rmwWithAop - Emit read/modify/write instruction rmwop with the byte at
  *                logical offset loffset of asmop aop.
- *                Supports: bit, dec, inc, lsl, lsr, neg, rol, ror
+ *                Supports: bit, dec, inc, asl, lsr, neg, rol, ror
  *************************************************************************/
 void
 m6502_rmwWithAop (char *rmwop, asmop * aop, int loffset)
 {
   //  bool needpull = false;
-  m6502_emitComment (TRACE_AOP, __func__ );
+  emitComment (TRACE_AOP, __func__ );
 
   if (aop->stacked && aop->stk_aop[loffset])
     {
@@ -2287,16 +2265,9 @@ m6502_rmwWithAop (char *rmwop, asmop * aop, int loffset)
 
     case AOP_DIR:
     case AOP_EXT:
-      m6502_emitComment (TRACE_AOP, "  m6502_rmwWithAop DIR/EXT");
-      m6502_emitOp (rmwop, aopAdrStr(aop, loffset, false));
-      dirtyRegAop (NULL, aop, loffset);
-      break;
-
     case AOP_SOF:
-      m6502_emitComment (TRACE_AOP, "  m6502_rmwWithAop AOP_SOF");
-      // FIXME: figure out if asr handling should be here
-      // or if asr should be generated at all by the codegen
-      m6502_emitOp (rmwop, aopAdrStr (aop, loffset, false));
+      emitComment (TRACE_AOP, "  m6502_rmwWithAop DIR/EXT/SOF");
+      m6502_emitOp (rmwop, aopAdrStr(aop, loffset, false));
       dirtyRegAop (NULL, aop, loffset);
       break;
 
@@ -2317,7 +2288,7 @@ loadRegFromDPTR(reg_info *reg, int dofs)
     {
       if (reg->isLitConst
 	  && reg->litConst == _S.DPTRAttr[dofs].literalValue )
-        m6502_emitComment (TRACEGEN, " %s: DPTR[%d] has same literal %02x",
+        emitComment (TRACEGEN, " %s: DPTR[%d] has same literal %02x",
                            __func__, dofs, reg->litConst);
       else
         m6502_loadRegFromConst (reg, _S.DPTRAttr[dofs].literalValue);
@@ -2328,7 +2299,7 @@ loadRegFromDPTR(reg_info *reg, int dofs)
   if ( reg->aop && _S.DPTRAttr[dofs].aop && m6502_sameRegs (reg->aop, _S.DPTRAttr[dofs].aop)
        && (reg->aopofs == dofs) )
     {
-      m6502_emitComment (TRACEGEN, " %s: register already has result", __func__);
+      emitComment (TRACEGEN, " %s: register already has result", __func__);
       return;
     }
 
@@ -2365,7 +2336,7 @@ m6502_storeRegToDPTR(reg_info *reg, int dofs)
   if (reg->isLitConst && _S.DPTRAttr[dofs].isLiteral &&
       reg->litConst == _S.DPTRAttr[dofs].literalValue )
     {
-      m6502_emitComment (TRACEGEN, " %s: DPTR[%d] has same literal %02x",
+      emitComment (TRACEGEN, " %s: DPTR[%d] has same literal %02x",
                          __func__, dofs, reg->litConst);
       m6502_freeReg(reg);
       return;
@@ -2374,7 +2345,7 @@ m6502_storeRegToDPTR(reg_info *reg, int dofs)
   if ( reg->aop && _S.DPTRAttr[dofs].aop && m6502_sameRegs (reg->aop, _S.DPTRAttr[dofs].aop)
        && (reg->aopofs == dofs) )
     {
-      m6502_emitComment (TRACEGEN, " %s: DPTR already has result", __func__);
+      emitComment (TRACEGEN, " %s: DPTR already has result", __func__);
       return;
     }
 
@@ -2409,7 +2380,7 @@ m6502_storeRegToDPTR(reg_info *reg, int dofs)
 static int
 setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
 {
-  m6502_emitComment (TRACEGEN, "  %s - off=%d remat=%s savea=%d", __func__, offset, rematOfs, savea?1:0);
+  emitComment (TRACEGEN, "  %s - off=%d remat=%s savea=%d", __func__, offset, rematOfs, savea?1:0);
 
   reg_info *savereg = NULL;
 
@@ -2445,11 +2416,11 @@ setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
       if ( IS_SAME_DPTR_OP (op) )
         {
           // do nothing
-          m6502_emitComment (TRACEGEN|VVDBG, "  %s: DPTR already has correct value", __func__);
+          emitComment (TRACEGEN|VVDBG, "  %s: DPTR already has correct value", __func__);
         }
       else if (AOP_TYPE(op) == AOP_REG)
         {
-          m6502_emitComment (TRACEGEN|VVDBG, "    %s: AOP_REG", __func__);
+          emitComment (TRACEGEN|VVDBG, "    %s: AOP_REG", __func__);
           m6502_storeRegToDPTR (AOP (op)->aopu.aop_reg[0], 0);
           m6502_storeRegToDPTR (AOP (op)->aopu.aop_reg[1], 1);
         }
@@ -2457,7 +2428,7 @@ setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
         {
           reg_info *reg = NULL;
 
-          m6502_emitComment (TRACEGEN|VVDBG, "    %s: not AOP_REG", __func__);
+          emitComment (TRACEGEN|VVDBG, "    %s: not AOP_REG", __func__);
 
           if (reg0)
             m6502_storeRegToDPTR (reg0, 0);
@@ -2503,7 +2474,7 @@ setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
   else
     {
       // general case
-      m6502_emitComment (TRACEGEN|VVDBG, "    %s: general case", __func__);
+      emitComment (TRACEGEN|VVDBG, "    %s: general case", __func__);
 
       if (!rematOfs)
         rematOfs = "0";
@@ -2686,7 +2657,7 @@ m6502_keepTSX()
 void
 m6502_emitTSX()
 {
-  m6502_emitComment (TRACE_STACK|VVDBG, "%s: stackBase=%d Xofs=%d stackpush=%d",
+  emitComment (TRACE_STACK|VVDBG, "%s: stackBase=%d Xofs=%d stackpush=%d",
                      __func__, _S.stackBase, m6502_reg_x->stackOffset, _S.stackPushes);
 
   // already did TSX
@@ -2730,7 +2701,7 @@ static asmop * aopForSym (const iCode * ic, symbol * sym)
   wassertl (ic != NULL, "Got a null iCode");
   wassertl (sym != NULL, "Got a null symbol");
 
-  m6502_emitComment (TRACE_AOP|VVDBG, "%s", __func__);
+  emitComment (TRACE_AOP|VVDBG, "%s - sym:%s", __func__, sym->name);
 
   space = SPEC_OCLS (sym->etype);
 
@@ -2758,7 +2729,7 @@ static asmop * aopForSym (const iCode * ic, symbol * sym)
       aop->size = getSize (sym->type);
       aop->aopu.aop_stk = sym->stack;
 
-      m6502_emitComment (TRACE_STACK|VVDBG, "%s: symbol %s: stack=%d size=%d",
+      emitComment (TRACE_STACK|VVDBG, "%s: symbol %s: stack=%d size=%d",
                          __func__, sym->name, sym->stack, aop->size);
 
 #if 0
@@ -2928,7 +2899,7 @@ operandsEqu (operand *op1, operand *op2)
   sym1 = OP_SYMBOL (op1);
   sym2 = OP_SYMBOL (op2);
 
-  m6502_emitComment (TRACEGEN|VVDBG, "%s: sym1:%s(%d) sym2:%s(%d)",
+  emitComment (TRACEGEN|VVDBG, "%s: sym1:%s(%d) sym2:%s(%d)",
                      __func__, sym1->name, IS_ITEMP(op1),
                      sym2->name, IS_ITEMP(op2));
 
@@ -3079,7 +3050,7 @@ m6502_aopOp (operand *op, const iCode * ic)
   symbol *sym;
   int i;
 
-  m6502_emitComment (TRACE_AOP, __func__);
+  emitComment (TRACE_AOP, __func__);
 
   if (!op)
     return;
@@ -3089,12 +3060,12 @@ m6502_aopOp (operand *op, const iCode * ic)
     {
       op->aop=NULL;
 #if 0
-      m6502_emitComment (ALWAYS, "    %s: skip", __func__);
+      emitComment (ALWAYS, "    %s: skip", __func__);
       if (IS_SYMOP (op) && OP_SYMBOL (op)->aop)
         {
           if (op->aop->type==AOP_SOF)
             {
-              m6502_emitComment (VVDBG|TRACE_AOP, "    asmop symbol: %s [%d:%d] - %d",
+              emitComment (VVDBG|TRACE_AOP, "    asmop symbol: %s [%d:%d] - %d",
                                  OP_SYMBOL (op)->name, OP_SYMBOL (op)->stack, op->aop->size,
                                  op->aop->aopu.aop_stk );
               // FIXME FIXME: occasionally the asmop has a stale value for the symbol
@@ -3109,13 +3080,13 @@ m6502_aopOp (operand *op, const iCode * ic)
   // Is this a pointer set result?
   if ((op == IC_RESULT (ic)) && POINTER_SET (ic))
     {
-      m6502_emitComment (VVDBG|TRACE_AOP, "    %s: POINTER_SET", __func__);
+      emitComment (VVDBG|TRACE_AOP, "    %s: POINTER_SET", __func__);
     }
 
   /* if this a literal */
   if (IS_OP_LITERAL (op))
     {
-      m6502_emitComment (VVDBG|TRACE_AOP, "    %s: LITERAL = 0x%x:%d",
+      emitComment (VVDBG|TRACE_AOP, "    %s: LITERAL = 0x%x:%d",
                          __func__, ulFromVal(OP_VALUE (op)), getSize(operandType(op)) );
       aop = newAsmop (AOP_LIT);
       aop->aopu.aop_lit = OP_VALUE (op);
@@ -3132,12 +3103,12 @@ m6502_aopOp (operand *op, const iCode * ic)
   // see the above comment on stale asmop
   if (IS_SYMOP (op) && OP_SYMBOL (op)->aop)
     {
-      m6502_emitComment (VVDBG|TRACE_AOP, "    %s: SYMOP", __func__);
+      emitComment (VVDBG|TRACE_AOP, "    %s: SYMOP", __func__);
       op->aop = aop = Safe_calloc (1, sizeof (*aop));
       memcpy (aop, OP_SYMBOL (op)->aop, sizeof (*aop));
       //op->aop = aop = OP_SYMBOL (op)->aop;
       aop->size = getSize (operandType (op));
-      m6502_emitComment (VVDBG|TRACE_AOP, "    symbol: %s [%d]",
+      emitComment (VVDBG|TRACE_AOP, "    symbol: %s [%d]",
                          OP_SYMBOL (op)->name, OP_SYMBOL (op)->stack );
       //printf ("reusing underlying symbol %s\n",OP_SYMBOL (op)->name);
       //printf (" with size = %d\n", aop->size);
@@ -3151,7 +3122,7 @@ m6502_aopOp (operand *op, const iCode * ic)
   /* if this is a true symbol */
   if (IS_TRUE_SYMOP (op))
     {
-      m6502_emitComment (VVDBG|TRACE_AOP, "    %s: TRUE_SYMOP", __func__);
+      emitComment (VVDBG|TRACE_AOP, "    %s: TRUE_SYMOP", __func__);
       op->aop = aop = aopForSym (ic, OP_SYMBOL (op));
       aop->op = op;
       //printf ("new symbol %s\n", OP_SYMBOL (op)->name);
@@ -3167,7 +3138,7 @@ m6502_aopOp (operand *op, const iCode * ic)
      d) conditional
      e) can be a return use only */
 
-  m6502_emitComment (VVDBG|TRACE_AOP, "    %s: temp", __func__);
+  emitComment (VVDBG|TRACE_AOP, "    %s: temp", __func__);
 
   if (!IS_SYMOP (op))
     piCode (ic, NULL);
@@ -3177,7 +3148,7 @@ m6502_aopOp (operand *op, const iCode * ic)
   /* if the type is a conditional */
   if (sym->regType == REG_CND)
     {
-      m6502_emitComment (VVDBG|TRACE_AOP, "    %s: AOP_CRY", __func__);
+      emitComment (VVDBG|TRACE_AOP, "    %s: AOP_CRY", __func__);
       sym->aop = op->aop = aop = newAsmop (AOP_CRY);
       aop->size = 0;
       aop->op = op;
@@ -3194,7 +3165,7 @@ m6502_aopOp (operand *op, const iCode * ic)
       /* rematerialize it NOW */
       if (sym->remat)
         {
-          m6502_emitComment (VVDBG|TRACE_AOP, "    %s: remat", __func__);
+          emitComment (VVDBG|TRACE_AOP, "    %s: remat", __func__);
           sym->aop = op->aop = aop = aopForRemat (sym);
           aop->size = getSize (sym->type);
           aop->op = op;
@@ -3226,7 +3197,7 @@ m6502_aopOp (operand *op, const iCode * ic)
         {
           asmop *oldAsmOp = NULL;
 
-          m6502_emitComment (VVDBG|TRACE_AOP, "    %s: spill",
+          emitComment (VVDBG|TRACE_AOP, "    %s: spill",
                              __func__);
 
           if (sym->usl.spillLoc->aop && sym->usl.spillLoc->aop->size != getSize (sym->type))
@@ -3258,7 +3229,7 @@ m6502_aopOp (operand *op, const iCode * ic)
 
   //  printf("assuming register\n");
   /* must be in a register */
-  m6502_emitComment (VVDBG|TRACE_AOP, "    %s: nregs %d",
+  emitComment (VVDBG|TRACE_AOP, "    %s: nregs %d",
                      __func__, sym->nRegs );
   wassert (sym->nRegs);
   sym->aop = op->aop = aop = newAsmop (AOP_REG);
@@ -3282,7 +3253,7 @@ void
 m6502_freeAsmop (operand * op, asmop * aaop)
 {
   asmop *aop;
-  m6502_emitComment (TRACE_AOP, "%s", __func__);
+  emitComment (TRACE_AOP, "%s", __func__);
 
   if (!op)
     aop = aaop;
@@ -3302,7 +3273,7 @@ m6502_freeAsmop (operand * op, asmop * aaop)
       int stackAdjust;
       int loffset;
 
-      m6502_emitComment (TRACE_AOP, "%s -  m6502_freeAsmop restoring stacked %s", __func__, aopName (aop));
+      emitComment (TRACE_AOP, "%s -  restoring stacked %s", __func__, aopName (aop));
       aop->stacked = 0;
       stackAdjust = 0;
       for (loffset = 0; loffset < aop->size; loffset++)
@@ -3334,7 +3305,8 @@ m6502_freeAsmop (operand * op, asmop * aaop)
  * aopDerefAop - treating the aop parameter as a pointer, return an asmop
  *               for the object it references
  *************************************************************************/
-static asmop * aopDerefAop (asmop * aop, int offset)
+static asmop *
+aopDerefAop (asmop * aop, int offset)
 {
   int adr;
   asmop *newaop = NULL;
@@ -3342,7 +3314,7 @@ static asmop * aopDerefAop (asmop * aop, int offset)
   int p_type;
   struct dbuf_s dbuf;
 
-  m6502_emitComment (TRACE_AOP, "      aopDerefAop(%s)", aopName (aop));
+  emitComment (TRACE_AOP, "%s - aop:%s", __func__, aopName (aop));
   if (aop->op)
     {
       type = operandType (aop->op);
@@ -3429,7 +3401,7 @@ static int aopPreparePreserveFlags = 0;
 static void
 aopAdrPrepare (asmop * aop, int loffset)
 {
-  m6502_emitComment (TRACE_AOP, "%s", __func__ );
+  emitComment (TRACE_AOP, "%s", __func__ );
 
   aopPreparePreserveFlags = 0;
   if (loffset > (aop->size - 1))
@@ -3441,7 +3413,7 @@ aopAdrPrepare (asmop * aop, int loffset)
       // code for lda [BASEPTR],y
       aopPrepareStoreTemp = storeRegTemp (m6502_reg_y, false);
       // FIXME: offset is wrong
-      m6502_emitComment (TRACE_AOP, "ofs=%d base=%d tsx=%d push=%d stk=%d loffset=%d",
+      emitComment (TRACE_AOP, "ofs=%d base=%d tsx=%d push=%d stk=%d loffset=%d",
                          _S.stackBase, _S.baseStackPushes, reg->stackOffset, _S.stackPushes, aop->aopu.aop_stk, loffset);
       m6502_loadRegFromConst (m6502_reg_y, _S.stackBase + _S.baseStackPushes + aop->aopu.aop_stk + loffset + 1);
       // ORIG: m6502_loadRegFromConst(m6502_reg_y, _S.stackBase - _S.baseStackPushes + aop->aopu.aop_stk + loffset + 1);
@@ -3455,7 +3427,7 @@ aopAdrPrepare (asmop * aop, int loffset)
           // aopPrepareStoreTemp = storeRegTempIfSurv (m6502_reg_x);
           if (m6502_reg_x->aop != &m6502_tsxaop)
             {
-              m6502_emitComment (TRACE_AOP, "    aopAdrPrepare: x!=m6502_tsxaop");
+              emitComment (TRACE_AOP, "    aopAdrPrepare: x!=m6502_tsxaop");
               storeRegTemp (m6502_reg_x, true);
               aopPrepareStoreTemp = true;
               // m6502_useReg (m6502_reg_x);
@@ -3502,7 +3474,7 @@ aopAdrStr (asmop * aop, int loffset, bool bit16)
   int offset = loffset; // SEH: aop->size - 1 - loffset - (bit16 ? 1 : 0);
   int xofs;
 
-  m6502_emitComment (VVDBG|TRACEGEN,"      %s: size=%d offs=%d",
+  emitComment (VVDBG|TRACEGEN,"      %s: size=%d offs=%d",
                      __func__, aop->size, offset);
 
   /* offset is greater than
@@ -3586,7 +3558,7 @@ aopAdrStr (asmop * aop, int loffset, bool bit16)
 
         xofs = STACK_TOP + _S.stackBase - m6502_reg_x->stackOffset + aop->aopu.aop_stk + offset + 1;
 
-        m6502_emitComment (ALWAYS,"      op target: SP+%d+%d [base:%d + off:%d + sym:%d - reg:%d + 1 ] -> %d (0x%02x)",
+        emitComment (ALWAYS,"      op target: SP+%d+%d [base:%d + off:%d + sym:%d - reg:%d + 1 ] -> %d (0x%02x)",
                            _S.stackBase + aop->aopu.aop_stk + 1, offset,
                            _S.stackBase, offset,
                            aop->aopu.aop_stk, m6502_reg_x->stackOffset,
@@ -3630,7 +3602,7 @@ asmopToBool (asmop *aop, bool resultInA)
   bool needloada = false;
   bool isFloat;
 
-  m6502_emitComment (TRACEGEN, "  %s - size:%d resultinA: %s",
+  emitComment (TRACEGEN, "  %s - size:%d resultinA: %s",
                      __func__, size, resultInA?"yes":"no");
 
   wassert (aop);
@@ -3737,13 +3709,13 @@ asmopToBool (asmop *aop, bool resultInA)
 #endif
             if (_S.lastflag==X_IDX)
               {
-                m6502_emitBranch ("bne", tlbl);
+                m6502_emitBranch ("bne", tlbl, BR_DEFAULT);
                 m6502_emitCmp (m6502_reg_a, 0);
               }
             else
               {
                 m6502_emitCmp (m6502_reg_a, 0);
-                m6502_emitBranch ("bne", tlbl);
+                m6502_emitBranch ("bne", tlbl, BR_DEFAULT);
                 // FIXME: this optimization makes the code smaller (expected) and slower (unexpected)
                 //          if (m6502_reg_a->isDead)
                 //            m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
@@ -3757,7 +3729,7 @@ asmopToBool (asmop *aop, bool resultInA)
             m6502_loadRegFromConst (m6502_reg_a, 0);
 
           m6502_emitCmp (m6502_reg_x, 0);
-          m6502_emitBranch ("bne", tlbl);
+          m6502_emitBranch ("bne", tlbl, BR_DEFAULT);
           m6502_emitCmp (m6502_reg_y, 0);
         }
       else
@@ -3778,12 +3750,12 @@ asmopToBool (asmop *aop, bool resultInA)
 
     case AOP_DIR:
     case AOP_EXT:
-      m6502_emitComment (TRACE_AOP|VVDBG, "  %s - AOP_DIR || AOP_EXT", __func__);
+      emitComment (TRACE_AOP|VVDBG, "  %s - AOP_DIR || AOP_EXT", __func__);
 
 #if 1
       if (!resultInA && (size == 1) && !IS_AOP_A (aop) && !m6502_reg_a->isFree && m6502_reg_x->isFree)
         {
-          m6502_emitComment (TRACE_AOP|VVDBG, "  %s - load", __func__);
+          emitComment (TRACE_AOP|VVDBG, "  %s - load", __func__);
           m6502_loadRegFromAop (m6502_reg_x, aop, 0);
           return;
         }
@@ -3791,7 +3763,7 @@ asmopToBool (asmop *aop, bool resultInA)
       if (!resultInA && (size == 1) )
         {
           reg_info *reg=m6502_getFreeByteReg ();
-          m6502_emitComment (TRACE_AOP|VVDBG, "  %s - reg:%s", __func__,(reg) ? reg->name : "NULL");
+          emitComment (TRACE_AOP|VVDBG, "  %s - reg:%s", __func__,(reg) ? reg->name : "NULL");
 
           if (reg)
             {
@@ -3832,7 +3804,7 @@ asmopToBool (asmop *aop, bool resultInA)
     {
       symbol *skiplbl = m6502_safeNewiTempLabel (NULL);
 
-      m6502_emitBranch ("beq", skiplbl);
+      m6502_emitBranch ("beq", skiplbl, BR_DEFAULT);
       m6502_safeEmitLabel (tlbl);
       m6502_loadRegFromConst (m6502_reg_a, 1);
       m6502_safeEmitLabel (skiplbl);
@@ -3858,9 +3830,9 @@ m6502_copy (operand * result, operand * source)
   int srcsize = AOP_SIZE (source);
   int offset = 0;
 
-  m6502_emitComment (TRACEGEN, __func__);
-  m6502_emitComment (TRACEGEN|VVDBG, "      %s - size %d -> %d", __func__, srcsize, size);
-  m6502_emitComment (TRACEGEN|VVDBG, "      %s - regmask %02x -> %02x",
+  emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN|VVDBG, "      %s - size %d -> %d", __func__, srcsize, size);
+  emitComment (TRACEGEN|VVDBG, "      %s - regmask %02x -> %02x",
                      __func__, AOP(source)->regmask, AOP(result)->regmask );
 
   /* if they are the same and not volatile */
@@ -3904,7 +3876,7 @@ m6502_copy (operand * result, operand * source)
       if (reg0)
         {
           int i;
-          m6502_emitComment (TRACEGEN|VVDBG, "      %s (srcsize = 1)", __func__);
+          emitComment (TRACEGEN|VVDBG, "      %s (srcsize = 1)", __func__);
           m6502_storeRegToAop (reg0, AOP(result), 0);
           if (AOP_TYPE(source)==AOP_REG && reg0->isDead)
             m6502_freeReg(reg0);
@@ -3923,7 +3895,7 @@ m6502_copy (operand * result, operand * source)
 
       if (reg0&&reg1)
         {
-          m6502_emitComment (TRACEGEN|VVDBG, "      %s (regtrack)", __func__);
+          emitComment (TRACEGEN|VVDBG, "      %s (regtrack)", __func__);
           m6502_storeRegToAop (reg0, AOP(result), 0);
           m6502_storeRegToAop (reg1, AOP(result), 1);
           return;
@@ -3933,7 +3905,7 @@ m6502_copy (operand * result, operand * source)
 #if 1
   if(AOP_TYPE (source) == AOP_SOF || AOP_TYPE(result) == AOP_SOF)
     {
-      m6502_emitComment (TRACEGEN|VVDBG, "      %s (SOF)", __func__);
+      emitComment (TRACEGEN|VVDBG, "      %s (SOF)", __func__);
       bool save_a, save_x;
       bool lsb_in_a = false;
       save_a = storeRegTempIfSurv(m6502_reg_a);
@@ -3967,7 +3939,7 @@ m6502_copy (operand * result, operand * source)
 #endif
 
   /* general case */
-  m6502_emitComment (TRACEGEN|VVDBG, "      %s (general case)", __func__);
+  emitComment (TRACEGEN|VVDBG, "      %s (general case)", __func__);
 
   if(m6502_findRegAop (AOP(source), 0))
     {
@@ -3997,7 +3969,7 @@ genNot (iCode * ic)
   operand *result = IC_RESULT (ic);
   bool needpulla;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
   m6502_printIC(ic);
 
   /* assign asmOps to operand & result */
@@ -4023,7 +3995,7 @@ genUminusFloat (operand * op, operand * result)
   int size, offset;
   bool needpulla;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   /* for this we just copy and then flip the bit */
   size = AOP_SIZE (op);
@@ -4051,7 +4023,7 @@ static void genUminus (iCode * ic)
   bool carry = true;
   bool needpula = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
   m6502_printIC (ic);
 
   /* assign asmops */
@@ -4109,9 +4081,14 @@ static void genUminus (iCode * ic)
       if (left1 == m6502_reg_a)
         m6502_pushReg (left1, true);
 
-      if (left0 == m6502_reg_a) // TODO?
-        m6502_rmwWithReg ("neg", m6502_reg_a);
-      else {
+      if (left0 == m6502_reg_a)
+        {
+          m6502_emitOp ("eor", "#0xff");
+          m6502_emitSetCarry (0);
+          m6502_emitOp ("adc", "#0x01");
+        }
+      else
+        {
         m6502_loadRegFromConst (m6502_reg_a, 0);
         m6502_emitSetCarry(1);
         m6502_accopWithAop ("sbc", AOP (left), 0);
@@ -4170,7 +4147,7 @@ saveRegisters (iCode *lic)
   bool savea = false;
   iCode *ic;
 
-  m6502_emitComment (TRACEGEN|VVDBG, "%s", __func__);
+  emitComment (TRACEGEN|VVDBG, "%s", __func__);
 
   /* look for call */
   for (ic = lic; ic; ic = ic->next)
@@ -4195,7 +4172,7 @@ saveRegisters (iCode *lic)
   if (!regalloc_dry_run)
     ic->regsSaved = 1;
 
-  m6502_emitComment (REGOPS|VVDBG, "  %s - Not previously saved", __func__);
+  emitComment (REGOPS|VVDBG, "  %s - Not previously saved", __func__);
 
   // make sure not to clobber A
   // TODO: why does isUsed not set?
@@ -4204,7 +4181,7 @@ saveRegisters (iCode *lic)
   if(bitVectBitValue(ic->rSurv, A_IDX) || bitVectBitValue(ic->rSurv, X_IDX)
      || bitVectBitValue(ic->rSurv, Y_IDX))
     {
-      m6502_emitComment (TRACEGEN, "  %s - must save %c%c%c", __func__,
+      emitComment (TRACEGEN, "  %s - must save %c%c%c", __func__,
                          bitVectBitValue(ic->rSurv, A_IDX)?'A':'-',
                          bitVectBitValue(ic->rSurv, X_IDX)?'X':'-',
                          bitVectBitValue(ic->rSurv, Y_IDX)?'Y':'-'  );
@@ -4242,7 +4219,7 @@ static void unsaveRegisters (iCode *ic)
   int i;
   bool savea = false;
 
-  m6502_emitComment (TRACEGEN|VVDBG, "%s", __func__);
+  emitComment (TRACEGEN|VVDBG, "%s", __func__);
 
   // TODO: only clobbered if m6502_reg_a->isFree
 
@@ -4320,7 +4297,7 @@ assignResultValue (operand * oper)
   int size = AOP_SIZE (oper);
   int offset;
 
-  m6502_emitComment (TRACEGEN, "%s - size:%d",
+  emitComment (TRACEGEN, "%s - size:%d",
                      __func__, size);
   if (size>8)
     {
@@ -4377,7 +4354,7 @@ genIpush (iCode * ic)
   operand *left   = IC_LEFT (ic);
   int size, offset;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (left, ic);
 
@@ -4450,7 +4427,7 @@ genPointerPush (iCode *ic)
   operand *left = IC_LEFT (ic);
   int yoff;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (left, ic);
 
@@ -4477,7 +4454,7 @@ genPointerPush (iCode *ic)
 
       int size = getSize (operandType (left)->next);
       while (size--)
-       {
+	{
           m6502_loadRegFromConst (m6502_reg_y, yoff+size);
           m6502_emitOp ("lda", INDFMT_IY, "DPTR");
           m6502_pushReg (m6502_reg_a, true);
@@ -4502,7 +4479,6 @@ genPointerPush (iCode *ic)
   m6502_freeAsmop (left, NULL);
 }
 
-
 /**************************************************************************
  * genSend - gen code for SEND
  *************************************************************************/
@@ -4512,7 +4488,7 @@ genSend (set *sendSet)
   iCode *send1;
   iCode *send2;
 
-  m6502_emitComment (TRACEGEN, "  %s", __func__);
+  emitComment (TRACEGEN, "  %s", __func__);
 
   /* case 1: single parameter in A
    * case 2: single parameter in XA
@@ -4581,6 +4557,91 @@ genSend (set *sendSet)
 }
 
 /**************************************************************************
+ * pushbigreturn - emit code to push hidden pointer for struct return
+ *************************************************************************/
+static void
+pushbigreturn (operand *result)
+{
+  wassert (result);
+
+  //symbol *sym = OP_SYMBOL (result);
+  //wassert (sym);
+  bool needpulla = false;
+
+  if(AOP(result)->type == AOP_DIR || AOP(result)->type == AOP_EXT)
+    {
+      emitComment (TRACEGEN, "%s - ret addr: %s",
+			 __func__, AOP(result)->aopu.aop_dir);
+
+      needpulla = storeRegTempIfUsed(m6502_reg_a);
+
+      m6502_emitOp("lda","#>%s", AOP(result)->aopu.aop_dir);
+      m6502_pushReg(m6502_reg_a, true);
+      m6502_emitOp("lda","#<%s", AOP(result)->aopu.aop_dir);
+      m6502_pushReg(m6502_reg_a, true);
+
+
+      m6502_loadOrFreeRegTemp(m6502_reg_a, needpulla);
+    }     
+  else if(AOP(result)->type == AOP_SOF)
+    {
+      //symbol *sym = OP_SYMBOL (result);
+      m6502_emitTSX ();
+      m6502_emitOp("lda","#%02x", STACK_TOP>>8);
+      m6502_pushReg(m6502_reg_a, true);
+      //          int offset = _S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + sym->stack + 1;
+
+
+      int offset = _S.stackBase - m6502_reg_x->stackOffset + AOP(result)->aopu.aop_stk + 1;
+
+      emitComment (ALWAYS,"      op target: SP+%d+%d [base:%d + off:%d + sym:%d - reg:%d + 1 ] -> %d (0x%02x)",
+			 _S.stackBase + AOP(result)->aopu.aop_stk + 1, offset,
+			 _S.stackBase, offset,
+			 AOP(result)->aopu.aop_stk, m6502_reg_x->stackOffset,
+			 offset, offset);
+
+      //          if (m6502_smallAdjustReg(m6502_reg_x, offset))
+      //            offset = 0;
+
+      offset = 0;
+      m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
+      if (offset)
+	{
+	  m6502_emitSetCarry (0);
+	  m6502_emitOp ("adc", IMMDFMT, offset & 0xffu);
+	}
+      m6502_pushReg(m6502_reg_a, true);
+
+    }
+  else
+    {
+      emitcode ("ERROR","  %s: unhandled type:%d", __func__, AOP(result)->type);
+    }
+
+
+  /*
+    if (sym->onStack)
+    {
+    // if it has an offset then we need to compute it
+    int offset = _G.stackOfs + _G.stackPushes + sym->stack;
+    hc08_useReg (hc08_reg_hx);
+    emitcode ("tsx", "");
+    hc08_dirtyReg (hc08_reg_hx, false);
+    regalloc_dry_run_cost++;
+    if (offset)
+    {
+    emitcode ("aix", "#%d", offset);
+    regalloc_dry_run_cost += 2;
+    }
+    }
+    else
+      loadRegFromImm (hc08_reg_hx, sym->rname);
+
+    pushReg (hc08_reg_hx, true);
+  */
+}
+
+/**************************************************************************
  * genCall - generates a call statement
  *************************************************************************/
 static void
@@ -4604,10 +4665,10 @@ genCall (iCode * ic)
 
   sym_link *ftype = IS_FUNCPTR (dtype) ? dtype->next : dtype;
 
-  const bool bigreturn = (getSize (ftype->next) > 4) || IS_STRUCT (ftype->next); // Return value of big type or returning struct or union.
+  const bool bigreturn = (getSize (ftype->next) > 8 ); // Return value of big type or returning struct or union.
 
 
-  m6502_emitComment (TRACEGEN, "%s - reent:%d bigret:%d pcall:%d",
+  emitComment (TRACEGEN, "%s - reent:%d bigret:%d pcall:%d",
                      __func__, IFFUNC_ISREENT(dtype), bigreturn, pcall);
   m6502_printIC (ic);
 
@@ -4625,14 +4686,14 @@ genCall (iCode * ic)
   if (!ic->regsSaved)
     saveRegisters (ic);
 
-if(pcall)
-  if(IS_LITERAL(etype) || IS_ABSOLUTE(etype))
-    op=left;
+  if(pcall)
+    if(IS_LITERAL(etype) || IS_ABSOLUTE(etype))
+      op=left;
 
-//  if(AOP_TYPE(left)==AOP_REG && AOP(left)->aopu.aop_reg[0]->aop )
-//     if(AOP(left)->aopu.aop_reg[0]->aop->type==AOP_EXT)
-//       op=AOP(left)->aopu.aop_reg[0]->aop->op;
-//    use_dptr=false;
+  //  if(AOP_TYPE(left)==AOP_REG && AOP(left)->aopu.aop_reg[0]->aop )
+  //     if(AOP(left)->aopu.aop_reg[0]->aop->type==AOP_EXT)
+  //       op=AOP(left)->aopu.aop_reg[0]->aop->op;
+  //    use_dptr=false;
 
   if (pcall && !op)
     {
@@ -4654,13 +4715,23 @@ if(pcall)
         {
           genSend (_S.sendSet);
         }
-      _S.sendSet = NULL;
+    }
+  _S.sendSet = NULL;
+
+  // Pass pointer for storing return value
+  if (bigreturn)
+    {
+      // FIXME: this only works when there are no parameters on the stack.
+      // if there are ***any*** paramters the offset is incorrect by 2 (the size of the hidden pointer)
+      // As the function is unaware of the extra 2 bytes between parameters and local objects.
+      // the hidden parameter should be accounted for or places before any regular parameters.
+      pushbigreturn (result);
     }
 
   /* make the call */
   if (pcall && !op)
     {
-      m6502_emitOp("jsr","__sdcc_indirect_jsr");
+      m6502_emitOp("jsr","sdcc_indirect_jsr");
       m6502_updateCFA ();
     }
   else if(IS_LITERAL(etype))
@@ -4670,20 +4741,20 @@ if(pcall)
   else if(pcall)
     {
       if(AOP_TYPE(op)==AOP_IMMD)
-        m6502_emitOp ("jsr", "%s", AOP(op)->aopu.aop_immd);
+	m6502_emitOp ("jsr", "%s", AOP(op)->aopu.aop_immd);
 
-//    if(AOP_TYPE(left)==AOP_LIT)
-//        return aopLiteral (aop->aopu.aop_lit, loffset);
+      //    if(AOP_TYPE(left)==AOP_LIT)
+      //        return aopLiteral (aop->aopu.aop_lit, loffset);
 
-    if(AOP_TYPE(op)==AOP_DIR || AOP_TYPE(left)==AOP_EXT)
-      m6502_emitOp ("jsr", "%s", AOP(op)->aopu.aop_dir );
+      if(AOP_TYPE(op)==AOP_DIR || AOP_TYPE(left)==AOP_EXT)
+	m6502_emitOp ("jsr", "%s", AOP(op)->aopu.aop_dir );
     }
   else
     {
       bool jump = (!ic->parmBytes && IFFUNC_ISNORETURN (OP_SYMBOL (left)->type));
 
       m6502_emitOp (jump ? "jmp" : "jsr", "%s", (OP_SYMBOL (left)->rname[0] ?
-                                                 OP_SYMBOL (left)->rname : OP_SYMBOL (left)->name));
+						 OP_SYMBOL (left)->rname : OP_SYMBOL (left)->name));
     }
 
   m6502_dirtyAllRegs ();
@@ -4700,21 +4771,29 @@ if(pcall)
   if (_S.funcHasBasePtr)
     saveBasePtr();
 
-  /* if we need assign a result value */
-  // need to figure out if the return value is used
-  if ((IS_ITEMP (result) &&
-       (OP_SYMBOL (result)->nRegs || OP_SYMBOL (result)->spildir)) || IS_TRUE_SYMOP (result))
+  if(bigreturn)
     {
-      m6502_useReg (m6502_reg_a);
-      if (operandSize (result) > 1)
-        m6502_useReg (m6502_reg_x);
-
-      assignResultValue (result);
+      // Adjust stack pointer for the hidden pointer parameter.
+      pullNull (ic->parmBytes+2);
     }
+  else 
+    {
+      /* if we need assign a result value */
+      // need to figure out if the return value is used
+      if ((IS_ITEMP (result) &&
+	   (OP_SYMBOL (result)->nRegs || OP_SYMBOL (result)->spildir)) || IS_TRUE_SYMOP (result))
+	{
+	  m6502_useReg (m6502_reg_a);
+	  if (operandSize (result) > 1)
+	    m6502_useReg (m6502_reg_x);
 
-  /* adjust the stack for parameters if required */
-  if (ic->parmBytes)
-    pullNull (ic->parmBytes);
+	  assignResultValue (result);
+	}
+
+      /* adjust the stack for parameters if required */
+      if (ic->parmBytes)
+	pullNull (ic->parmBytes);
+    }
 
   /* if we had saved some registers then unsave them */
   if (ic->regsSaved && !IFFUNC_CALLEESAVES (dtype))
@@ -4739,7 +4818,7 @@ resultRemat (iCode * ic)
     {
       symbol *sym = OP_SYMBOL (result);
       if (sym->remat && !POINTER_SET (ic))
-        return 1;
+	return 1;
     }
 
   return 0;
@@ -4754,7 +4833,8 @@ regsCmp (void *p1, void *p2)
   return (STRCASECMP ((char *) p1, (char *) (p2)) == 0);
 }
 
-static bool inExcludeList (char *s)
+static bool
+inExcludeList (char *s)
 {
   const char *p = setFirstItem (options.excludeRegsSet);
 
@@ -4778,11 +4858,11 @@ genFunction (iCode * ic)
   int recvSize = 0;
 
   /* create the function header */
-  m6502_emitComment (ALWAYS, "-----------------------------------------");
-  m6502_emitComment (ALWAYS, " function %s", sym->name);
-  m6502_emitComment (ALWAYS, "-----------------------------------------");
-  m6502_emitComment (ALWAYS, m6502_assignment_optimal ? "Register assignment is optimal." : "Register assignment might be sub-optimal.");
-  m6502_emitComment (ALWAYS, "Stack space usage: %d bytes.", sym->stack);
+  emitComment (ALWAYS, "-----------------------------------------");
+  emitComment (ALWAYS, " function %s", sym->name);
+  emitComment (ALWAYS, "-----------------------------------------");
+  emitComment (ALWAYS, m6502_assignment_optimal ? "Register assignment is optimal." : "Register assignment might be sub-optimal.");
+  emitComment (ALWAYS, "Stack space usage: %d bytes.", sym->stack);
 
   if(ric)
     {
@@ -4792,17 +4872,19 @@ genFunction (iCode * ic)
       recvSize += p1 ? getSize (p1->type) : 0;
       iCode *ric2 = (ric->next && ric->next->op == RECEIVE) ? ric->next : NULL;
       if(recvSize==1 && ric2)
-        {
-          p2 = OP_SYMBOL (IC_RESULT (ric2));
-          recvSize += p2 ? getSize (p2->type) : 0;
-        }
+	{
+	  p2 = OP_SYMBOL (IC_RESULT (ric2));
+	  recvSize += p2 ? getSize (p2->type) : 0;
+	}
     }
 
-  m6502_emitComment (ALWAYS, "%s - rcv size = %d", __func__, recvSize);
+  ftype = operandType (IC_LEFT (ic));
+  const bool bigreturn = (getSize (ftype->next) > 4) || IS_STRUCT (ftype->next); // Return value of big type or returning struct or union.
+
+  emitComment (ALWAYS, "%s - rcv size = %d big:%d", __func__, recvSize, bigreturn);
 
   emitcode ("", "%s:", sym->rname);
   genLine.lineCurr->isLabel = 1;
-  ftype = operandType (IC_LEFT (ic));
 
   if (recvSize==1 || recvSize == 2)
     {
@@ -4826,7 +4908,7 @@ genFunction (iCode * ic)
 
   if (IFFUNC_ISNAKED (ftype))
     {
-      m6502_emitComment (ALWAYS, "naked function: no prologue.");
+      emitComment (ALWAYS, "naked function: no prologue.");
       return;
     }
 
@@ -4835,11 +4917,11 @@ genFunction (iCode * ic)
   if (IFFUNC_ISISR (sym->type))
     {
       if (!inExcludeList ("a"))
-        m6502_pushReg (m6502_reg_a, true);
+	m6502_pushReg (m6502_reg_a, true);
       if (!inExcludeList ("x"))
-        m6502_pushReg (m6502_reg_x, true);
+	m6502_pushReg (m6502_reg_x, true);
       if (!inExcludeList ("y"))
-        m6502_pushReg (m6502_reg_y, true);
+	m6502_pushReg (m6502_reg_y, true);
     }
 
   /* For some cases it is worthwhile to perform a RECEIVE iCode */
@@ -4853,37 +4935,37 @@ genFunction (iCode * ic)
       int rsymSize = rsym ? getSize (rsym->type) : 0;
 
       if (rsym->isitmp)
-        {
-          if (rsym && rsym->regType == REG_CND)
-            rsym = NULL;
-          if (rsym && (/*rsym->accuse ||*/ rsym->ruonly))
-            rsym = NULL;
-          if (rsym && (rsym->isspilt || rsym->nRegs == 0) && rsym->usl.spillLoc)
-            rsym = rsym->usl.spillLoc;
-        }
+	{
+	  if (rsym && rsym->regType == REG_CND)
+	    rsym = NULL;
+	  if (rsym && (/*rsym->accuse ||*/ rsym->ruonly))
+	    rsym = NULL;
+	  if (rsym && (rsym->isspilt || rsym->nRegs == 0) && rsym->usl.spillLoc)
+	    rsym = rsym->usl.spillLoc;
+	}
 
       /* If the RECEIVE operand immediately spills to the first entry on the  */
       /* stack, we can push it directly rather than use an sp relative store. */
       if (rsym && rsym->onStack && rsym->stack == -_S.stackPushes - rsymSize)
-        {
-          int ofs;
+	{
+	  int ofs;
 
-          genLine.lineElement.ic = ric;
-          m6502_emitComment (TRACEGEN, "genReceive: size=%d", rsymSize);
-          //          for (ofs = 0; ofs < rsymSize; ofs++)
-          m6502_useReg (m6502_reg_a);
-          for (ofs = rsymSize-1; ofs >=0; ofs--)
-            {
-              reg_info *reg = m6502_aop_pass[ofs + (ric->argreg - 1)]->aopu.aop_reg[0];
-              m6502_emitComment (TRACEGEN, "pushreg: ofs=%d", ofs);
-              m6502_pushReg (reg, true);
-              //              if (reg->rIdx == A_IDX)
-              //                accIsFree = 1;
-              stackAdjust--;
-            }
-          genLine.lineElement.ic = ic;
-          ric->generated = 1;
-        }
+	  genLine.lineElement.ic = ric;
+	  emitComment (TRACEGEN, "genReceive: size=%d", rsymSize);
+	  //          for (ofs = 0; ofs < rsymSize; ofs++)
+	  m6502_useReg (m6502_reg_a);
+	  for (ofs = rsymSize-1; ofs >=0; ofs--)
+	    {
+	      reg_info *reg = m6502_aop_pass[ofs + (ric->argreg - 1)]->aopu.aop_reg[0];
+	      emitComment (TRACEGEN, "pushreg: ofs=%d", ofs);
+	      m6502_pushReg (reg, true);
+	      //              if (reg->rIdx == A_IDX)
+	      //                accIsFree = 1;
+	      stackAdjust--;
+	    }
+	  genLine.lineElement.ic = ic;
+	  ric->generated = 1;
+	}
       ric = (ric->prev && ric->prev->op == RECEIVE) ? ric->prev : NULL;
     }
 
@@ -4918,14 +5000,14 @@ genEndFunction (iCode * ic)
 {
   symbol *sym = OP_SYMBOL (IC_LEFT (ic));
 
-  m6502_emitComment (TRACEGEN, __func__);
-  m6502_emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
+  emitComment (TRACEGEN, __func__);
+  emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
 
   if (IFFUNC_ISNAKED (sym->type))
     {
-      m6502_emitComment (ALWAYS, "naked function: no epilogue.");
+      emitComment (ALWAYS, "naked function: no epilogue.");
       if (options.debug && currFunc && !regalloc_dry_run)
-        debugFile->writeEndFunction (currFunc, ic, 0);
+	debugFile->writeEndFunction (currFunc, ic, 0);
       return;
     }
 
@@ -4947,16 +5029,16 @@ genEndFunction (iCode * ic)
       //  if (sym->regsUsed && sym->regsUsed->size)
       // FIXME: need to figure out how to get the exact registers needed by the function return
       if(IS_VOID(sym->type->next))
-        {
-          m6502_freeReg(m6502_reg_a);
-          m6502_freeReg(m6502_reg_x);
-          m6502_freeReg(m6502_reg_y);
-        }
+	{
+	  m6502_freeReg(m6502_reg_a);
+	  m6502_freeReg(m6502_reg_x);
+	  m6502_freeReg(m6502_reg_y);
+	}
       else
-        {
-          m6502_useReg(m6502_reg_a);
-          m6502_useReg(m6502_reg_x);
-        }
+	{
+	  m6502_useReg(m6502_reg_a);
+	  m6502_useReg(m6502_reg_x);
+	}
       _S.stackPushes += sym->stack;
       m6502_adjustStack (sym->stack);
     }
@@ -4964,42 +5046,42 @@ genEndFunction (iCode * ic)
   if (IFFUNC_ISISR (sym->type))
     {
       if (!inExcludeList ("y"))
-        m6502_pullReg (m6502_reg_y);
+	m6502_pullReg (m6502_reg_y);
       if (!inExcludeList ("x"))
-        m6502_pullReg (m6502_reg_x);
+	m6502_pullReg (m6502_reg_x);
       if (!inExcludeList ("a"))
-        m6502_pullReg (m6502_reg_a);
+	m6502_pullReg (m6502_reg_a);
 
       /* if debug then send end of function */
       if (options.debug && currFunc && !regalloc_dry_run)
-        debugFile->writeEndFunction (currFunc, ic, 1);
+	debugFile->writeEndFunction (currFunc, ic, 1);
 
       m6502_emitOp ("rti", "");
     }
   else
     {
       if (IFFUNC_CALLEESAVES (sym->type))
-        {
-          int i;
+	{
+	  int i;
 
-          /* if any registers used */
-          if (sym->regsUsed)
-            {
-              /* save the registers used */
-              for (i = sym->regsUsed->size; i >= 0; i--)
-                {
-                  if (bitVectBitValue (sym->regsUsed, i) || (m6502_ptrRegReq && (i == XY_IDX)))
-                    {
-                      // FIXME
-                      emitcode ("pop", "%s", m6502_regWithIdx (i)->name); /* Todo: Cost. Can't find this instruction in manual! */
-                    }
-                }
-            }
-        }
+	  /* if any registers used */
+	  if (sym->regsUsed)
+	    {
+	      /* save the registers used */
+	      for (i = sym->regsUsed->size; i >= 0; i--)
+		{
+		  if (bitVectBitValue (sym->regsUsed, i) || (m6502_ptrRegReq && (i == XY_IDX)))
+		    {
+		      // FIXME
+		      emitcode ("pop", "%s", m6502_regWithIdx (i)->name); /* Todo: Cost. Can't find this instruction in manual! */
+		    }
+		}
+	    }
+	}
 
       /* if debug then send end of function */
       if (options.debug && currFunc && !regalloc_dry_run)
-        debugFile->writeEndFunction (currFunc, ic, 1);
+	debugFile->writeEndFunction (currFunc, ic, 1);
 
       m6502_emitOp ("rts", "");
     }
@@ -5008,7 +5090,8 @@ genEndFunction (iCode * ic)
 /**************************************************************************
  * genRet - generate code for return statement
  *************************************************************************/
-static void genRet (iCode * ic)
+static void
+genRet (iCode * ic)
 {
   operand *left   = IC_LEFT (ic);
 
@@ -5016,8 +5099,8 @@ static void genRet (iCode * ic)
   //  int pushed = 0;
   bool delayed_x = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
-  m6502_emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
+  emitComment (TRACEGEN, __func__);
+  emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
 
 
   /* if we have no return value then
@@ -5028,24 +5111,34 @@ static void genRet (iCode * ic)
   /* we have something to return then
      move the return value into place */
   m6502_aopOp (left, ic);
-
   size = AOP_SIZE (left);
-  const bool bigreturn = IS_STRUCT (operandType (left));
+  const bool bigreturn = (size>8);
 
   if (bigreturn)
     {
-      // FIXME: only up to size 8 is supported
-      if(size>8)
-        {
-          if (!regalloc_dry_run)
-            emitcode ("ERROR","  %s: return size>8 not supported", __func__);
-          goto jumpret;
-        }
+      // FIXME: only up to size 8 is supported for reentrant functions
+      if (options.stackAuto || (currFunc && IFFUNC_ISREENT (currFunc->type)))
+	{
+	  if (!regalloc_dry_run)
+	    emitcode ("ERROR","  %s: return size>8 not yet supported in stack auto", __func__);
 
-      for(offset=size-1; offset>=2; offset--)
-        m6502_transferAopAop (AOP (left), offset, m6502_aop_pass[offset], 0);
+	  goto jumpret;
+	}
 
-      m6502_loadRegFromAop (m6502_reg_xa, AOP (left), 0);
+      m6502_emitTSX();
+      emitComment (TRACEGEN, "%s - stack_base:%d ", __func__, _S.stackBase);
+      m6502_emitOp("lda","0x%04x,x", STACK_TOP+_S.stackBase+3);
+      m6502_emitOp("sta","*DPTR+0");
+      m6502_emitOp("lda","0x%04x,x", STACK_TOP+_S.stackBase+4);
+      m6502_emitOp("sta","*DPTR+1");
+
+      for(offset=0; offset<size; offset++)
+	{
+	  m6502_loadRegFromConst(m6502_reg_y, offset);
+	  m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+	  m6502_emitOp("sta","[DPTR],y");
+	}
+
       goto jumpret;
     }
 
@@ -5054,45 +5147,45 @@ static void genRet (iCode * ic)
       /* If returning a literal, we can load the bytes of the return value */
       /* in any order. */
       for(offset=0; offset<size; offset++)
-        {
-          m6502_transferAopAop (AOP (left), offset, m6502_aop_pass[offset], 0);
-        }
+	{
+	  m6502_transferAopAop (AOP (left), offset, m6502_aop_pass[offset], 0);
+	}
     }
   else
     {
       /* Take care when swapping a and x */
       if (AOP_TYPE (left) == AOP_REG && size > 1 && AOP (left)->aopu.aop_reg[0]->rIdx == X_IDX)
-        {
-          delayed_x = true;
-          storeRegTemp (m6502_reg_x, true);
-        }
+	{
+	  delayed_x = true;
+	  storeRegTemp (m6502_reg_x, true);
+	}
 
       offset = size - 1;
       if(size>1 && AOP_TYPE(left)==AOP_SOF)
-        {
-          int i;
-          for (i=size-1; i>1; i--)
-            {
-              m6502_loadRegFromAop (m6502_reg_a, AOP(left), i);
-              m6502_storeRegToAop (m6502_reg_a, m6502_aop_pass[i], 0);
-            }
-          m6502_loadRegFromAop (m6502_reg_a, AOP(left), 1);
-          storeRegTemp (m6502_reg_a, true);
-          m6502_loadRegFromAop (m6502_reg_a, AOP(left), 0);
-          m6502_loadRegTemp (m6502_reg_x);
-        }
+	{
+	  int i;
+	  for (i=size-1; i>1; i--)
+	    {
+	      m6502_loadRegFromAop (m6502_reg_a, AOP(left), i);
+	      m6502_storeRegToAop (m6502_reg_a, m6502_aop_pass[i], 0);
+	    }
+	  m6502_loadRegFromAop (m6502_reg_a, AOP(left), 1);
+	  storeRegTemp (m6502_reg_a, true);
+	  m6502_loadRegFromAop (m6502_reg_a, AOP(left), 0);
+	  m6502_loadRegTemp (m6502_reg_x);
+	}
       else
-        {
-          while (size--)
-            {
-              if (!(delayed_x && !offset))
-                m6502_transferAopAop (AOP (left), offset, m6502_aop_pass[offset], 0);
-              offset--;
-            }
-        }
+	{
+	  while (size--)
+	    {
+	      if (!(delayed_x && !offset))
+		m6502_transferAopAop (AOP (left), offset, m6502_aop_pass[offset], 0);
+	      offset--;
+	    }
+	}
 
       if (delayed_x)
-        m6502_loadRegTemp (m6502_reg_a);
+	m6502_loadRegTemp (m6502_reg_a);
     }
 
   m6502_freeAsmop (left, NULL);
@@ -5108,12 +5201,13 @@ static void genRet (iCode * ic)
 /**************************************************************************
  * genLabel - generates a label
  *************************************************************************/
-static void genLabel (iCode * ic)
+static void
+genLabel (iCode * ic)
 {
   int i;
 
-  m6502_emitComment (TRACEGEN, __func__);
-  m6502_emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
+  emitComment (TRACEGEN, __func__);
+  emitComment (REGOPS, "  %s %s", __func__, m6502_regInfoStr() );
 
 
   for(i=0;i<NUM_TEMP_REGS;i++)
@@ -5144,9 +5238,10 @@ static void genLabel (iCode * ic)
 /**************************************************************************
  * genGoto - generates a jmp
  *************************************************************************/
-static void genGoto (iCode * ic)
+static void
+genGoto (iCode * ic)
 {
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
   m6502_emitOp ("jmp", "%05d$", m6502_safeLabelNum (IC_LABEL (ic)));
 }
 
@@ -5194,9 +5289,9 @@ negateBranch(const char *inst)
   for(int i=0; i<sizeof(binst)/sizeof(struct binst_t); i++)
     {
       if (!strcmp (inst, binst[i].set))
-        return(binst[i].clear);
+	return(binst[i].clear);
       if (!strcmp (inst, binst[i].clear))
-        return(binst[i].set);
+	return(binst[i].set);
     }
   emitcode("ERROR", "%s : unknown inst %s", __func__, inst );
 
@@ -5209,7 +5304,7 @@ findBranch(const char *jval)
   for(int i=0; i<sizeof(binst)/sizeof(struct binst_t); i++)
     {
       if (!strcmp (jval, binst[i].flag))
-        return(binst[i].set);
+	return(binst[i].set);
     }
   emitcode("ERROR", "%s : unknown jval %s", __func__, jval );
 
@@ -5227,7 +5322,7 @@ m6502_genIfxJump (iCode * ic, char *jval)
   const char *inst;
   bool negate=false;
 
-  m6502_emitComment (TRACEGEN, "%s : %s", __func__, jval);
+  emitComment (TRACEGEN, "%s : %s", __func__, jval);
 
   if(jval[0]=='~')
     {
@@ -5240,7 +5335,7 @@ m6502_genIfxJump (iCode * ic, char *jval)
   if (IC_TRUE (ic))
     {
       /* if true label then we jump if condition
-         supplied is true */
+	 supplied is true */
       jlbl = IC_TRUE (ic);
     }
   else
@@ -5255,7 +5350,7 @@ m6502_genIfxJump (iCode * ic, char *jval)
 
   if(!strcmp (inst, "bra") )
     {
-      m6502_emitBranch ("jmp", jlbl);
+      m6502_emitBranch ("jmp", jlbl, 1);
     }
   else if(!strcmp (inst, "brn") )
     {
@@ -5263,8 +5358,8 @@ m6502_genIfxJump (iCode * ic, char *jval)
     }
   else
     {
-      m6502_emitBranch (inst, skip_lbl);
-      m6502_emitBranch ("jmp", jlbl);
+      m6502_emitBranch (inst, skip_lbl, BR_DEFAULT);
+      m6502_emitBranch ("jmp", jlbl, 1);
       m6502_safeEmitLabel (skip_lbl);
     }
 
@@ -5363,24 +5458,24 @@ branchInstCmp (int opcode, int sign)
     {
     case '<':
       if (sign)
-        return "blt";
+	return "blt";
       else
-        return "bcc";
+	return "bcc";
     case '>':
       if (sign)
-        return "bgt";
+	return "bgt";
       else
-        return "bhi";
+	return "bhi";
     case LE_OP:
       if (sign)
-        return "ble";
+	return "ble";
       else
-        return "bls";
+	return "bls";
     case GE_OP:
       if (sign)
-        return "bge";
+	return "bge";
       else
-        return "bcs";
+	return "bcs";
     case NE_OP:
       return "bne";
     case EQ_OP:
@@ -5432,8 +5527,8 @@ genCmp (iCode * ic, iCode * ifx)
 
   size = max (AOP_SIZE (left), AOP_SIZE (right));
 
-  m6502_emitComment (TRACEGEN, "%s (%s, size:%d, sign:%d, ifx:%d)",
-                     __func__, nameCmp (opcode), size, sign, ifx?1:0 );
+  emitComment (TRACEGEN, "%s (%s, size:%d, sign:%d, ifx:%d)",
+		     __func__, nameCmp (opcode), size, sign, ifx?1:0 );
 
   /* need register operand on left, prefer literal operand on right */
   if ((AOP_TYPE (right) == AOP_REG) || AOP_TYPE (left) == AOP_LIT)
@@ -5441,15 +5536,15 @@ genCmp (iCode * ic, iCode * ifx)
       // don't swap if left is A
       // FIXME: not sure if this is necessary
       if (!((AOP_TYPE (left) == AOP_REG) && AOP (left)->aopu.aop_reg[0]->rIdx == A_IDX))
-        {
-          operand *temp = left;
-          left = right;
-          right = temp;
-          opcode = exchangedCmp (opcode);
-          m6502_emitComment (TRACEGEN|VVDBG, "  %s (exchanged opcode to %s)", __func__,
-                             nameCmp (opcode));
+	{
+	  operand *temp = left;
+	  left = right;
+	  right = temp;
+	  opcode = exchangedCmp (opcode);
+	  emitComment (TRACEGEN|VVDBG, "  %s (exchanged opcode to %s)", __func__,
+			     nameCmp (opcode));
 
-        }
+	}
     }
 
   // TODO: special case for compare with 0
@@ -5461,22 +5556,22 @@ genCmp (iCode * ic, iCode * ifx)
   bool result_in_a = false;
 
   if (right_zero)
-    m6502_emitComment (TRACEGEN|VVDBG, "%s - right is zero", __func__);
+    emitComment (TRACEGEN|VVDBG, "%s - right is zero", __func__);
 
   if (ifx)
     {
       skiplbl = m6502_safeNewiTempLabel (NULL);
 
       if (IC_TRUE (ifx))
-        {
-          ifx_jmp_lbl = IC_TRUE (ifx);
-          opcode = negatedCmp (opcode);
-        }
+	{
+	  ifx_jmp_lbl = IC_TRUE (ifx);
+	  opcode = negatedCmp (opcode);
+	}
       else
-        {
-          /* false label is present */
-          ifx_jmp_lbl = IC_FALSE (ifx);
-        }
+	{
+	  /* false label is present */
+	  ifx_jmp_lbl = IC_FALSE (ifx);
+	}
     }
   else
     {
@@ -5494,7 +5589,7 @@ genCmp (iCode * ic, iCode * ifx)
       m6502_accopWithAop ("bit", AOP (left), size-1);
     }
   else if (sign && right_zero && AOP_TYPE (left)==AOP_REG
-           && (opcode=='<' || opcode==GE_OP) )
+	   && (opcode=='<' || opcode==GE_OP) )
     {
       m6502_emitCmp (AOP (left)->aopu.aop_reg[size-1], 0);
     }
@@ -5503,152 +5598,152 @@ genCmp (iCode * ic, iCode * ifx)
       m6502_emitCmp (AOP (left)->aopu.aop_reg[size-1], 0);
 
       if (ifx)
-        {
-          symbol *skiplbl1 = m6502_safeNewiTempLabel (NULL);
+	{
+	  symbol *skiplbl1 = m6502_safeNewiTempLabel (NULL);
 
-          m6502_emitBranch ("bpl", skiplbl1);
-          m6502_emitBranch ("jmp", ifx_jmp_lbl);
-          m6502_safeEmitLabel (skiplbl1);
-        }
+	  m6502_emitBranch ("bpl", skiplbl1, BR_DEFAULT);
+	  m6502_emitBranch ("jmp", ifx_jmp_lbl, 1);
+	  m6502_safeEmitLabel (skiplbl1);
+	}
       else
-        {
-          false_lbl = m6502_safeNewiTempLabel (NULL);
-          m6502_emitBranch ("bmi", false_lbl);
-        }
+	{
+	  false_lbl = m6502_safeNewiTempLabel (NULL);
+	  m6502_emitBranch ("bmi", false_lbl, BR_DEFAULT);
+	}
 
       if (size==2)
-        {
-          if (ifx)
-            m6502_emitBranch ("bne", skiplbl);
-          else
-            m6502_emitBranch ("bne", true_lbl);
+	{
+	  if (ifx)
+	    m6502_emitBranch ("bne", skiplbl, BR_DEFAULT);
+	  else
+	    m6502_emitBranch ("bne", true_lbl, BR_DEFAULT);
 
-          m6502_emitCmp (AOP (left)->aopu.aop_reg[0], 0);
-        }
+	  m6502_emitCmp (AOP (left)->aopu.aop_reg[0], 0);
+	}
       br_inst = "bne";
     }
   else if (!sign && size == 1 && IS_AOP_X (AOP (left)) && isAddrSafe (right, m6502_reg_x) )
     {
       if (IS_AOP_A (AOP (result)))
-        {
-          m6502_loadRegFromConst (m6502_reg_a, 0);
-          result_in_a=true;
-        }
+	{
+	  m6502_loadRegFromConst (m6502_reg_a, 0);
+	  result_in_a=true;
+	}
       m6502_accopWithAop ("cpx", AOP (right), 0);
     }
   else if (!sign && size == 1 && IS_AOP_Y (AOP (left)) && isAddrSafe (right, m6502_reg_y) )
     {
       if (IS_AOP_A (AOP (result)))
-        {
-          m6502_loadRegFromConst (m6502_reg_a, 0);
-          result_in_a=true;
-        }
+	{
+	  m6502_loadRegFromConst (m6502_reg_a, 0);
+	  result_in_a=true;
+	}
       m6502_accopWithAop ("cpy", AOP (right), 0);
     }
   else if (!sign && size == 1 && IS_AOP_A (AOP (left)) )
     {
       m6502_accopWithAop ("cmp", AOP (right), 0);
       if (right_zero && opcode=='>' && IS_AOP_A(AOP(result)) )
-        {
-          result_in_a=true;
-        }
+	{
+	  result_in_a=true;
+	}
     }
   else
     {
       // need V flag for signed compare
       // FIXME: is this covered above?
       if (!sign && size == 1)
-        {
-          cmp_inst = "cmp";
-        }
+	{
+	  cmp_inst = "cmp";
+	}
       else
-        {
-          cmp_inst = "sub";
+	{
+	  cmp_inst = "sub";
 
-          /* These conditions depend on the Z flag bit, but Z is */
-          /* only valid for the last byte of the comparison, not */
-          /* the whole value. So exchange the operands to get a  */
-          /* comparison that doesn't depend on Z. (This is safe  */
-          /* to do here since ralloc won't assign multi-byte     */
-          /* operands to registers for comparisons)              */
-          if ((opcode == '>') || (opcode == LE_OP))
-            {
-              operand *temp = left;
-              left = right;
-              right = temp;
-              opcode = exchangedCmp (opcode);
-            }
+	  /* These conditions depend on the Z flag bit, but Z is */
+	  /* only valid for the last byte of the comparison, not */
+	  /* the whole value. So exchange the operands to get a  */
+	  /* comparison that doesn't depend on Z. (This is safe  */
+	  /* to do here since ralloc won't assign multi-byte     */
+	  /* operands to registers for comparisons)              */
+	  if ((opcode == '>') || (opcode == LE_OP))
+	    {
+	      operand *temp = left;
+	      left = right;
+	      right = temp;
+	      opcode = exchangedCmp (opcode);
+	    }
 
-          if ((AOP_TYPE (right) == AOP_LIT) && !isOperandVolatile (left, false))
-            {
-              lit = ullFromVal (AOP (right)->aopu.aop_lit);
-              while ((offset<(size-1)) && (((lit >> (8 * offset)) & 0xff) == 0))
-                {
-                  offset++;
-                }
+	  if ((AOP_TYPE (right) == AOP_LIT) && !isOperandVolatile (left, false))
+	    {
+	      lit = ullFromVal (AOP (right)->aopu.aop_lit);
+	      while ((offset<(size-1)) && (((lit >> (8 * offset)) & 0xff) == 0))
+		{
+		  offset++;
+		}
 
-              if (offset==(size-1) && (lit==0 || sign == 0))
-                {
-                  cmp_inst = "cmp";
-                }
-            }
-        }
+	      if (offset==(size-1) && (lit==0 || sign == 0))
+		{
+		  cmp_inst = "cmp";
+		}
+	    }
+	}
 
       needloada = storeRegTempIfSurv (m6502_reg_a);
       for( ; offset<size; offset++)
-        {
-          m6502_emitComment (TRACEGEN|VVDBG, "   %s - size = %d offset = %d",
-                             __func__, size, offset);
+	{
+	  emitComment (TRACEGEN|VVDBG, "   %s - size = %d offset = %d",
+			     __func__, size, offset);
 
-          if (AOP_TYPE (right) == AOP_REG && AOP (right)->aopu.aop_reg[offset]->rIdx == A_IDX)
-            {
-              m6502_emitComment (TRACEGEN|VVDBG, "   GenCmp - REG_A");
-              if(!needloada)
-                storeRegTemp (m6502_reg_a, true);
+	  if (AOP_TYPE (right) == AOP_REG && AOP (right)->aopu.aop_reg[offset]->rIdx == A_IDX)
+	    {
+	      emitComment (TRACEGEN|VVDBG, "   GenCmp - REG_A");
+	      if(!needloada)
+		storeRegTemp (m6502_reg_a, true);
 
-              m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-              if (!strcmp (cmp_inst, "sub"))
-                {
-                  m6502_emitSetCarry (1);
-                  m6502_emitRegTempOp ("sbc", m6502_getLastTempOfs () );
-                }
-              else
-                {
-                  m6502_emitRegTempOp (cmp_inst, m6502_getLastTempOfs () );
-                }
-              if (!needloada)
-                m6502_loadRegTemp (NULL);
-            }
-          else
-            {
-              m6502_emitComment (TRACEGEN|VVDBG, "   %s - generic off:%d sub:%s",
-                                 __func__, offset, cmp_inst);
+	      m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+	      if (!strcmp (cmp_inst, "sub"))
+		{
+		  m6502_emitSetCarry (1);
+		  m6502_emitRegTempOp ("sbc", m6502_getLastTempOfs () );
+		}
+	      else
+		{
+		  m6502_emitRegTempOp (cmp_inst, m6502_getLastTempOfs () );
+		}
+	      if (!needloada)
+		m6502_loadRegTemp (NULL);
+	    }
+	  else
+	    {
+	      emitComment (TRACEGEN|VVDBG, "   %s - generic off:%d sub:%s",
+				 __func__, offset, cmp_inst);
 
-              if (!strcmp (cmp_inst, "sub"))
-                {
-                  m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-                  m6502_emitSetCarry (1);
-                  m6502_accopWithAop ("sbc", AOP (right), offset);
-                }
-              else
-                {
-                  if (!strcmp (cmp_inst, "cmp") && AOP_TYPE (left)==AOP_REG && AOP_TYPE (right)!=AOP_SOF )
-                    {
-                      if (AOP (left)->aopu.aop_reg[offset]->rIdx==X_IDX)
-                        cmp_inst="cpx";
-                      else if (AOP (left)->aopu.aop_reg[offset]->rIdx==Y_IDX)
-                        cmp_inst="cpy";
-                    }
-                  else
-                    {
-                      m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-                    }
-                  m6502_accopWithAop (cmp_inst, AOP (right), offset);
-                }
-            }
-          m6502_freeReg (m6502_reg_a);
-          cmp_inst = "sbc";
-        }
+	      if (!strcmp (cmp_inst, "sub"))
+		{
+		  m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+		  m6502_emitSetCarry (1);
+		  m6502_accopWithAop ("sbc", AOP (right), offset);
+		}
+	      else
+		{
+		  if (!strcmp (cmp_inst, "cmp") && AOP_TYPE (left)==AOP_REG && AOP_TYPE (right)!=AOP_SOF )
+		    {
+		      if (AOP (left)->aopu.aop_reg[offset]->rIdx==X_IDX)
+			cmp_inst="cpx";
+		      else if (AOP (left)->aopu.aop_reg[offset]->rIdx==Y_IDX)
+			cmp_inst="cpy";
+		    }
+		  else
+		    {
+		      m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+		    }
+		  m6502_accopWithAop (cmp_inst, AOP (right), offset);
+		}
+	    }
+	  m6502_freeReg (m6502_reg_a);
+	  cmp_inst = "sbc";
+	}
     }
 
   if (!sign && size == 1 && right_zero)
@@ -5660,17 +5755,17 @@ genCmp (iCode * ic, iCode * ifx)
   if (ifx)
     {
       if (needloada)
-        {
-          if (!strcmp (br_inst, "bcc") || !strcmp (br_inst, "bcs"))
-            m6502_loadRegTemp (m6502_reg_a);
-          else
-            m6502_loadRegTempNoFlags (m6502_reg_a, needloada);
-        }
+	{
+	  if (!strcmp (br_inst, "bcc") || !strcmp (br_inst, "bcs"))
+	    m6502_loadRegTemp (m6502_reg_a);
+	  else
+	    m6502_loadRegTempNoFlags (m6502_reg_a, needloada);
+	}
       else
-        m6502_freeReg (m6502_reg_a);
+	m6502_freeReg (m6502_reg_a);
 
-      m6502_emitBranch (br_inst, skiplbl);
-      m6502_emitBranch ("jmp", ifx_jmp_lbl);
+      m6502_emitBranch (br_inst, skiplbl, BR_DEFAULT);
+      m6502_emitBranch ("jmp", ifx_jmp_lbl, 1);
       m6502_safeEmitLabel (skiplbl);
 
       /* mark the icode as generated */
@@ -5681,7 +5776,7 @@ genCmp (iCode * ic, iCode * ifx)
       // reuse allocated label
       symbol *skiplbl = true_lbl;
 
-      m6502_emitBranch (br_inst, skiplbl);
+      m6502_emitBranch (br_inst, skiplbl, BR_DEFAULT);
       m6502_loadRegFromConst (m6502_reg_a, 1);
       m6502_safeEmitLabel (skiplbl);
       m6502_dirtyReg (m6502_reg_a);
@@ -5691,15 +5786,15 @@ genCmp (iCode * ic, iCode * ifx)
       symbol *skiplbl2 = m6502_safeNewiTempLabel (NULL);
 
       if (!needloada)
-        needloada = storeRegTempIfSurv (m6502_reg_a);
+	needloada = storeRegTempIfSurv (m6502_reg_a);
 
-      m6502_emitBranch (br_inst, true_lbl);
+      m6502_emitBranch (br_inst, true_lbl, BR_DEFAULT);
       if (false_lbl)
-        m6502_safeEmitLabel (false_lbl);
+	m6502_safeEmitLabel (false_lbl);
 
       m6502_loadRegFromConst (m6502_reg_a, 0);
       // FIXME: for 6502 change this to beq when optimizing for size
-      m6502_emitBranch ("bra", skiplbl2);
+      m6502_emitBranch ("bra", skiplbl2, 1);
       m6502_safeEmitLabel (true_lbl);
       m6502_loadRegFromConst (m6502_reg_a, 1);
       m6502_safeEmitLabel (skiplbl2);
@@ -5712,7 +5807,6 @@ genCmp (iCode * ic, iCode * ifx)
   m6502_freeAsmop (left, NULL);
   m6502_freeAsmop (result, NULL);
 }
-
 
 /**************************************************************************
  * genCmpEQorNE - equal or not equal comparison
@@ -5743,8 +5837,8 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
 
   opcode = ic->op;
 
-  m6502_emitComment (TRACEGEN, "%s - (%s) ifx:%d",
-                     __func__, nameCmp (opcode), ifx?1:0);
+  emitComment (TRACEGEN, "%s - (%s) ifx:%d",
+		     __func__, nameCmp (opcode), ifx?1:0);
 
   /* assign the amsops */
   m6502_aopOp (left, ic);
@@ -5760,12 +5854,12 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
     {
       // don't swap if left is A
       if(!((AOP_TYPE (left) == AOP_REG) && AOP (left)->aopu.aop_reg[0]->rIdx == A_IDX))
-        {
-          operand *temp = left;
-          left = right;
-          right = temp;
-          opcode = exchangedCmp (opcode);
-        }
+	{
+	  operand *temp = left;
+	  left = right;
+	  right = temp;
+	  opcode = exchangedCmp (opcode);
+	}
     }
 
   size = max (AOP_SIZE (left), AOP_SIZE (right));
@@ -5773,21 +5867,21 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
   if (ifx)
     {
       if (IC_TRUE (ifx))
-        {
-          jlbl = IC_TRUE (ifx);
-          opcode = negatedCmp (opcode);
-        }
+	{
+	  jlbl = IC_TRUE (ifx);
+	  opcode = negatedCmp (opcode);
+	}
       else
-        {
-          /* false label is present */
-          jlbl = IC_FALSE (ifx);
-        }
+	{
+	  /* false label is present */
+	  jlbl = IC_FALSE (ifx);
+	}
     }
 
   if(AOP_TYPE (left) == AOP_REG)
-    m6502_emitComment (TRACEGEN|VVDBG, "   %s - left is reg: %s", __func__, AOP (left)->aopu.aop_reg[offset]->name);
+    emitComment (TRACEGEN|VVDBG, "   %s - left is reg: %s", __func__, AOP (left)->aopu.aop_reg[offset]->name);
   else
-    m6502_emitComment (TRACEGEN|VVDBG, "   %s - left is not not a reg", __func__);
+    emitComment (TRACEGEN|VVDBG, "   %s - left is not not a reg", __func__);
 
   result_equal = (opcode == EQ_OP)?1:0;
 
@@ -5797,67 +5891,67 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
       needloada = storeRegTempIfSurv(m6502_reg_a);
 
       if(IS_AOP_WITH_A(AOP(left)) || AOP_TYPE(left)==AOP_SOF || AOP_TYPE(right)==AOP_SOF)
-        {
-          reg=m6502_reg_a;
+	{
+	  reg=m6502_reg_a;
 
-          if(AOP_TYPE(left)==AOP_SOF || AOP_TYPE(right)==AOP_SOF)
-            needloadx=storeRegTempIfSurv(m6502_reg_x);
-        }
+	  if(AOP_TYPE(left)==AOP_SOF || AOP_TYPE(right)==AOP_SOF)
+	    needloadx=storeRegTempIfSurv(m6502_reg_x);
+	}
       else// if(AOP_TYPE(left)!=AOP_REG)
-        {
-          if(AOP_TYPE(left)!=AOP_REG)
-            {
-              reg=m6502_getFreeIdxReg();
+	{
+	  if(AOP_TYPE(left)!=AOP_REG)
+	    {
+	      reg=m6502_getFreeIdxReg();
 
-              if(!reg)
-                {
-                  reg=m6502_reg_y;
-                  needloady=storeRegTempIfSurv(m6502_reg_y);
-                }
-            }
-          m6502_loadRegFromConst (m6502_reg_a, !result_equal);
-          early_result=true;
-        }
+	      if(!reg)
+		{
+		  reg=m6502_reg_y;
+		  needloady=storeRegTempIfSurv(m6502_reg_y);
+		}
+	    }
+	  m6502_loadRegFromConst (m6502_reg_a, !result_equal);
+	  early_result=true;
+	}
 
       if (AOP_TYPE (right)==AOP_LIT && (ullFromVal (AOP (right)->aopu.aop_lit))==0)
-        m6502_emitComment (TRACEGEN|VVDBG, "    %s - cmp with zero", __func__);
+	emitComment (TRACEGEN|VVDBG, "    %s - cmp with zero", __func__);
 
       for (offset=0; offset<size; offset++)
-        {
-          if (AOP_TYPE (left) == AOP_REG
-              && (AOP (left)->aopu.aop_reg[offset]==m6502_reg_a || AOP_TYPE(right)!=AOP_SOF) )
-            m6502_accopWithAop (m6502_cmp[AOP (left)->aopu.aop_reg[offset]->rIdx], AOP (right), offset);
-          else
-            {
-              m6502_emitComment (TRACEGEN|VVDBG, "    %s - not a reg", __func__);
+	{
+	  if (AOP_TYPE (left) == AOP_REG
+	      && (AOP (left)->aopu.aop_reg[offset]==m6502_reg_a || AOP_TYPE(right)!=AOP_SOF) )
+	    m6502_accopWithAop (m6502_cmp[AOP (left)->aopu.aop_reg[offset]->rIdx], AOP (right), offset);
+	  else
+	    {
+	      emitComment (TRACEGEN|VVDBG, "    %s - not a reg", __func__);
 
-              m6502_loadRegFromAop (reg, AOP (left), offset);
-              m6502_accopWithAop (m6502_cmp[reg->rIdx], AOP (right), offset);
-            }
+	      m6502_loadRegFromAop (reg, AOP (left), offset);
+	      m6502_accopWithAop (m6502_cmp[reg->rIdx], AOP (right), offset);
+	    }
 
-          if (!early_result)
-            m6502_emitBranch ("bne", NE_label);
-          else
-            m6502_emitBranch ("bne", end_label);
-        }
+	  if (!early_result)
+	    m6502_emitBranch ("bne", NE_label, BR_DEFAULT);
+	  else
+	    m6502_emitBranch ("bne", end_label, BR_DEFAULT);
+	}
 
       // set EQ
       m6502_loadRegFromConst (m6502_reg_a, result_equal);
 
       if (!early_result)
-        {
-          // jmp to end
-          m6502_emitBranch ("bra", end_label);
-          m6502_safeEmitLabel (NE_label);
-          // set ne
-          m6502_loadRegFromConst (m6502_reg_a, !result_equal);
-        }
+	{
+	  // jmp to end
+	  m6502_emitBranch ("bra", end_label, 1);
+	  m6502_safeEmitLabel (NE_label);
+	  // set ne
+	  m6502_loadRegFromConst (m6502_reg_a, !result_equal);
+	}
 
       m6502_safeEmitLabel (end_label);
 
       m6502_dirtyReg (m6502_reg_a);
       if (reg)
-        m6502_dirtyReg (reg);
+	m6502_dirtyReg (reg);
 
       m6502_storeRegToFullAop (m6502_reg_a, AOP (result), true);
       m6502_loadOrFreeRegTemp (m6502_reg_y, needloady);
@@ -5868,111 +5962,111 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
     {
       // ifx==true
       if (size==1 && AOP_TYPE (left)!=AOP_SOF && AOP_TYPE (right)!=AOP_SOF)
-        {
-          bool restore_a=false;
-          reg_info *reg = NULL;
+	{
+	  bool restore_a=false;
+	  reg_info *reg = NULL;
 
-          if (AOP_TYPE (left)==AOP_REG)
-            {
-              reg=AOP (left)->aopu.aop_reg[0];
-            }
-          else if (m6502_reg_x->aop&&m6502_sameRegs (m6502_reg_x->aop, AOP (left))&&m6502_reg_x->aopofs==0)
-            {
-              reg=m6502_reg_x;
-            }
-          else if (m6502_reg_y->aop&&m6502_sameRegs (m6502_reg_y->aop, AOP (left))&&m6502_reg_y->aopofs==0)
-            {
-              reg=m6502_reg_y;
-            }
-          else
-            {
-              reg=m6502_getFreeByteReg ();
-              if (!reg)
-                {
-                  reg=m6502_reg_a;
-                  restore_a=storeRegTempIfSurv (m6502_reg_a);
-                }
-              m6502_loadRegFromAop (reg, AOP(left), 0);
-            }
-          m6502_accopWithAop (m6502_cmp[reg->rIdx], AOP(right), 0);
-          if (restore_a)
-            m6502_loadRegTempNoFlags (m6502_reg_a, true);
-        }
+	  if (AOP_TYPE (left)==AOP_REG)
+	    {
+	      reg=AOP (left)->aopu.aop_reg[0];
+	    }
+	  else if (m6502_reg_x->aop&&m6502_sameRegs (m6502_reg_x->aop, AOP (left))&&m6502_reg_x->aopofs==0)
+	    {
+	      reg=m6502_reg_x;
+	    }
+	  else if (m6502_reg_y->aop&&m6502_sameRegs (m6502_reg_y->aop, AOP (left))&&m6502_reg_y->aopofs==0)
+	    {
+	      reg=m6502_reg_y;
+	    }
+	  else
+	    {
+	      reg=m6502_getFreeByteReg ();
+	      if (!reg)
+		{
+		  reg=m6502_reg_a;
+		  restore_a=storeRegTempIfSurv (m6502_reg_a);
+		}
+	      m6502_loadRegFromAop (reg, AOP(left), 0);
+	    }
+	  m6502_accopWithAop (m6502_cmp[reg->rIdx], AOP(right), 0);
+	  if (restore_a)
+	    m6502_loadRegTempNoFlags (m6502_reg_a, true);
+	}
       else
-        // TODO: could clobber A if reg = XA?
-        {
-          for(offset=0; offset<size; offset++)
-            {
-              if (AOP_TYPE (left) == AOP_REG
-                  && (AOP (left)->aopu.aop_reg[offset]==m6502_reg_a || AOP_TYPE (right)!=AOP_SOF) )
-                m6502_accopWithAop (m6502_cmp[AOP (left)->aopu.aop_reg[offset]->rIdx], AOP (right), offset);
-              else
-                {
-                  m6502_emitComment (TRACEGEN|VVDBG, "    %s - left not a reg or right SOF", __func__);
+	// TODO: could clobber A if reg = XA?
+	{
+	  for(offset=0; offset<size; offset++)
+	    {
+	      if (AOP_TYPE (left) == AOP_REG
+		  && (AOP (left)->aopu.aop_reg[offset]==m6502_reg_a || AOP_TYPE (right)!=AOP_SOF) )
+		m6502_accopWithAop (m6502_cmp[AOP (left)->aopu.aop_reg[offset]->rIdx], AOP (right), offset);
+	      else
+		{
+		  emitComment (TRACEGEN|VVDBG, "    %s - left not a reg or right SOF", __func__);
 
-                  // TODO? why do we push when we could cpx?
-                  if (!(AOP_TYPE (left) == AOP_REG && AOP (left)->aopu.aop_reg[offset]->rIdx == A_IDX))
-                    {
-                      if (AOP_TYPE(right) == AOP_REG)
-                        {
-                          m6502_emitComment (TRACEGEN|VVDBG, "   genCmpEQorNE right is reg: %s",AOP (right)->aopu.aop_reg[offset]->name);
-                        }
+		  // TODO? why do we push when we could cpx?
+		  if (!(AOP_TYPE (left) == AOP_REG && AOP (left)->aopu.aop_reg[offset]->rIdx == A_IDX))
+		    {
+		      if (AOP_TYPE(right) == AOP_REG)
+			{
+			  emitComment (TRACEGEN|VVDBG, "   genCmpEQorNE right is reg: %s",AOP (right)->aopu.aop_reg[offset]->name);
+			}
 
-                      // FIXME: always?
-                      //                  storeRegTemp (m6502_reg_a, true);
-                      //                  needloada = true;
-                      needloada = storeRegTempIfSurv (m6502_reg_a);
-                      //m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-                    }
+		      // FIXME: always?
+		      //                  storeRegTemp (m6502_reg_a, true);
+		      //                  needloada = true;
+		      needloada = storeRegTempIfSurv (m6502_reg_a);
+		      //m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+		    }
 
-                  if (m6502_reg_x->aop && m6502_sameRegs (m6502_reg_x->aop, AOP (left))&&m6502_reg_x->aopofs==offset)
-                    {
-                      m6502_accopWithAop ("cpx", AOP (right), offset);
-                    }
-                  else if (m6502_reg_y->aop && m6502_sameRegs (m6502_reg_y->aop, AOP (left))&&m6502_reg_y->aopofs==offset)
-                    {
-                      m6502_accopWithAop ("cpy", AOP (right), offset);
-                    }
-                  else
-                    {
-                      m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-                      m6502_accopWithAop ("cmp", AOP (right), offset);
-                    }
+		  if (m6502_reg_x->aop && m6502_sameRegs (m6502_reg_x->aop, AOP (left))&&m6502_reg_x->aopofs==offset)
+		    {
+		      m6502_accopWithAop ("cpx", AOP (right), offset);
+		    }
+		  else if (m6502_reg_y->aop && m6502_sameRegs (m6502_reg_y->aop, AOP (left))&&m6502_reg_y->aopofs==offset)
+		    {
+		      m6502_accopWithAop ("cpy", AOP (right), offset);
+		    }
+		  else
+		    {
+		      m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
+		      m6502_accopWithAop ("cmp", AOP (right), offset);
+		    }
 
-                  m6502_loadRegTempNoFlags (m6502_reg_a, needloada);
-                  needloada = false;
-                }
-              if (offset<size-1)
-                {
-                  if (!tlbl_NE)
-                    tlbl_NE = m6502_safeNewiTempLabel (NULL);
+		  m6502_loadRegTempNoFlags (m6502_reg_a, needloada);
+		  needloada = false;
+		}
+	      if (offset<size-1)
+		{
+		  if (!tlbl_NE)
+		    tlbl_NE = m6502_safeNewiTempLabel (NULL);
 
-                  m6502_emitBranch ("bne", tlbl_NE);
-                }
-            }
-        }
+		  m6502_emitBranch ("bne", tlbl_NE, BR_DEFAULT);
+		}
+	    }
+	}
 
       if (opcode == EQ_OP)
-        {
-          if (!tlbl_EQ)
-            tlbl_EQ = m6502_safeNewiTempLabel (NULL);
+	{
+	  if (!tlbl_EQ)
+	    tlbl_EQ = m6502_safeNewiTempLabel (NULL);
 
-          m6502_emitBranch ("beq", tlbl_EQ);
-          if (tlbl_NE)
-            m6502_safeEmitLabel (tlbl_NE);
+	  m6502_emitBranch ("beq", tlbl_EQ, BR_DEFAULT);
+	  if (tlbl_NE)
+	    m6502_safeEmitLabel (tlbl_NE);
 
-          m6502_emitBranch ("jmp", jlbl);
-          m6502_safeEmitLabel (tlbl_EQ);
-        }
+	  m6502_emitBranch ("jmp", jlbl, 1);
+	  m6502_safeEmitLabel (tlbl_EQ);
+	}
       else
-        {
-          if (!tlbl_NE)
-            tlbl_NE = m6502_safeNewiTempLabel (NULL);
+	{
+	  if (!tlbl_NE)
+	    tlbl_NE = m6502_safeNewiTempLabel (NULL);
 
-          m6502_emitBranch ("bne", tlbl_NE);
-          m6502_emitBranch ("jmp", jlbl);
-          m6502_safeEmitLabel (tlbl_NE);
-        }
+	  m6502_emitBranch ("bne", tlbl_NE, BR_DEFAULT);
+	  m6502_emitBranch ("jmp", jlbl, 1);
+	  m6502_safeEmitLabel (tlbl_NE);
+	}
 
       /* mark the icode as generated */
       ifx->generated = 1;
@@ -5999,7 +6093,7 @@ static void genAndOp (iCode * ic)
   symbol *tlbl, *tlbl0;
   bool needpulla;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   // TODO: optimize & 0xff as cast when signed
 
@@ -6016,11 +6110,11 @@ static void genAndOp (iCode * ic)
 
   needpulla = pushRegIfSurv (m6502_reg_a);
   asmopToBool (AOP (left), false);
-  m6502_emitBranch ("beq", tlbl0);
+  m6502_emitBranch ("beq", tlbl0, BR_DEFAULT);
   asmopToBool (AOP (right), false);
-  m6502_emitBranch ("beq", tlbl0);
+  m6502_emitBranch ("beq", tlbl0, BR_DEFAULT);
   m6502_loadRegFromConst (m6502_reg_a, 1);
-  m6502_emitBranch ("bra", tlbl);
+  m6502_emitBranch ("bra", tlbl, 1);
   m6502_safeEmitLabel (tlbl0);
   //  m6502_dirtyReg (m6502_reg_a);
   m6502_loadRegFromConst (m6502_reg_a, 0);
@@ -6050,7 +6144,7 @@ static void genOrOp (iCode * ic)
   symbol *tlbl, *tlbl0;
   bool needpulla;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   /* note here that || operations that are in an
      if statement are taken away by backPatchLabels
@@ -6065,11 +6159,11 @@ static void genOrOp (iCode * ic)
 
   needpulla = pushRegIfSurv (m6502_reg_a);
   asmopToBool (AOP (left), false);
-  m6502_emitBranch ("bne", tlbl0);
+  m6502_emitBranch ("bne", tlbl0, BR_DEFAULT);
   asmopToBool (AOP (right), false);
-  m6502_emitBranch ("bne", tlbl0);
+  m6502_emitBranch ("bne", tlbl0, BR_DEFAULT);
   m6502_loadRegFromConst (m6502_reg_a, 0);
-  m6502_emitBranch ("bra", tlbl);
+  m6502_emitBranch ("bra", tlbl, BR_DEFAULT);
   m6502_safeEmitLabel (tlbl0);
   //  m6502_dirtyReg (m6502_reg_a);
   m6502_loadRegFromConst (m6502_reg_a, 1);
@@ -6128,60 +6222,60 @@ static const char * expand_symbols (iCode * ic, const char *inlin)
   while (*p)
     {
       if (inIdent)
-        {
-          if ('_' == *p || isalnum (*p))
-            /* in the middle of identifier */
-            ++p;
-          else
-            {
-              /* end of identifier */
-              symbol *sym, *tempsym;
-              char *symname = Safe_strndup (p + 1, p - begin - 1);
+	{
+	  if ('_' == *p || isalnum (*p))
+	    /* in the middle of identifier */
+	    ++p;
+	  else
+	    {
+	      /* end of identifier */
+	      symbol *sym, *tempsym;
+	      char *symname = Safe_strndup (p + 1, p - begin - 1);
 
-              inIdent = 0;
+	      inIdent = 0;
 
-              tempsym = newSymbol (symname, ic->level);
-              tempsym->block = ic->block;
-              sym = (symbol *) findSymWithLevel (SymbolTab, tempsym);
-              if (!sym)
-                {
-                  dbuf_append (&dbuf, begin, p - begin);
-                }
-              else
-                {
-                  asmop *aop = aopForSym (ic, sym);
-                  const char *l = aopAdrStr (aop, aop->size - 1, true);
+	      tempsym = newSymbol (symname, ic->level);
+	      tempsym->block = ic->block;
+	      sym = (symbol *) findSymWithLevel (SymbolTab, tempsym);
+	      if (!sym)
+		{
+		  dbuf_append (&dbuf, begin, p - begin);
+		}
+	      else
+		{
+		  asmop *aop = aopForSym (ic, sym);
+		  const char *l = aopAdrStr (aop, aop->size - 1, true);
 
-                  if ('#' == *l)
-                    l++;
-                  sym->isref = 1;
-                  if (sym->level && !sym->allocreq && !sym->ismyparm)
-                    {
-                      werror (E_ID_UNDEF, sym->name);
-                      werror (W_CONTINUE,
-                              "  Add 'volatile' to the variable declaration so that it\n"
-                              "  can be referenced within inline assembly");
-                    }
-                  dbuf_append_str (&dbuf, l);
-                }
-              Safe_free (symname);
-              begin = p++;
-            }
-        }
+		  if ('#' == *l)
+		    l++;
+		  sym->isref = 1;
+		  if (sym->level && !sym->allocreq && !sym->ismyparm)
+		    {
+		      werror (E_ID_UNDEF, sym->name);
+		      werror (W_CONTINUE,
+			      "  Add 'volatile' to the variable declaration so that it\n"
+			      "  can be referenced within inline assembly");
+		    }
+		  dbuf_append_str (&dbuf, l);
+		}
+	      Safe_free (symname);
+	      begin = p++;
+	    }
+	}
       else if ('_' == *p)
-        {
-          /* begin of identifier */
-          inIdent = true;
-          if (begin)
-            dbuf_append (&dbuf, begin, p - begin);
-          begin = p++;
-        }
+	{
+	  /* begin of identifier */
+	  inIdent = true;
+	  if (begin)
+	    dbuf_append (&dbuf, begin, p - begin);
+	  begin = p++;
+	}
       else
-        {
-          if (!begin)
-            begin = p;
-          p++;
-        }
+	{
+	  if (!begin)
+	    begin = p;
+	  p++;
+	}
     }
 
   if (begin)
@@ -6200,7 +6294,7 @@ m6502_genInline (iCode * ic)
   const char *expanded;
   bool inComment = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   genLine.lineElement.isInline += (!options.asmpeep);
 
@@ -6210,36 +6304,36 @@ m6502_genInline (iCode * ic)
   while (*bp)
     {
       switch (*bp)
-        {
-        case ';':
-          inComment = true;
-          ++bp;
-          break;
+	{
+	case ';':
+	  inComment = true;
+	  ++bp;
+	  break;
 
-        case '\x87':
-        case '\n':
-          inComment = false;
-          *bp++ = '\0';
-          expanded = expand_symbols (ic, begin);
-          emitcode (expanded, NULL);
-          dbuf_free (expanded);
-          begin = bp;
-          break;
+	case '\x87':
+	case '\n':
+	  inComment = false;
+	  *bp++ = '\0';
+	  expanded = expand_symbols (ic, begin);
+	  emitcode (expanded, NULL);
+	  dbuf_free (expanded);
+	  begin = bp;
+	  break;
 
-        default:
-          /* Add \n for labels, not dirs such as c:\mydir */
-          if (!inComment && (*bp == ':') && (isspace ((unsigned char) bp[1])))
-            {
-              ++bp;
-              *bp = '\0';
-              ++bp;
-              emitcode (begin, NULL);
-              begin = bp;
-            }
-          else
-            ++bp;
-          break;
-        }
+	default:
+	  /* Add \n for labels, not dirs such as c:\mydir */
+	  if (!inComment && (*bp == ':') && (isspace ((unsigned char) bp[1])))
+	    {
+	      ++bp;
+	      *bp = '\0';
+	      ++bp;
+	      emitcode (begin, NULL);
+	      begin = bp;
+	    }
+	  else
+	    ++bp;
+	  break;
+	}
     }
   if (begin != bp)
     {
@@ -6267,7 +6361,7 @@ genGetByte (const iCode *ic)
   operand *result = IC_RESULT (ic);
   int offset;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (left, ic);
   m6502_aopOp (right, ic);
@@ -6292,7 +6386,7 @@ genGetWord (const iCode *ic)
   operand *result = IC_RESULT (ic);
   int offset;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (left, ic);
   m6502_aopOp (right, ic);
@@ -6311,7 +6405,8 @@ genGetWord (const iCode *ic)
  * decodePointerOffset - decode a pointer offset operand into a
  *                    literal offset and a rematerializable offset
  *************************************************************************/
-static void decodePointerOffset (operand * opOffset, int * litOffset, char ** rematOffset)
+static void
+decodePointerOffset (operand * opOffset, int * litOffset, char ** rematOffset)
 {
   *litOffset = 0;
   *rematOffset = NULL;
@@ -6328,9 +6423,9 @@ static void decodePointerOffset (operand * opOffset, int * litOffset, char ** re
       asmop * aop = aopForRemat (OP_SYMBOL (opOffset));
 
       if (aop->type == AOP_LIT)
-        *litOffset = (int) floatFromVal (aop->aopu.aop_lit);
+	*litOffset = (int) floatFromVal (aop->aopu.aop_lit);
       else if (aop->type == AOP_IMMD)
-        *rematOffset = aop->aopu.aop_immd;
+	*rematOffset = aop->aopu.aop_immd;
     }
   else
     wassertl (0, "Pointer get/set with non-constant offset");
@@ -6351,25 +6446,26 @@ static void bitAConst(int val)
     {
       reg_info *reg=m6502_getFreeByteReg();
       if(reg)
-        {
-          m6502_loadRegFromConst(reg,val);
-          storeRegTempAlways (reg, true);
-          m6502_emitRegTempOp ("bit", m6502_getLastTempOfs() );
-          m6502_loadRegTemp(NULL);
-        }
+	{
+	  m6502_loadRegFromConst(reg,val);
+	  storeRegTempAlways (reg, true);
+	  m6502_emitRegTempOp ("bit", m6502_getLastTempOfs() );
+	  m6502_loadRegTemp(NULL);
+	}
       else
-        {
-          storeRegTemp (m6502_reg_a, true);
-          m6502_emitOp ("and", IMMDFMT, (unsigned int)val);
-          m6502_loadRegTempNoFlags (m6502_reg_a, true);
-        }
+	{
+	  storeRegTemp (m6502_reg_a, true);
+	  m6502_emitOp ("and", IMMDFMT, (unsigned int)val);
+	  m6502_loadRegTempNoFlags (m6502_reg_a, true);
+	}
     }
 }
 
 /**************************************************************************
  * genUnpackBits - generates code for unpacking bits
  *************************************************************************/
-static void genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
+static void
+genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
 {
   int offset = 0;               /* result byte offset */
   int rsize;                    /* result size */
@@ -6385,7 +6481,7 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
   char * ptr_str;
   int yoff;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   etype = getSpec (operandType (result));
@@ -6409,7 +6505,7 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
       yoff=litOffset;
     }
   else if(IS_AOP_XA(AOP(left)) && litOffset< 248 && !rematOffset
-          && m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR)
+	  && m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR)
     {
       ptr_str = m6502_reg_a->aop->aopu.aop_dir;
       yoff=litOffset;
@@ -6427,7 +6523,7 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
       m6502_loadRegFromConst(m6502_reg_y, yoff);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
       if (blen < 8)
-        m6502_emitOp ("and", IMMDFMT, (((unsigned char) - 1) >> (8 - blen)) << bstr);
+	m6502_emitOp ("and", IMMDFMT, (((unsigned char) - 1) >> (8 - blen)) << bstr);
 
       //      m6502_emitOp("php", "");//TODO
       m6502_loadOrFreeRegTemp (m6502_reg_y, needpully);
@@ -6451,15 +6547,15 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
       m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - blen));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
-        {
-          // signed bitfield
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	{
+	  // signed bitfield
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
 
-          bitAConst(1 << (blen - 1));
-          m6502_emitBranch ("beq", tlbl);
-          m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << blen));
-          m6502_safeEmitLabel (tlbl);
-        }
+	  bitAConst(1 << (blen - 1));
+	  m6502_emitBranch ("beq", tlbl, BR_DEFAULT);
+	  m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << blen));
+	  m6502_safeEmitLabel (tlbl);
+	}
       m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
       goto finish;
     }
@@ -6471,9 +6567,9 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
       m6502_loadRegFromConst(m6502_reg_y, yoff + offset);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
       if (rlen > 8 && AOP_TYPE (result) == AOP_REG)
-        m6502_pushReg (m6502_reg_a, true);
+	m6502_pushReg (m6502_reg_a, true);
       else
-        m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
       offset++;
     }
 
@@ -6485,15 +6581,15 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
       m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - rlen));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
-        {
-          /* signed bitfield */
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
-          // FIXME: works but very ugly
-          bitAConst(1 << (rlen - 1));
-          m6502_emitBranch ("beq", tlbl);
-          m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << rlen));
-          m6502_safeEmitLabel (tlbl);
-        }
+	{
+	  /* signed bitfield */
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	  // FIXME: works but very ugly
+	  bitAConst(1 << (rlen - 1));
+	  m6502_emitBranch ("beq", tlbl, BR_DEFAULT);
+	  m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << rlen));
+	  m6502_safeEmitLabel (tlbl);
+	}
       m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
     }
   if (blen > 8 && AOP_TYPE (result) == AOP_REG)
@@ -6506,17 +6602,17 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
     {
       rsize -= offset;
       if (SPEC_USIGN (etype) || IS_BOOLEAN (etype))
-        {
-          while (rsize--)
-            m6502_storeConstToAop (0, AOP (result), offset++);
-        }
+	{
+	  while (rsize--)
+	    m6502_storeConstToAop (0, AOP (result), offset++);
+	}
       else
-        {
-          /* signed bitfield: sign extension with 0x00 or 0xff */
-          m6502_signExtendReg(m6502_reg_a);
-          while (rsize--)
-            m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
-        }
+	{
+	  /* signed bitfield: sign extension with 0x00 or 0xff */
+	  m6502_signExtendReg(m6502_reg_a);
+	  while (rsize--)
+	    m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
+	}
     }
 
   m6502_loadOrFreeRegTemp (m6502_reg_y, needpully);
@@ -6527,7 +6623,8 @@ static void genUnpackBits (operand * result, operand * left, operand * right, iC
 /**************************************************************************
  * genUnpackBitsImmed - generates code for unpacking bits
  *************************************************************************/
-static void genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic, iCode * ifx)
+static void
+genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic, iCode * ifx)
 {
   int size;
   int offset = 0;               /* result byte offset */
@@ -6543,7 +6640,7 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
   bool assigned_a = false;
   bool needpulla = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   wassert (rematOffset==NULL);
@@ -6567,51 +6664,51 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
   if (blen == 1 && derefaop->type == AOP_DIR)
     {
       if (!ifx && bstr)
-        {
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	{
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
 
-          // FIXME: unimplemented
-          m6502_loadRegFromConst (m6502_reg_a, 0);
-          m6502_unimplemented("genUnpackBitsImmed");
-          //          m6502_emitOp ("brclr", "#%d,%s,%05d$", bstr, aopAdrStr (derefaop, 0, false), m6502_safeLabelNum ((tlbl)));
-          if (SPEC_USIGN (etype))
-            m6502_rmwWithReg ("inc", m6502_reg_a);
-          else
-            m6502_rmwWithReg ("dec", m6502_reg_a);
+	  // FIXME: unimplemented
+	  m6502_loadRegFromConst (m6502_reg_a, 0);
+	  m6502_unimplemented("genUnpackBitsImmed");
+	  //          m6502_emitOp ("brclr", "#%d,%s,%05d$", bstr, aopAdrStr (derefaop, 0, false), m6502_safeLabelNum ((tlbl)));
+	  if (SPEC_USIGN (etype))
+	    m6502_rmwWithReg ("inc", m6502_reg_a);
+	  else
+	    m6502_rmwWithReg ("dec", m6502_reg_a);
 
-          m6502_safeEmitLabel (tlbl);
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
-          if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
-            assigned_a = true;
+	  m6502_safeEmitLabel (tlbl);
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	  if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
+	    assigned_a = true;
 
-          m6502_freeReg (m6502_reg_a);
-          offset++;
-          goto finish;
-        }
+	  m6502_freeReg (m6502_reg_a);
+	  offset++;
+	  goto finish;
+	}
       else if (ifx)
-        {
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
-          symbol *jlbl;
-          char *inst;
+	{
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	  symbol *jlbl;
+	  char *inst;
 
-          // FIXME
-          if (IC_TRUE (ifx))
-            {
-              jlbl = IC_TRUE (ifx);
-              inst = "brclr";
-            }
-          else
-            {
-              jlbl = IC_FALSE (ifx);
-              inst = "brset";
-            }
-          m6502_emitOp (inst, "#%d,%s,%05d$", bstr, aopAdrStr (derefaop, 0, false), m6502_safeLabelNum ((tlbl)));
-          m6502_emitBranch ("jmp", jlbl);
-          m6502_safeEmitLabel (tlbl);
-          ifx->generated = 1;
-          offset++;
-          goto finish;
-        }
+	  // FIXME
+	  if (IC_TRUE (ifx))
+	    {
+	      jlbl = IC_TRUE (ifx);
+	      inst = "brclr";
+	    }
+	  else
+	    {
+	      jlbl = IC_FALSE (ifx);
+	      inst = "brset";
+	    }
+	  m6502_emitOp (inst, "#%d,%s,%05d$", bstr, aopAdrStr (derefaop, 0, false), m6502_safeLabelNum ((tlbl)));
+	  m6502_emitBranch ("jmp", jlbl, 1);
+	  m6502_safeEmitLabel (tlbl);
+	  ifx->generated = 1;
+	  offset++;
+	  goto finish;
+	}
     }
 #endif
 
@@ -6620,27 +6717,27 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
     {
       m6502_loadRegFromAop (m6502_reg_a, derefaop, 0);
       if (!ifx)
-        {
-          // TODO: inefficient if just getting flags
-          m6502_AccRsh (bstr, false);
-          m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - blen));
-          if (!SPEC_USIGN (etype)&&!IS_BOOLEAN(etype))
-            {
-              /* signed bitfield */
-              symbol *tlbl = m6502_safeNewiTempLabel (NULL);
-              bitAConst(1 << (blen - 1));
-              m6502_emitBranch ("beq", tlbl);
-              m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << blen));
-              m6502_safeEmitLabel (tlbl);
-            }
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
-          if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
-            assigned_a = true;
-        }
+	{
+	  // TODO: inefficient if just getting flags
+	  m6502_AccRsh (bstr, false);
+	  m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - blen));
+	  if (!SPEC_USIGN (etype)&&!IS_BOOLEAN(etype))
+	    {
+	      /* signed bitfield */
+	      symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	      bitAConst(1 << (blen - 1));
+	      m6502_emitBranch ("beq", tlbl, BR_DEFAULT);
+	      m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << blen));
+	      m6502_safeEmitLabel (tlbl);
+	    }
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	  if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
+	    assigned_a = true;
+	}
       else
-        {
-          m6502_emitOp ("and", IMMDFMT, (((unsigned char) - 1) >> (8 - blen)) << bstr);
-        }
+	{
+	  m6502_emitOp ("and", IMMDFMT, (((unsigned char) - 1) >> (8 - blen)) << bstr);
+	}
       offset++;
       goto finish;
     }
@@ -6650,21 +6747,21 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
   for (rlen = blen; rlen >= 8; rlen -= 8)
     {
       if (assigned_a && !delayed_a)
-        {
-          m6502_pushReg (m6502_reg_a, true);
-          delayed_a = true;
-        }
+	{
+	  m6502_pushReg (m6502_reg_a, true);
+	  delayed_a = true;
+	}
       m6502_loadRegFromAop (m6502_reg_a, derefaop, offset);
       if (!ifx)
-        {
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
-          if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
-            assigned_a = true;
-        }
+	{
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	  if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
+	    assigned_a = true;
+	}
       else
-        {
-          m6502_emitCmp(m6502_reg_a, 0);
-        }
+	{
+	  m6502_emitCmp(m6502_reg_a, 0);
+	}
       offset++;
     }
 
@@ -6672,25 +6769,25 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
   if (rlen)
     {
       if (assigned_a && !delayed_a)
-        {
-          m6502_pushReg (m6502_reg_a, true);
-          delayed_a = true;
-        }
+	{
+	  m6502_pushReg (m6502_reg_a, true);
+	  delayed_a = true;
+	}
       m6502_loadRegFromAop (m6502_reg_a, derefaop, offset);
       m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - rlen));
       if (!SPEC_USIGN (etype))
-        {
-          /* signed bitfield */
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	{
+	  /* signed bitfield */
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
 
-          bitAConst (1 << (rlen - 1));
-          m6502_emitBranch ("beq", tlbl);
-          m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << rlen));
-          m6502_safeEmitLabel (tlbl);
-        }
+	  bitAConst (1 << (rlen - 1));
+	  m6502_emitBranch ("beq", tlbl, BR_DEFAULT);
+	  m6502_emitOp ("ora", IMMDFMT, (unsigned char) (0xff << rlen));
+	  m6502_safeEmitLabel (tlbl);
+	}
       m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
       if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
-        assigned_a = true;
+	assigned_a = true;
       offset++;
     }
 
@@ -6699,23 +6796,23 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
     {
       rsize -= offset;
       if (SPEC_USIGN (etype))
-        {
-          while (rsize--)
-            m6502_storeConstToAop (0, AOP (result), offset++);
-        }
+	{
+	  while (rsize--)
+	    m6502_storeConstToAop (0, AOP (result), offset++);
+	}
       else
-        {
-          if (assigned_a && !delayed_a)
-            {
-              m6502_pushReg (m6502_reg_a, true);
-              delayed_a = true;
-            }
+	{
+	  if (assigned_a && !delayed_a)
+	    {
+	      m6502_pushReg (m6502_reg_a, true);
+	      delayed_a = true;
+	    }
 
-          /* signed bitfield: sign extension with 0x00 or 0xff */
-          m6502_signExtendReg(m6502_reg_a);
-          while (rsize--)
-            m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
-        }
+	  /* signed bitfield: sign extension with 0x00 or 0xff */
+	  m6502_signExtendReg(m6502_reg_a);
+	  while (rsize--)
+	    m6502_storeRegToAop (m6502_reg_a, AOP (result), offset++);
+	}
     }
 
   m6502_freeAsmop (NULL, derefaop);
@@ -6734,7 +6831,8 @@ static void genUnpackBitsImmed (operand * left, operand *right, operand * result
 /**************************************************************************
  * genDataPointerGet - generates code when ptr offset is known
  *************************************************************************/
-static void genDataPointerGet (operand * left, operand * right, operand * result, iCode * ic, iCode * ifx)
+static void
+genDataPointerGet (operand * left, operand * right, operand * result, iCode * ic, iCode * ifx)
 {
   int size;
   int litOffset = 0;
@@ -6742,7 +6840,7 @@ static void genDataPointerGet (operand * left, operand * right, operand * result
   asmop *derefaop;
   bool needpulla = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   wassert (rematOffset==NULL);
@@ -6761,12 +6859,12 @@ static void genDataPointerGet (operand * left, operand * right, operand * result
   if (IS_AOP_XY (AOP (result)))
     m6502_loadRegFromAop (m6502_reg_xy, derefaop, 0);
   else while (size--)
-         {
-           if (!ifx)
-             m6502_transferAopAop (derefaop, size, AOP (result), size);
-           else
-             m6502_loadRegFromAop (m6502_reg_a, derefaop, size);
-         }
+	 {
+	   if (!ifx)
+	     m6502_transferAopAop (derefaop, size, AOP (result), size);
+	   else
+	     m6502_loadRegFromAop (m6502_reg_a, derefaop, size);
+	 }
 
   m6502_freeAsmop (NULL, derefaop);
   m6502_freeAsmop (result, NULL);
@@ -6779,14 +6877,15 @@ static void genDataPointerGet (operand * left, operand * right, operand * result
   else
     {
       if (needpulla)
-        m6502_loadRegTemp (NULL);
+	m6502_loadRegTemp (NULL);
     }
 }
 
 /**************************************************************************
  * genPointerGet - generate code for pointer get
  *************************************************************************/
-static void genPointerGet (iCode * ic, iCode * ifx)
+static void
+genPointerGet (iCode * ic, iCode * ifx)
 {
   operand *right  = IC_RIGHT (ic);
   operand *left = IC_LEFT (ic);
@@ -6797,7 +6896,7 @@ static void genPointerGet (iCode * ic, iCode * ifx)
   bool bit_field = IS_BITVAR (operandType (result)) && (SPEC_BLEN (operandType (result))%8);
   bool needpulla = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
   // result = *(left (register offset) + right (remat+literal_offset) )
 
   size = getSize (operandType (result));
@@ -6813,9 +6912,9 @@ static void genPointerGet (iCode * ic, iCode * ifx)
     {
       /* if result is bit variable type */
       if (bit_field)
-        genUnpackBitsImmed (left, right, result, ic, ifx);
+	genUnpackBitsImmed (left, right, result, ic, ifx);
       else
-        genDataPointerGet (left, right, result, ic, ifx);
+	genDataPointerGet (left, right, result, ic, ifx);
 
       goto release;
     }
@@ -6836,10 +6935,10 @@ static void genPointerGet (iCode * ic, iCode * ifx)
   if (litOffset & 0x8000)
     litOffset = 0x10000 - litOffset;
 
-  m6502_emitComment (TRACEGEN|VVDBG, "  %s src: %s size=%d loff=%d rmoff=%s",
-                     __func__, aopName(AOP(left)), size, litOffset, rematOffset );
-  m6502_emitComment (TRACEGEN|VVDBG, "  %s dst: %s size=%d",
-                     __func__, aopName(AOP(result)), AOP_SIZE(result) );
+  emitComment (TRACEGEN|VVDBG, "  %s src: %s size=%d loff=%d rmoff=%s",
+		     __func__, aopName(AOP(left)), size, litOffset, rematOffset );
+  emitComment (TRACEGEN|VVDBG, "  %s dst: %s size=%d",
+		     __func__, aopName(AOP(result)), AOP_SIZE(result) );
 
   if ( m6502_findRegAop(AOP(result), 0) == m6502_reg_a )
     m6502_dirtyReg(m6502_reg_a);
@@ -6853,17 +6952,17 @@ static void genPointerGet (iCode * ic, iCode * ifx)
       char lstring[3] ="??";
 
       if (AOP(left)->aopu.aop_reg[0]->isLitConst)
-        sprintf(lstring,"%02x",AOP(left)->aopu.aop_reg[0]->litConst);
+	sprintf(lstring,"%02x",AOP(left)->aopu.aop_reg[0]->litConst);
 
       if (AOP_SIZE(left) == 2)
-        {
-          if (AOP(left)->aopu.aop_reg[1]->isLitConst)
-            sprintf(hstring,"%02x",AOP(left)->aopu.aop_reg[1]->litConst);
-          else
-            sprintf(hstring,"??");
-        }
-      m6502_emitComment (TRACEGEN|VVDBG, "    %s (%s) = 0x%s%s",
-                         __func__, aopName(AOP(left)), hstring, lstring );
+	{
+	  if (AOP(left)->aopu.aop_reg[1]->isLitConst)
+	    sprintf(hstring,"%02x",AOP(left)->aopu.aop_reg[1]->litConst);
+	  else
+	    sprintf(hstring,"??");
+	}
+      emitComment (TRACEGEN|VVDBG, "    %s (%s) = 0x%s%s",
+			 __func__, aopName(AOP(left)), hstring, lstring );
 
     }
 
@@ -6871,88 +6970,88 @@ static void genPointerGet (iCode * ic, iCode * ifx)
       && !rematOffset && litOffset >= 0 && litOffset <= 256-size)
     {
       // pointer is already in zero page & 8-bit offset
-      m6502_emitComment (TRACEGEN|VVDBG, "      %s - pointer already in zp", __func__);
+      emitComment (TRACEGEN|VVDBG, "      %s - pointer already in zp", __func__);
       bool needloady = storeRegTempIfSurv(m6502_reg_y);
 
 #if 0
       // seem to make perf worse
       if (size == 1 && litOffset == 0
-          && ( /*m6502_reg_x->isDead || */ (m6502_reg_x->isLitConst && m6502_reg_x->litConst == 0) ) )
-        {
-          // [aa,x] x == 0
-          m6502_loadRegFromConst(m6502_reg_x,0);
-          m6502_emitOp ("lda", "[%s,x]", aopAdrStr ( AOP(left), 0, true ) );
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
-          goto release;
-        }
+	  && ( /*m6502_reg_x->isDead || */ (m6502_reg_x->isLitConst && m6502_reg_x->litConst == 0) ) )
+	{
+	  // [aa,x] x == 0
+	  m6502_loadRegFromConst(m6502_reg_x,0);
+	  m6502_emitOp ("lda", "[%s,x]", aopAdrStr ( AOP(left), 0, true ) );
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
+	  goto release;
+	}
 #endif
 
       if ( m6502_sameRegs(AOP(left), AOP(result)) )
-        {
-          // pointer and destination is the same - need avoid overwriting
-          m6502_emitComment (TRACEGEN|VVDBG, "    %s - sameregs off:%d",
-                             __func__, litOffset);
+	{
+	  // pointer and destination is the same - need avoid overwriting
+	  emitComment (TRACEGEN|VVDBG, "    %s - sameregs off:%d",
+			     __func__, litOffset);
 
-          if (m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR
-              && m6502_sameRegs(m6502_reg_a->aop, AOP(result)) )
-            {
-              m6502_emitComment (TRACEGEN|VVDBG, "    %s - dirty A", __func__);
-              m6502_dirtyReg (m6502_reg_a);
-            }
-          needpulla = storeRegTempIfSurv (m6502_reg_a);
+	  if (m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR
+	      && m6502_sameRegs(m6502_reg_a->aop, AOP(result)) )
+	    {
+	      emitComment (TRACEGEN|VVDBG, "    %s - dirty A", __func__);
+	      m6502_dirtyReg (m6502_reg_a);
+	    }
+	  needpulla = storeRegTempIfSurv (m6502_reg_a);
 
-          for (int i=size-1; i>=0; i--)
-            {
-              m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
-              m6502_emitOp ("lda", INDFMT_IY, AOP(left)->aopu.aop_dir);
-              if (i>1)
-                {
-                  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
-                }
-              else if (i==1)
-                {
-                  m6502_fastSaveAi(m6502_reg_x);
-                }
-              else if (i==0)
-                {
-                  m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
-                  if (size>1)
-                    {
-                      m6502_fastRestoreA();
-                      m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
-                    }
-                }
-            }
-        }
+	  for (int i=size-1; i>=0; i--)
+	    {
+	      m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
+	      m6502_emitOp ("lda", INDFMT_IY, AOP(left)->aopu.aop_dir);
+	      if (i>1)
+		{
+		  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
+		}
+	      else if (i==1)
+		{
+		  m6502_fastSaveAi(m6502_reg_x);
+		}
+	      else if (i==0)
+		{
+		  m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
+		  if (size>1)
+		    {
+		      m6502_fastRestoreA();
+		      m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
+		    }
+		}
+	    }
+	}
       else
-        {
-          // otherwise use [aa],y
-          if (!IS_AOP_WITH_A(AOP(result)))
-            needpulla = storeRegTempIfSurv (m6502_reg_a);
+	{
+	  // otherwise use [aa],y
+	  if (!IS_AOP_WITH_A(AOP(result)))
+	    needpulla = storeRegTempIfSurv (m6502_reg_a);
 
-          if (IS_AOP_XA(AOP(result)) || IS_AOP_XY(AOP(result)))
-            {
-              // reverse order so A is last
-              m6502_emitComment (TRACEGEN|VVDBG, "    %s: dest XA/XY", __func__);
-              for (int i=size-1; i>=0; i--)
-                {
-                  m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
-                  m6502_emitOp ("lda", INDFMT_IY, aopAdrStr ( AOP(left), 0, true ) );
-                  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
-                }
-            }
-          else
-            {
-              // forward order
-              m6502_emitComment (TRACEGEN|VVDBG, "    %s: dest generic", __func__);
-              for (int i=0; i<size; i++)
-                {
-                  m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
-                  m6502_emitOp ("lda", INDFMT_IY, aopAdrStr ( AOP(left), 0, true ) );
-                  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
-                }
-            }
-        }
+	  if (IS_AOP_XA(AOP(result)) || IS_AOP_XY(AOP(result)))
+	    {
+	      // reverse order so A is last
+	      emitComment (TRACEGEN|VVDBG, "    %s: dest XA/XY", __func__);
+	      for (int i=size-1; i>=0; i--)
+		{
+		  m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
+		  m6502_emitOp ("lda", INDFMT_IY, aopAdrStr ( AOP(left), 0, true ) );
+		  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
+		}
+	    }
+	  else
+	    {
+	      // forward order
+	      emitComment (TRACEGEN|VVDBG, "    %s: dest generic", __func__);
+	      for (int i=0; i<size; i++)
+		{
+		  m6502_loadRegFromConst(m6502_reg_y, litOffset + i);
+		  m6502_emitOp ("lda", INDFMT_IY, aopAdrStr ( AOP(left), 0, true ) );
+		  m6502_storeRegToAop (m6502_reg_a, AOP (result), i);
+		}
+	    }
+	}
       m6502_loadOrFreeRegTemp (m6502_reg_a, needpulla);
       m6502_loadOrFreeRegTemp (m6502_reg_y, needloady);
       goto release;
@@ -6963,131 +7062,131 @@ static void genPointerGet (iCode * ic, iCode * ifx)
   // allow index to be in memory
   if (rematOffset
       && ( AOP_SIZE(left)==1
-           || ( AOP_TYPE(left) == AOP_REG && AOP(left)->aopu.aop_reg[1]->isLitConst ) ) )
+	   || ( AOP_TYPE(left) == AOP_REG && AOP(left)->aopu.aop_reg[1]->isLitConst ) ) )
 #else
     // index can only be a register
     if (AOP_TYPE(left) == AOP_REG &&
-        (AOP_SIZE(left) == 1|| AOP(left)->aopu.aop_reg[1]->isLitConst ))
+	(AOP_SIZE(left) == 1|| AOP(left)->aopu.aop_reg[1]->isLitConst ))
 #endif
       {
-        m6502_emitComment (TRACEGEN|VVDBG,"    %s - absolute with 8-bit index", __func__);
-        unsigned int hi_offset=0;
-        char *dst_reg;
-        char idx_reg;
+	emitComment (TRACEGEN|VVDBG,"    %s - absolute with 8-bit index", __func__);
+	unsigned int hi_offset=0;
+	char *dst_reg;
+	char idx_reg;
 
-        if(!rematOffset)
-          rematOffset="0x0000";
+	if(!rematOffset)
+	  rematOffset="0x0000";
 
-        if(AOP_SIZE(left)==2)
-          {
-            hi_offset=(AOP(left)->aopu.aop_reg[1]->litConst)<<8;
-            m6502_freeReg(m6502_reg_x);
-          }
+	if(AOP_SIZE(left)==2)
+	  {
+	    hi_offset=(AOP(left)->aopu.aop_reg[1]->litConst)<<8;
+	    m6502_freeReg(m6502_reg_x);
+	  }
 
-        if(AOP_TYPE(left)==AOP_REG)
-          {
-            switch(AOP(left)->aopu.aop_reg[0]->rIdx)
-              {
-              case X_IDX: idx_reg='x'; break;
-              case Y_IDX: idx_reg='y'; break;
-              case A_IDX: idx_reg='A'; break;
-              default: idx_reg='E'; break;
-              }
-          }
-        else
-          {
-            idx_reg='M';
-          }
+	if(AOP_TYPE(left)==AOP_REG)
+	  {
+	    switch(AOP(left)->aopu.aop_reg[0]->rIdx)
+	      {
+	      case X_IDX: idx_reg='x'; break;
+	      case Y_IDX: idx_reg='y'; break;
+	      case A_IDX: idx_reg='A'; break;
+	      default: idx_reg='E'; break;
+	      }
+	  }
+	else
+	  {
+	    idx_reg='M';
+	  }
 
-        if(IS_AOP_XA(AOP(result)))
-          {
-            if(idx_reg=='A')
-              m6502_transferRegReg(m6502_reg_a, m6502_reg_y, true);
-            idx_reg='y';
-            dst_reg="lda";
-          }
-        else if(AOP_TYPE(result)==AOP_REG)
-          {
-            switch(AOP(result)->aopu.aop_reg[0]->rIdx)
-              {
-              case A_IDX: dst_reg="lda"; break;
-              case X_IDX: dst_reg="ldx"; break;
-              case Y_IDX: dst_reg="ldy"; break;
-              default: dst_reg="ERROR"; break;
-              }
-          }
-        else
-          {
-            dst_reg="MEM";
-          }
+	if(IS_AOP_XA(AOP(result)))
+	  {
+	    if(idx_reg=='A')
+	      m6502_transferRegReg(m6502_reg_a, m6502_reg_y, true);
+	    idx_reg='y';
+	    dst_reg="lda";
+	  }
+	else if(AOP_TYPE(result)==AOP_REG)
+	  {
+	    switch(AOP(result)->aopu.aop_reg[0]->rIdx)
+	      {
+	      case A_IDX: dst_reg="lda"; break;
+	      case X_IDX: dst_reg="ldx"; break;
+	      case Y_IDX: dst_reg="ldy"; break;
+	      default: dst_reg="ERROR"; break;
+	      }
+	  }
+	else
+	  {
+	    dst_reg="MEM";
+	  }
 
-        bool px = false;
-        bool py = false;
-        bool pa = false;
+	bool px = false;
+	bool py = false;
+	bool pa = false;
 
-        if(idx_reg=='A' || idx_reg=='M')
-          {
-            if(idx_reg=='A' && m6502_reg_a->aop==&m6502_tsxaop && AOP_TYPE(result)==AOP_SOF)
-              {
-                // A is a stack offset
-                idx_reg='x';
-                px = storeRegTempIfSurv(m6502_reg_x);
-                m6502_emitTSX();
-                hi_offset+=(m6502_reg_a->stackOffset-m6502_reg_x->stackOffset);
-                m6502_emitComment (TRACEGEN|VVDBG, "    %s: sofx:%d  sofa:%d  sof:%d",
-                                   __func__, m6502_reg_x->stackOffset, m6502_reg_a->stackOffset,
-                                   m6502_reg_a->stackOffset-m6502_reg_x->stackOffset);
-              }
-            else if(dst_reg[2]=='x' || m6502_reg_x->aop==&m6502_tsxaop || AOP_TYPE(result)==AOP_SOF)
-              {
-                py = storeRegTempIfSurv(m6502_reg_y);
-                m6502_loadRegFromAop(m6502_reg_y, AOP(left), 0 );
-                idx_reg='y';
-                if(AOP_TYPE(result)==AOP_SOF)
-                  px = storeRegTempIfSurv(m6502_reg_x);
-              }
-            else
-              {
-                // FIXME: should check for a free reg to avoid saving if possible
-                px = storeRegTempIfSurv(m6502_reg_x);
-                m6502_loadRegFromAop(m6502_reg_x, AOP(left), 0 );
-                idx_reg='x';
-              }
-          }
+	if(idx_reg=='A' || idx_reg=='M')
+	  {
+	    if(idx_reg=='A' && m6502_reg_a->aop==&m6502_tsxaop && AOP_TYPE(result)==AOP_SOF)
+	      {
+		// A is a stack offset
+		idx_reg='x';
+		px = storeRegTempIfSurv(m6502_reg_x);
+		m6502_emitTSX();
+		hi_offset+=(m6502_reg_a->stackOffset-m6502_reg_x->stackOffset);
+		emitComment (TRACEGEN|VVDBG, "    %s: sofx:%d  sofa:%d  sof:%d",
+				   __func__, m6502_reg_x->stackOffset, m6502_reg_a->stackOffset,
+				   m6502_reg_a->stackOffset-m6502_reg_x->stackOffset);
+	      }
+	    else if(dst_reg[2]=='x' || m6502_reg_x->aop==&m6502_tsxaop || AOP_TYPE(result)==AOP_SOF)
+	      {
+		py = storeRegTempIfSurv(m6502_reg_y);
+		m6502_loadRegFromAop(m6502_reg_y, AOP(left), 0 );
+		idx_reg='y';
+		if(AOP_TYPE(result)==AOP_SOF)
+		  px = storeRegTempIfSurv(m6502_reg_x);
+	      }
+	    else
+	      {
+		// FIXME: should check for a free reg to avoid saving if possible
+		px = storeRegTempIfSurv(m6502_reg_x);
+		m6502_loadRegFromAop(m6502_reg_x, AOP(left), 0 );
+		idx_reg='x';
+	      }
+	  }
 
-        if(dst_reg[2] == idx_reg || dst_reg[0]=='M')
-          {
-            //             m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
-            //             dst_reg="lda";
-            pa = storeRegTempIfSurv(m6502_reg_a);
-            for(offset=0; offset<AOP_SIZE(result); offset++)
-              {
-                m6502_emitOp("lda", "(%s+0x%04x+%d),%c",
-                             rematOffset, litOffset+hi_offset, offset, idx_reg );
-                m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
-              }
-            m6502_loadOrFreeRegTemp(m6502_reg_a,pa);
-          }
-        else
-          {
-            m6502_emitOp(dst_reg, "(%s+0x%04x+%d),%c",
-                         rematOffset, litOffset+hi_offset, 0, idx_reg );
-            if(IS_AOP_XA(AOP(result)))
-              {
-                m6502_emitOp("ldx", "(%s+0x%04x+%d),%c",
-                             rematOffset, litOffset+hi_offset, 1, idx_reg );
-              }
-            if(IS_AOP_XY(AOP(result)))
-              {
-                m6502_emitOp("lda", "(%s+0x%04x+%d),%c",
-                             rematOffset, litOffset+hi_offset, 1, idx_reg );
-                m6502_transferRegReg(m6502_reg_a, m6502_reg_x, true);
-              }
-          }
+	if(dst_reg[2] == idx_reg || dst_reg[0]=='M')
+	  {
+	    //             m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
+	    //             dst_reg="lda";
+	    pa = storeRegTempIfSurv(m6502_reg_a);
+	    for(offset=0; offset<AOP_SIZE(result); offset++)
+	      {
+		m6502_emitOp("lda", "(%s+0x%04x+%d),%c",
+			     rematOffset, litOffset+hi_offset, offset, idx_reg );
+		m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	      }
+	    m6502_loadOrFreeRegTemp(m6502_reg_a,pa);
+	  }
+	else
+	  {
+	    m6502_emitOp(dst_reg, "(%s+0x%04x+%d),%c",
+			 rematOffset, litOffset+hi_offset, 0, idx_reg );
+	    if(IS_AOP_XA(AOP(result)))
+	      {
+		m6502_emitOp("ldx", "(%s+0x%04x+%d),%c",
+			     rematOffset, litOffset+hi_offset, 1, idx_reg );
+	      }
+	    if(IS_AOP_XY(AOP(result)))
+	      {
+		m6502_emitOp("lda", "(%s+0x%04x+%d),%c",
+			     rematOffset, litOffset+hi_offset, 1, idx_reg );
+		m6502_transferRegReg(m6502_reg_a, m6502_reg_x, true);
+	      }
+	  }
 
-        m6502_loadOrFreeRegTemp(m6502_reg_x,px);
-        m6502_loadOrFreeRegTemp(m6502_reg_y,py);
-        goto release;
+	m6502_loadOrFreeRegTemp(m6502_reg_x,px);
+	m6502_loadOrFreeRegTemp(m6502_reg_y,py);
+	goto release;
       }
 
   bool restore_a_from_dptr = false;
@@ -7103,21 +7202,21 @@ static void genPointerGet (iCode * ic, iCode * ifx)
   if(IS_AOP_XA(AOP(left)) && !rematOffset)
     {
       if(ptr_aop && ptr_aop->type==AOP_DIR && !m6502_sameRegs(ptr_aop, AOP(result)))
-        {
-          use_dptr=false;
-        }
+	{
+	  use_dptr=false;
+	}
       else
-        {
-          restore_a_from_dptr = !m6502_reg_a->isDead;
-          if(need_x)
-            restore_x_from_dptr = !m6502_reg_x->isDead;
-        }
+	{
+	  restore_a_from_dptr = !m6502_reg_a->isDead;
+	  if(need_x)
+	    restore_x_from_dptr = !m6502_reg_x->isDead;
+	}
     }
   else
     {
       needpulla = storeRegTempIfSurv (m6502_reg_a);
       if(need_x)
-        needloadx = storeRegTempIfSurv(m6502_reg_x);
+	needloadx = storeRegTempIfSurv(m6502_reg_x);
     }
 
   needloady = storeRegTempIfSurv(m6502_reg_y);
@@ -7136,7 +7235,7 @@ static void genPointerGet (iCode * ic, iCode * ifx)
       yoff=litOffset;
     }
 
-  m6502_emitComment (TRACEGEN|VVDBG, "        %s: generic path", __func__);
+  emitComment (TRACEGEN|VVDBG, "        %s: generic path", __func__);
 
   if (IS_AOP_XA (AOP (result)) || IS_AOP_XY (AOP (result)))
     {
@@ -7148,16 +7247,16 @@ static void genPointerGet (iCode * ic, iCode * ifx)
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
 
       if(IS_AOP_XY (AOP (result)))
-        m6502_transferRegReg(m6502_reg_a, m6502_reg_y, true);
+	m6502_transferRegReg(m6502_reg_a, m6502_reg_y, true);
     }
   else
     {
       for (offset=0; offset<size; offset++)
-        {
-          m6502_loadRegFromConst(m6502_reg_y, yoff + offset);
-          m6502_emitOp ("lda", INDFMT_IY, ptr_str);
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
-        }
+	{
+	  m6502_loadRegFromConst(m6502_reg_y, yoff + offset);
+	  m6502_emitOp ("lda", INDFMT_IY, ptr_str);
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), offset);
+	}
     }
   m6502_loadOrFreeRegTemp (m6502_reg_y, needloady);
   m6502_loadOrFreeRegTemp (m6502_reg_x, needloadx);
@@ -7180,7 +7279,8 @@ static void genPointerGet (iCode * ic, iCode * ifx)
 /**************************************************************************
  * genPackBits - generates code for packed bit storage
  *************************************************************************/
-static void genPackBits (operand * result, operand * left, sym_link * etype, operand * right)
+static void
+genPackBits (operand * result, operand * left, sym_link * etype, operand * right)
 {
   int offset = 0;               /* source byte offset */
   int rlen = 0;                 /* remaining bitfield length */
@@ -7195,13 +7295,13 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
   bool late_dptr = false;
   bool needpulla;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (left, &litOffset, &rematOffset);
   blen = SPEC_BLEN (etype);
   bstr = SPEC_BSTR (etype);
 
-  m6502_emitComment (TRACEGEN, "%s - blen:%d bstr:%d", __func__, blen, bstr);
+  emitComment (TRACEGEN, "%s - blen:%d bstr:%d", __func__, blen, bstr);
 
   needpulla = storeRegTempIfSurv (m6502_reg_a);
 
@@ -7213,7 +7313,7 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
       yoff=litOffset;
     }
   else if(IS_AOP_XA(AOP(result)) && litOffset< 248 && !rematOffset
-          && m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR)
+	  && m6502_reg_a->aop && m6502_reg_a->aop->type==AOP_DIR)
     {
       ptr_str = m6502_reg_a->aop->aopu.aop_dir;
       yoff=litOffset;
@@ -7222,9 +7322,9 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
     {
       ptr_str = "DPTR";
       if(AOP_TYPE(result)!=AOP_REG)
-        late_dptr=true;
+	late_dptr=true;
       else
-        yoff= setupDPTR(result, litOffset, rematOffset, false);
+	yoff= setupDPTR(result, litOffset, rematOffset, false);
 
     }
 
@@ -7245,10 +7345,10 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
       /* push the intermediate result. */
 
       if (blen > 8)
-        {
-          storeRegTempAlways (AOP (right)->aopu.aop_reg[1], true);
-          storeRegTempAlways (AOP (right)->aopu.aop_reg[0], true);
-        }
+	{
+	  storeRegTempAlways (AOP (right)->aopu.aop_reg[1], true);
+	  storeRegTempAlways (AOP (right)->aopu.aop_reg[0], true);
+	}
     }
 
   if(late_dptr)
@@ -7261,18 +7361,18 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
     {
       if (AOP_TYPE (right) == AOP_LIT)
 	{
-          // Case with a bitfield length <8 and literal source
-          litval = ullFromVal (AOP (right)->aopu.aop_lit);
-          litval <<= bstr;
-          litval &= (~mask) & 0xff;
+	  // Case with a bitfield length <8 and literal source
+	  litval = ullFromVal (AOP (right)->aopu.aop_lit);
+	  litval <<= bstr;
+	  litval &= (~mask) & 0xff;
 
-          m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
-          m6502_emitOp ("lda", INDFMT_IY, ptr_str);
-          if ((mask | litval) != 0xff)
-            m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
+	  m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
+	  m6502_emitOp ("lda", INDFMT_IY, ptr_str);
+	  if ((mask | litval) != 0xff)
+	    m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
 
-          if (litval)
-            m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
+	  if (litval)
+	    m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
 
 	  m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
 	  m6502_emitOp ("sta", INDFMT_IY, ptr_str);
@@ -7298,9 +7398,9 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
   for (rlen = blen; rlen >= 8; rlen -= 8)
     {
       if (AOP_TYPE (right) == AOP_REG)
-        m6502_loadRegTemp (m6502_reg_a);
+	m6502_loadRegTemp (m6502_reg_a);
       else
-        m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
+	m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
 
       //          storeRegIndexed (m6502_reg_a, litOffset+offset, rematOffset);
       m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
@@ -7325,8 +7425,8 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
 	  if ((mask | litval) != 0xff)
 	    m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
 
-          if (litval)
-            m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
+	  if (litval)
+	    m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
 
 	  m6502_dirtyReg (m6502_reg_a);
 	  //          storeRegIndexed (m6502_reg_a, litOffset+offset, rematOffset);
@@ -7338,9 +7438,9 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
 
       // Case with partial byte and arbitrary source
       if (AOP_TYPE (right) == AOP_REG)
-        m6502_loadRegTemp (m6502_reg_a);
+	m6502_loadRegTemp (m6502_reg_a);
       else
-        m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
+	m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
 
       m6502_emitOp ("and", IMMDFMT, (unsigned int)(~mask) & 0xffu);
       storeRegTemp (m6502_reg_a, true);
@@ -7358,7 +7458,8 @@ static void genPackBits (operand * result, operand * left, sym_link * etype, ope
 /**************************************************************************
  * genPackBitsImmed - generates code for packed bit storage
  *************************************************************************/
-static void genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * right, iCode * ic)
+static void
+genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * right, iCode * ic)
 {
   asmop *derefaop;
   int size;
@@ -7372,7 +7473,7 @@ static void genPackBitsImmed (operand * result, operand * left, sym_link * etype
   int litOffset = 0;
   char *rematOffset = NULL;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   blen = SPEC_BLEN (etype);
   bstr = SPEC_BSTR (etype);
@@ -7390,30 +7491,30 @@ static void genPackBitsImmed (operand * result, operand * left, sym_link * etype
   if (blen == 1 && derefaop->type == AOP_DIR)
     {
       if (AOP_TYPE (right) == AOP_LIT)
-        {
-          litval = ullFromVal (AOP (right)->aopu.aop_lit);
-          // FIXME: unimplemented
-          m6502_unimplemented("genPackBitsImmed 1");
-          //m6502_emitOp ((litval & 1) ? "bset" : "bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
-        }
+	{
+	  litval = ullFromVal (AOP (right)->aopu.aop_lit);
+	  // FIXME: unimplemented
+	  m6502_unimplemented("genPackBitsImmed 1");
+	  //m6502_emitOp ((litval & 1) ? "bset" : "bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
+	}
       else
-        {
-          symbol *tlbl1 = m6502_safeNewiTempLabel (NULL);
-          symbol *tlbl2 = m6502_safeNewiTempLabel (NULL);
+	{
+	  symbol *tlbl1 = m6502_safeNewiTempLabel (NULL);
+	  symbol *tlbl2 = m6502_safeNewiTempLabel (NULL);
 
-          // FIXME: unimplemented
-          m6502_unimplemented("genPackBitsImmed 2");
-          needpulla = pushRegIfSurv (m6502_reg_a);
-          m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
-          m6502_emitOp ("lsr", "a");
-          m6502_emitBranch ("bcs", tlbl1);
-          m6502_emitOp ("bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
-          m6502_emitBranch ("bra", tlbl2);
-          m6502_safeEmitLabel (tlbl1);
-          m6502_emitOp ("bset", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
-          m6502_safeEmitLabel (tlbl2);
-          pullOrFreeReg (m6502_reg_a, needpulla);
-        }
+	  // FIXME: unimplemented
+	  m6502_unimplemented("genPackBitsImmed 2");
+	  needpulla = pushRegIfSurv (m6502_reg_a);
+	  m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
+	  m6502_emitOp ("lsr", "a");
+	  m6502_emitBranch ("bcs", tlbl1, BR_DEFAULT);
+	  m6502_emitOp ("bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
+	  m6502_emitBranch ("bra", tlbl2, 1);
+	  m6502_safeEmitLabel (tlbl1);
+	  m6502_emitOp ("bset", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
+	  m6502_safeEmitLabel (tlbl2);
+	  pullOrFreeReg (m6502_reg_a, needpulla);
+	}
       goto release;
     }
 
@@ -7423,25 +7524,25 @@ static void genPackBitsImmed (operand * result, operand * left, sym_link * etype
       mask = ((unsigned char) (0xFF << (blen + bstr)) | (unsigned char) (0xFF >> (8 - bstr)));
 
       if (AOP_TYPE (right) == AOP_LIT)
-        {
-          // Case with a bitfield length <8 and literal source
-          litval = (int) ulFromVal (AOP (right)->aopu.aop_lit);
-          litval <<= bstr;
-          litval &= (~mask) & 0xff;
+	{
+	  // Case with a bitfield length <8 and literal source
+	  litval = (int) ulFromVal (AOP (right)->aopu.aop_lit);
+	  litval <<= bstr;
+	  litval &= (~mask) & 0xff;
 
-          needpulla = pushRegIfSurv (m6502_reg_a);
-          m6502_loadRegFromAop (m6502_reg_a, derefaop, 0);
-          if ((mask | litval) != 0xff)
-            m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
+	  needpulla = pushRegIfSurv (m6502_reg_a);
+	  m6502_loadRegFromAop (m6502_reg_a, derefaop, 0);
+	  if ((mask | litval) != 0xff)
+	    m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
 
-          if (litval)
-            m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
+	  if (litval)
+	    m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
 
-          m6502_dirtyReg (m6502_reg_a);
-          m6502_storeRegToAop (m6502_reg_a, derefaop, 0);
-          pullOrFreeReg (m6502_reg_a, needpulla);
-          goto release;
-        }
+	  m6502_dirtyReg (m6502_reg_a);
+	  m6502_storeRegToAop (m6502_reg_a, derefaop, 0);
+	  pullOrFreeReg (m6502_reg_a, needpulla);
+	  goto release;
+	}
 
       // Case with a bitfield length < 8 and arbitrary source
       needpulla = pushRegIfSurv (m6502_reg_a);
@@ -7475,25 +7576,25 @@ static void genPackBitsImmed (operand * result, operand * left, sym_link * etype
       mask = (((unsigned char) - 1 << rlen) & 0xff);
 
       if (AOP_TYPE (right) == AOP_LIT)
-        {
-          // Case with partial byte and literal source
-          litval = (int) ulFromVal (AOP (right)->aopu.aop_lit);
-          litval >>= (blen - rlen);
-          litval &= (~mask) & 0xff;
-          needpulla = pushRegIfSurv (m6502_reg_a);
-          m6502_loadRegFromAop (m6502_reg_a, derefaop, offset);
-          if ((mask | litval) != 0xff)
-            m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
+	{
+	  // Case with partial byte and literal source
+	  litval = (int) ulFromVal (AOP (right)->aopu.aop_lit);
+	  litval >>= (blen - rlen);
+	  litval &= (~mask) & 0xff;
+	  needpulla = pushRegIfSurv (m6502_reg_a);
+	  m6502_loadRegFromAop (m6502_reg_a, derefaop, offset);
+	  if ((mask | litval) != 0xff)
+	    m6502_emitOp ("and", IMMDFMT, (unsigned int)mask);
 
-          if (litval)
-            m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
+	  if (litval)
+	    m6502_emitOp ("ora", IMMDFMT, (unsigned int)litval);
 
-          m6502_dirtyReg (m6502_reg_a);
-          m6502_storeRegToAop (m6502_reg_a, derefaop, offset);
-          m6502_dirtyReg (m6502_reg_a);
-          pullOrFreeReg (m6502_reg_a, needpulla);
-          goto release;
-        }
+	  m6502_dirtyReg (m6502_reg_a);
+	  m6502_storeRegToAop (m6502_reg_a, derefaop, offset);
+	  m6502_dirtyReg (m6502_reg_a);
+	  pullOrFreeReg (m6502_reg_a, needpulla);
+	  goto release;
+	}
 
       // Case with partial byte and arbitrary source
       needpulla = pushRegIfSurv (m6502_reg_a);
@@ -7519,14 +7620,15 @@ static void genPackBitsImmed (operand * result, operand * left, sym_link * etype
 /**************************************************************************
  * genDataPointerSet - remat pointer to data space
  *************************************************************************/
-static void genDataPointerSet (operand * left, operand * right, operand * result, iCode * ic)
+static void
+genDataPointerSet (operand * left, operand * right, operand * result, iCode * ic)
 {
   int size, offset;
   asmop *derefaop;
   int litOffset = 0;
   char *rematOffset = NULL;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (right, ic);
   size = AOP_SIZE (right);
@@ -7538,20 +7640,20 @@ static void genDataPointerSet (operand * left, operand * right, operand * result
   derefaop->size = size;
 
 
-  m6502_emitComment (TRACEGEN, "    %s  - *( reg=%s + litoffset=%d + rematoffset=%s) =",
-                     __func__, aopName (AOP (result)),  litOffset, rematOffset );
-  m6502_emitComment (TRACEGEN, "                       %s, size=%d",
-                     aopName (AOP (right)), size );
+  emitComment (TRACEGEN, "    %s  - *( reg=%s + litoffset=%d + rematoffset=%s) =",
+		     __func__, aopName (AOP (result)),  litOffset, rematOffset );
+  emitComment (TRACEGEN, "                       %s, size=%d",
+		     aopName (AOP (right)), size );
 
   if(m6502_findRegAop (AOP(right), 0))
     {
       for(offset=0; offset<size; offset++)
-        m6502_transferAopAop (AOP (right), offset, derefaop, offset);
+	m6502_transferAopAop (AOP (right), offset, derefaop, offset);
     }
   else
     {
       for(offset=size-1; offset>=0; offset--)
-        m6502_transferAopAop (AOP (right), offset, derefaop, offset);
+	m6502_transferAopAop (AOP (right), offset, derefaop, offset);
     }
 
   m6502_freeAsmop (right, NULL);
@@ -7579,7 +7681,7 @@ genPointerSet (iCode * ic)
   wassert (operandType (result)->next);
   bool bit_field = IS_BITVAR (operandType (result)->next) && (SPEC_BLEN (operandType (result)->next)%8);
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   // *(result (reg) + left (rematoffset+litoffset)) = right
 
@@ -7590,9 +7692,9 @@ genPointerSet (iCode * ic)
   if (AOP_TYPE (result) == AOP_IMMD || AOP_TYPE (result) == AOP_LIT)
     {
       if (!bit_field)
-        genDataPointerSet (left, right, result, ic);
+	genDataPointerSet (left, right, result, ic);
       else
-        genPackBitsImmed (result, left, operandType (result)->next, right, ic);
+	genPackBitsImmed (result, left, operandType (result)->next, right, ic);
       return;
     }
 
@@ -7605,10 +7707,10 @@ genPointerSet (iCode * ic)
 
   decodePointerOffset (left, &litOffset, &rematOffset);
 
-  m6502_emitComment (TRACEGEN|VVDBG, "    %s  - *( reg=%s + litoffset=%d + rematoffset=%s) =",
-                     __func__, aopName (AOP (result)),  litOffset, rematOffset );
-  m6502_emitComment (TRACEGEN|VVDBG, "                       %s, size=%d",
-                     aopName (AOP (right)), size );
+  emitComment (TRACEGEN|VVDBG, "    %s  - *( reg=%s + litoffset=%d + rematoffset=%s) =",
+		     __func__, aopName (AOP (result)),  litOffset, rematOffset );
+  emitComment (TRACEGEN|VVDBG, "                       %s, size=%d",
+		     aopName (AOP (right)), size );
 
   // shortcut for [aa],y (or [aa,x]) if already in zero-page
   // and we're not storing to the same pointer location
@@ -7618,43 +7720,43 @@ genPointerSet (iCode * ic)
     {
 #if 0
       if (size == 1 && litOffset == 0 && m6502_reg_x->isLitConst && m6502_reg_x->litConst == 0)
-        {
-          // use [aa,x] if only 1 byte and offset is 0
-          m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
-          m6502_emitOp ("sta", "[%s,x]", aopAdrStr ( AOP (result), 0, true ) );
-        }
+	{
+	  // use [aa,x] if only 1 byte and offset is 0
+	  m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
+	  m6502_emitOp ("sta", "[%s,x]", aopAdrStr ( AOP (result), 0, true ) );
+	}
       else
-        { }
+	{ }
 #endif
       if (!IS_AOP_A (AOP (right)))
-        needloada = storeRegTempIfSurv (m6502_reg_a);
+	needloada = storeRegTempIfSurv (m6502_reg_a);
 
       needloady = storeRegTempIfSurv (m6502_reg_y);
 
-      m6502_emitComment (TRACEGEN|VVDBG,"   %s - ptr already in zp ", __func__);
+      emitComment (TRACEGEN|VVDBG,"   %s - ptr already in zp ", __func__);
 
 #if 0
       if (IS_AOP_XY (AOP (right)))
-        {
-          // reverse order so Y is first
-          for (int i=size-1; i>=0; i--)
-            {
-              m6502_loadRegFromAop (m6502_reg_a, AOP (right), i);
-              m6502_loadRegFromConst (m6502_reg_y, litOffset + i);
-              m6502_emitOp ("sta", INDFMT_IY, aopAdrStr (AOP (result), 0, true ) );
-            }
-        }
+	{
+	  // reverse order so Y is first
+	  for (int i=size-1; i>=0; i--)
+	    {
+	      m6502_loadRegFromAop (m6502_reg_a, AOP (right), i);
+	      m6502_loadRegFromConst (m6502_reg_y, litOffset + i);
+	      m6502_emitOp ("sta", INDFMT_IY, aopAdrStr (AOP (result), 0, true ) );
+	    }
+	}
       else
 #endif
-        {
-          // forward order
-          for (int i=0; i<size; i++)
-            {
-              m6502_loadRegFromAop (m6502_reg_a, AOP (right), i);
-              m6502_loadRegFromConst (m6502_reg_y, litOffset + i);
-              m6502_emitOp ("sta", INDFMT_IY, aopAdrStr (AOP (result), 0, true ) );
-            }
-        }
+	{
+	  // forward order
+	  for (int i=0; i<size; i++)
+	    {
+	      m6502_loadRegFromAop (m6502_reg_a, AOP (right), i);
+	      m6502_loadRegFromConst (m6502_reg_y, litOffset + i);
+	      m6502_emitOp ("sta", INDFMT_IY, aopAdrStr (AOP (result), 0, true ) );
+	    }
+	}
       goto release;
     }
 
@@ -7662,10 +7764,10 @@ genPointerSet (iCode * ic)
   if ( !bit_field &&
        ( AOP_SIZE (result) == 1 || ( AOP_TYPE (result) == AOP_REG && AOP (result)->aopu.aop_reg[1]->isLitConst ) ) )
     {
-      m6502_emitComment (TRACEGEN|VVDBG,"  %s - absolute with 8-bit index", __func__);
+      emitComment (TRACEGEN|VVDBG,"  %s - absolute with 8-bit index", __func__);
 
-      m6502_emitComment (TRACEGEN|VVDBG,"    result TYPE=%d", AOP_TYPE (result));
-      m6502_emitComment (TRACEGEN|VVDBG,"    AOP(result) reg=%s  size=%d", AOP (result)->aopu.aop_reg[0]->name, AOP_SIZE (result));
+      emitComment (TRACEGEN|VVDBG,"    result TYPE=%d", AOP_TYPE (result));
+      emitComment (TRACEGEN|VVDBG,"    AOP(result) reg=%s  size=%d", AOP (result)->aopu.aop_reg[0]->name, AOP_SIZE (result));
       unsigned int hi_offset = 0;
       reg_info *src_reg = NULL;
       reg_info *idx_reg = NULL;
@@ -7675,65 +7777,65 @@ genPointerSet (iCode * ic)
       bool restore_a_from_idx = false;
 
       if (!rematOffset)
-        rematOffset = "0x0000";
+	rematOffset = "0x0000";
 
       if (AOP_SIZE(result) == 2)
-        {
-          hi_offset = (AOP (result)->aopu.aop_reg[1]->litConst) << 8;
-          m6502_freeReg (m6502_reg_x);
-        }
+	{
+	  hi_offset = (AOP (result)->aopu.aop_reg[1]->litConst) << 8;
+	  m6502_freeReg (m6502_reg_x);
+	}
 
       //  if ( ( AOP_TYPE(result) == AOP_REG && AOP(result)->aopu.aop_reg[0]->isLitConst ) )
       //      emitcode("ERROR","");
 
       if (AOP_TYPE (result) == AOP_REG)
-        idx_reg = AOP (result)->aopu.aop_reg[0];
+	idx_reg = AOP (result)->aopu.aop_reg[0];
 
       if (AOP_TYPE (right) == AOP_REG)
-        src_reg = AOP (right)->aopu.aop_reg[0];
+	src_reg = AOP (right)->aopu.aop_reg[0];
 
-      m6502_emitComment (TRACEGEN|VVDBG,"    idx_reg=%s",idx_reg->name);
+      emitComment (TRACEGEN|VVDBG,"    idx_reg=%s",idx_reg->name);
 
       if (idx_reg == m6502_reg_a && !m6502_reg_a->isDead)
-        restore_a_from_idx = true;
+	restore_a_from_idx = true;
       else if (idx_reg != m6502_reg_a && IS_AOP_A (AOP (right)) )
-        {
-          // do nothing
-          // no need to save A if we are just storing A
-        }
+	{
+	  // do nothing
+	  // no need to save A if we are just storing A
+	}
       else
-        pa=pushRegIfSurv (m6502_reg_a);
+	pa=pushRegIfSurv (m6502_reg_a);
 
       if (idx_reg == m6502_reg_a || idx_reg == NULL)
-        {
-          if (src_reg == m6502_reg_x || AOP_TYPE (right) == AOP_SOF)
-            {
-              py = storeRegTempIfSurv (m6502_reg_y);
-              m6502_loadRegFromAop(m6502_reg_y, AOP (result), 0 );
-              idx_reg=m6502_reg_y;
-            }
-          else
-            {
-              px = storeRegTempIfSurv (m6502_reg_x);
-              m6502_loadRegFromAop (m6502_reg_x, AOP (result), 0 );
-              idx_reg=m6502_reg_x;
-            }
-        }
+	{
+	  if (src_reg == m6502_reg_x || AOP_TYPE (right) == AOP_SOF)
+	    {
+	      py = storeRegTempIfSurv (m6502_reg_y);
+	      m6502_loadRegFromAop(m6502_reg_y, AOP (result), 0 );
+	      idx_reg=m6502_reg_y;
+	    }
+	  else
+	    {
+	      px = storeRegTempIfSurv (m6502_reg_x);
+	      m6502_loadRegFromAop (m6502_reg_x, AOP (result), 0 );
+	      idx_reg=m6502_reg_x;
+	    }
+	}
 
       if (!px && AOP_TYPE (right) == AOP_SOF)
-        px = storeRegTempIfSurv (m6502_reg_x);
+	px = storeRegTempIfSurv (m6502_reg_x);
 
       for (offset=0; offset<size; offset++)
-        {
-          m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
-          m6502_emitOp ("sta", "(%s+0x%04x+%d),%s",
-                        rematOffset, hi_offset+litOffset, offset, idx_reg->name );
-        }
+	{
+	  m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
+	  m6502_emitOp ("sta", "(%s+0x%04x+%d),%s",
+			rematOffset, hi_offset+litOffset, offset, idx_reg->name );
+	}
 
       if (restore_a_from_idx)
-        m6502_transferRegReg (idx_reg, m6502_reg_a, true);
+	m6502_transferRegReg (idx_reg, m6502_reg_a, true);
       else
-        pullOrFreeReg (m6502_reg_a, pa);
+	pullOrFreeReg (m6502_reg_a, pa);
 
       m6502_loadOrFreeRegTemp (m6502_reg_y,py);
       m6502_loadOrFreeRegTemp (m6502_reg_x,px);
@@ -7745,7 +7847,7 @@ genPointerSet (iCode * ic)
   // but could be captured in abs,x
 
   // general case
-  m6502_emitComment (TRACEGEN|VVDBG,"  %s - general case ", __func__);
+  emitComment (TRACEGEN|VVDBG,"  %s - general case ", __func__);
   int aloc = 0;
   int xloc = 0;
   int yloc = 0;
@@ -7760,50 +7862,50 @@ genPointerSet (iCode * ic)
   if (IS_AOP_XA (AOP (result)) && !rematOffset)
     {
       if (ptr_aop && ptr_aop->type == AOP_DIR)
-        {
-          use_dptr = false;
-        }
+	{
+	  use_dptr = false;
+	}
       else
-        {
-          restore_a_from_dptr = !m6502_reg_a->isDead;
-          if (need_x)
-            restore_x_from_dptr = !m6502_reg_x->isDead;
-        }
+	{
+	  restore_a_from_dptr = !m6502_reg_a->isDead;
+	  if (need_x)
+	    restore_x_from_dptr = !m6502_reg_x->isDead;
+	}
     }
   else
     {
       if (IS_SAME_DPTR_OP (result) && !rematOffset && litOffset<255)
-        {
-          // do nothing: no need to save a in this case
-          if (!IS_AOP_A (AOP (right)))
-            needloada = storeRegTempIfSurv (m6502_reg_a);
-          else
-            m6502_emitComment (TRACEGEN|VVDBG,"    %s : skip saving A", __func__ );
-        }
+	{
+	  // do nothing: no need to save a in this case
+	  if (!IS_AOP_A (AOP (right)))
+	    needloada = storeRegTempIfSurv (m6502_reg_a);
+	  else
+	    emitComment (TRACEGEN|VVDBG,"    %s : skip saving A", __func__ );
+	}
       else if (AOP_TYPE (result) != AOP_SOF && IS_AOP_A (AOP (right)) && !rematOffset && litOffset<255)
-        {
-          // do nothing: no need to save a in this case
-          m6502_emitComment (TRACEGEN|VVDBG,"    %s : skip saving A2", __func__ );
-        }
+	{
+	  // do nothing: no need to save a in this case
+	  emitComment (TRACEGEN|VVDBG,"    %s : skip saving A2", __func__ );
+	}
       else if (bit_field)
-        {
-          // do nothing: no need to save a in this case
-        }
+	{
+	  // do nothing: no need to save a in this case
+	}
       else if (IS_AOP_WITH_A (AOP (right)) && (AOP_TYPE (result) == AOP_SOF))
-        needloada = storeRegTempIfUsed (m6502_reg_a);
+	needloada = storeRegTempIfUsed (m6502_reg_a);
       else if (IS_AOP_WITH_A (AOP (right)) && !m6502_reg_x->isDead && !m6502_reg_y->isDead)
-        needloada = storeRegTempIfUsed (m6502_reg_a);
+	needloada = storeRegTempIfUsed (m6502_reg_a);
       else if (IS_AOP_WITH_A (AOP (right)) && IS_AOP_XY (AOP (result)))
-        needloada = storeRegTempIfUsed (m6502_reg_a);
+	needloada = storeRegTempIfUsed (m6502_reg_a);
       else
-        needloada = storeRegTempIfSurv (m6502_reg_a);
+	needloada = storeRegTempIfSurv (m6502_reg_a);
       aloc = m6502_getLastTempOfs ();
 
       if (IS_AOP_WITH_X (AOP (right)) && AOP_TYPE (result) == AOP_SOF )
-        needloadx = storeRegTempIfUsed (m6502_reg_x);
+	needloadx = storeRegTempIfUsed (m6502_reg_x);
       else
-        //   if (AOP_TYPE (result) == AOP_SOF || AOP_TYPE (right) == AOP_SOF)
-        needloadx = storeRegTempIfSurv (m6502_reg_x);
+	//   if (AOP_TYPE (result) == AOP_SOF || AOP_TYPE (right) == AOP_SOF)
+	needloadx = storeRegTempIfSurv (m6502_reg_x);
       xloc = m6502_getLastTempOfs ();
     }
 
@@ -7820,7 +7922,7 @@ genPointerSet (iCode * ic)
   /* if bit-field then pack */
   if (bit_field)
     {
-      m6502_emitComment (TRACEGEN|VVDBG,"    %s : bitvar", __func__ );
+      emitComment (TRACEGEN|VVDBG,"    %s : bitvar", __func__ );
       genPackBits (result, left, operandType (result)->next, right);
       goto release;
     }
@@ -7838,7 +7940,7 @@ genPointerSet (iCode * ic)
     {
       ptr_str = "DPTR";
       yoff = setupDPTR (result, litOffset, rematOffset,
-                        !needloada && IS_AOP_WITH_A (AOP (right)) && AOP_TYPE (result) != AOP_SOF);
+			!needloada && IS_AOP_WITH_A (AOP (right)) && AOP_TYPE (result) != AOP_SOF);
     }
   else
     {
@@ -7864,9 +7966,9 @@ genPointerSet (iCode * ic)
       m6502_emitOp ("sta", INDFMT_IY, ptr_str);
 
       if (needloadx)
-        m6502_loadRegTempAt (m6502_reg_a, xloc);
+	m6502_loadRegTempAt (m6502_reg_a, xloc);
       else
-        m6502_loadRegFromAop (m6502_reg_a, AOP (right), 1);
+	m6502_loadRegFromAop (m6502_reg_a, AOP (right), 1);
 
       m6502_loadRegFromConst (m6502_reg_y, yoff + 1);
       m6502_emitOp ("sta", INDFMT_IY, ptr_str);
@@ -7878,9 +7980,9 @@ genPointerSet (iCode * ic)
       m6502_emitOp ("sta", INDFMT_IY, ptr_str);
 
       if (needloadx)
-        m6502_loadRegTempAt (m6502_reg_a, xloc);
+	m6502_loadRegTempAt (m6502_reg_a, xloc);
       else
-        m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
+	m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
 
       m6502_loadRegFromConst (m6502_reg_y, yoff + 1);
       m6502_emitOp ("sta", INDFMT_IY, ptr_str);
@@ -7888,17 +7990,17 @@ genPointerSet (iCode * ic)
   else
     {
       if (IS_AOP_WITH_X (AOP (right)))
-        if (needloadx)
-          m6502_loadRegTempAt (m6502_reg_x, xloc);
+	if (needloadx)
+	  m6502_loadRegTempAt (m6502_reg_x, xloc);
 
       // FIXME: optimize for right==AOP_REG
       // can load A directly from the save location
       for (offset=0; offset<size; offset++)
-        {
-          m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
-          m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
-          m6502_emitOp ("sta", INDFMT_IY, ptr_str);
-        }
+	{
+	  m6502_loadRegFromAop (m6502_reg_a, AOP (right), offset);
+	  m6502_loadRegFromConst (m6502_reg_y, yoff + offset);
+	  m6502_emitOp ("sta", INDFMT_IY, ptr_str);
+	}
     }
 
  release:
@@ -7927,11 +8029,12 @@ genPointerSet (iCode * ic)
 /**************************************************************************
  * genIfx - generate code for Ifx statement
  *************************************************************************/
-static void genIfx (iCode * ic, iCode * popIc)
+static void
+genIfx (iCode * ic, iCode * popIc)
 {
   operand *cond = IC_COND (ic);
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (cond, ic);
 
@@ -7943,15 +8046,15 @@ static void genIfx (iCode * ic, iCode * popIc)
       m6502_freeAsmop (cond, NULL);
 
       if (lit)
-        {
-          if (IC_TRUE (ic))
-            m6502_emitBranch ("jmp", IC_TRUE (ic));
-        }
+	{
+	  if (IC_TRUE (ic))
+	    m6502_emitBranch ("jmp", IC_TRUE (ic), 1);
+	}
       else
-        {
-          if (IC_FALSE (ic))
-            m6502_emitBranch ("jmp", IC_FALSE (ic));
-        }
+	{
+	  if (IC_FALSE (ic))
+	    m6502_emitBranch ("jmp", IC_FALSE (ic), 1);
+	}
       ic->generated = 1;
       return;
     }
@@ -7959,14 +8062,14 @@ static void genIfx (iCode * ic, iCode * popIc)
   /* evaluate the operand */
   if (AOP_TYPE (cond) != AOP_CRY)
     {
-      m6502_emitComment (TRACEGEN|VVDBG, "     genIfx - !AOP_CRY");
+      emitComment (TRACEGEN|VVDBG, "     genIfx - !AOP_CRY");
       asmopToBool (AOP (cond), false);
     }
   /* the result is now in the z flag bit */
   m6502_freeAsmop (cond, NULL);
 
   // TODO: redundant bne/beq
-  m6502_emitComment (TRACEGEN|VVDBG, "      genIfx - call jump");
+  emitComment (TRACEGEN|VVDBG, "      genIfx - call jump");
   m6502_genIfxJump (ic, "z");
 
   ic->generated = 1;
@@ -7975,7 +8078,8 @@ static void genIfx (iCode * ic, iCode * popIc)
 /**************************************************************************
  * genAddrOf - generates code for address of
  *************************************************************************/
-static void genAddrOf (iCode * ic)
+static void
+genAddrOf (iCode * ic)
 {
   operand *result = IC_RESULT (ic);
   symbol *sym = OP_SYMBOL (IC_LEFT (ic));
@@ -7983,8 +8087,8 @@ static void genAddrOf (iCode * ic)
   bool needloada, needloadx;
   struct dbuf_s dbuf;
 
-  m6502_emitComment (TRACEGEN, "%s - symbol: %s %s",
-                     __func__, sym->rname, (sym->onStack)?"(on stack)":"");
+  emitComment (TRACEGEN, "%s - symbol: %s %s",
+		     __func__, sym->rname, (sym->onStack)?"(on stack)":"");
 
   m6502_aopOp (result, ic);
 
@@ -7997,44 +8101,44 @@ static void genAddrOf (iCode * ic)
       needloadx = storeRegTempIfSurv (m6502_reg_x);
       /* if it has an offset then we need to compute it */
 
-      m6502_emitComment (TRACEGEN|VVDBG, "  %s : sym on stack @ %d", __func__, sym->stack);
+      emitComment (TRACEGEN|VVDBG, "  %s : sym on stack @ %d", __func__, sym->stack);
 
       if (m6502_reg_x->aop == &m6502_tsxaop)
-        {
-          int oldOff = -(_S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + sym->stack +1);
-          int newOff = -(_S.stackBase + sym->stack + 1);
+	{
+	  int oldOff = -(_S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + sym->stack +1);
+	  int newOff = -(_S.stackBase + sym->stack + 1);
 
-          m6502_emitComment (TRACEGEN|VVDBG, "  %s : old: %d   new: %d", __func__, oldOff, newOff);
+	  emitComment (TRACEGEN|VVDBG, "  %s : old: %d   new: %d", __func__, oldOff, newOff);
 
-          if (ABS (newOff) < 4 && ABS (newOff) < ABS (oldOff))
-            m6502_dirtyReg (m6502_reg_x);
-        }
+	  if (ABS (newOff) < 4 && ABS (newOff) < ABS (oldOff))
+	    m6502_dirtyReg (m6502_reg_x);
+	}
 
       m6502_emitTSX ();
       offset = _S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + sym->stack + 1;
 
       if (m6502_smallAdjustReg(m6502_reg_x, offset))
-        offset = 0;
+	offset = 0;
 
       m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
       if (offset)
-        {
-          m6502_emitSetCarry (0);
-          m6502_emitOp ("adc", IMMDFMT, offset & 0xffu);
-        }
+	{
+	  m6502_emitSetCarry (0);
+	  m6502_emitOp ("adc", IMMDFMT, offset & 0xffu);
+	}
 
       if (IS_AOP_XA (AOP (result)))
-        {
-          m6502_reg_a->aop = &m6502_tsxaop;
-          m6502_reg_a->stackOffset += offset;
-          m6502_loadRegFromConst (m6502_reg_x, STACK_TOP>>8);
-        }
+	{
+	  m6502_reg_a->aop = &m6502_tsxaop;
+	  m6502_reg_a->stackOffset += offset;
+	  m6502_loadRegFromConst (m6502_reg_x, STACK_TOP>>8);
+	}
       else
-        {
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
-          m6502_loadRegFromConst (m6502_reg_a, STACK_TOP>>8);
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
-        }
+	{
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
+	  m6502_loadRegFromConst (m6502_reg_a, STACK_TOP>>8);
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
+	}
       m6502_loadOrFreeRegTemp (m6502_reg_x, needloadx);
       m6502_loadOrFreeRegTemp (m6502_reg_a, needloada);
       goto release;
@@ -8048,16 +8152,16 @@ static void genAddrOf (iCode * ic)
     {
       dbuf_init (&dbuf, 64);
       switch (offset)
-        {
-        case 0:
-          dbuf_printf (&dbuf, "#%s", sym->rname);
-          break;
-        case 1:
-          dbuf_printf (&dbuf, "#>%s", sym->rname);
-          break;
-        default:
-          dbuf_printf (&dbuf, "#0");
-        }
+	{
+	case 0:
+	  dbuf_printf (&dbuf, "#%s", sym->rname);
+	  break;
+	case 1:
+	  dbuf_printf (&dbuf, "#>%s", sym->rname);
+	  break;
+	default:
+	  dbuf_printf (&dbuf, "#0");
+	}
       storeImmToAop (dbuf_detach_c_str (&dbuf), AOP (result), offset++);
     }
 
@@ -8069,7 +8173,8 @@ static void genAddrOf (iCode * ic)
  * genAssignLit - Try to generate code for literal assignment.
  *                result and right should already be asmOped
  *************************************************************************/
-static bool genAssignLit (operand * result, operand * right)
+static bool
+genAssignLit (operand * result, operand * right)
 {
   char assigned[8];
   unsigned char value[sizeof(assigned)];
@@ -8096,7 +8201,7 @@ static bool genAssignLit (operand * result, operand * right)
   if (size > sizeof(assigned))
     return false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   for (offset=0; offset<size; offset++)
     {
@@ -8110,26 +8215,26 @@ static bool genAssignLit (operand * result, operand * right)
       restore_x = storeRegTempIfSurv (m6502_reg_x);
     }
 
-  m6502_emitComment (TRACEGEN, "  %s - ra:%d rx:%d", __func__, restore_a, restore_x);
+  emitComment (TRACEGEN, "  %s - ra:%d rx:%d", __func__, restore_a, restore_x);
 
   for (offset=0; offset<size; offset++)
     {
       if (assigned[offset])
-        continue;
+	continue;
       m6502_storeConstToAop (value[offset], AOP (result), offset);
       assigned[offset] = 1;
       // look for duplicates
       if ((AOP_TYPE (result) != AOP_DIR ))
-        {
-          for (offset2=offset+1; offset2<size; offset2++)
-            {
-              if (value[offset] == value[offset2])
-                {
-                  m6502_storeConstToAop (value[offset], AOP (result), offset2);
-                  assigned[offset2] = 1;
-                }
-            }
-        }
+	{
+	  for (offset2=offset+1; offset2<size; offset2++)
+	    {
+	      if (value[offset] == value[offset2])
+		{
+		  m6502_storeConstToAop (value[offset], AOP (result), offset2);
+		  assigned[offset2] = 1;
+		}
+	    }
+	}
     }
 
   if (restore_x)
@@ -8149,7 +8254,7 @@ genAssign (iCode * ic)
   operand *right  = IC_RIGHT (ic);
   operand *result = IC_RESULT (ic);
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (right, ic);
   m6502_aopOp (result, ic);
@@ -8165,13 +8270,14 @@ genAssign (iCode * ic)
 /**************************************************************************
  * genJumpTab - generates code for jump table
  *************************************************************************/
-static void genJumpTab (iCode * ic)
+static void
+genJumpTab (iCode * ic)
 {
   symbol *jtab;
   symbol *jtablo = m6502_safeNewiTempLabel (NULL);
   symbol *jtabhi = m6502_safeNewiTempLabel (NULL);
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (IC_JTCOND (ic), ic);
 
@@ -8183,18 +8289,18 @@ static void genJumpTab (iCode * ic)
     reg_info* indreg;
     if (IS_AOP_X (AOP (IC_JTCOND (ic))))
       {
-        indreg = m6502_reg_x;
+	indreg = m6502_reg_x;
       }
     else if (IS_AOP_Y (AOP (IC_JTCOND (ic))))
       {
-        indreg = m6502_reg_y;
+	indreg = m6502_reg_y;
       }
     else
       {
-        indreg = m6502_reg_x->isFree ? m6502_reg_x : m6502_reg_y;
-        needpullind = pushRegIfSurv (indreg);
-        /* get the condition into indreg */
-        m6502_loadRegFromAop (indreg, AOP (IC_JTCOND (ic)), 0);
+	indreg = m6502_reg_x->isFree ? m6502_reg_x : m6502_reg_y;
+	needpullind = pushRegIfSurv (indreg);
+	/* get the condition into indreg */
+	m6502_loadRegFromAop (indreg, AOP (IC_JTCOND (ic)), 0);
       }
     m6502_freeAsmop (IC_JTCOND (ic), NULL);
 
@@ -8233,7 +8339,8 @@ static void genJumpTab (iCode * ic)
 /**************************************************************************
  * genCast - generate code for casting
  *************************************************************************/
-static void genCast (iCode * ic)
+static void
+genCast (iCode * ic)
 {
   operand *right  = IC_RIGHT (ic);
   operand *result = IC_RESULT (ic);
@@ -8243,7 +8350,7 @@ static void genCast (iCode * ic)
   bool signExtend;
   bool save_a = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   /* if they are equivalent then do nothing */
   if (operandsEqu (result, right))
@@ -8256,36 +8363,36 @@ static void genCast (iCode * ic)
   m6502_aopOp (result, ic);
   m6502_printIC (ic);
 
-  m6502_emitComment (TRACEGEN|VVDBG, "      genCast - size %d -> %d",
-                     right ? AOP_SIZE (right) : 0,
-                     result ? AOP_SIZE (result) : 0);
+  emitComment (TRACEGEN|VVDBG, "      genCast - size %d -> %d",
+		     right ? AOP_SIZE (right) : 0,
+		     result ? AOP_SIZE (result) : 0);
 
   // Cast to _BitInt can require mask of top byte.
   if (IS_BITINT (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8) && bitsForType (resulttype) < bitsForType (righttype))
     {
       m6502_copy (result, right);
       if (result->aop->type != AOP_REG || result->aop->aopu.aop_reg[result->aop->size - 1] != m6502_reg_a)
-        {
-          save_a = result->aop->aopu.aop_reg[0] == m6502_reg_a || !m6502_reg_a->isDead;
-          if (save_a)
-            m6502_fastSaveA ();
+	{
+	  save_a = result->aop->aopu.aop_reg[0] == m6502_reg_a || !m6502_reg_a->isDead;
+	  if (save_a)
+	    m6502_fastSaveA ();
 
-          m6502_loadRegFromAop (m6502_reg_a, result->aop, result->aop->size - 1);
-        }
+	  m6502_loadRegFromAop (m6502_reg_a, result->aop, result->aop->size - 1);
+	}
       m6502_emitOp ("and", IMMDFMT, topbytemask);
       if (!SPEC_USIGN (resulttype))
-        {
-          // sign extend
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
-          m6502_pushReg (m6502_reg_a, true);
-          m6502_emitOp ("and", IMMDFMT, 1u << (SPEC_BITINTWIDTH (resulttype) % 8 - 1));
-          m6502_emitBranch ("beq", tlbl);
-          m6502_pullReg (m6502_reg_a);
-          m6502_emitOp ("ora", IMMDFMT, ~topbytemask & 0xff);
-          m6502_pushReg (m6502_reg_a, true);
-          m6502_safeEmitLabel (tlbl);
-          m6502_pullReg (m6502_reg_a);
-        }
+	{
+	  // sign extend
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	  m6502_pushReg (m6502_reg_a, true);
+	  m6502_emitOp ("and", IMMDFMT, 1u << (SPEC_BITINTWIDTH (resulttype) % 8 - 1));
+	  m6502_emitBranch ("beq", tlbl, BR_DEFAULT);
+	  m6502_pullReg (m6502_reg_a);
+	  m6502_emitOp ("ora", IMMDFMT, ~topbytemask & 0xff);
+	  m6502_pushReg (m6502_reg_a, true);
+	  m6502_safeEmitLabel (tlbl);
+	  m6502_pullReg (m6502_reg_a);
+	}
       m6502_storeRegToAop (m6502_reg_a, result->aop, result->aop->size - 1);
       goto release;
     }
@@ -8302,8 +8409,8 @@ static void genCast (iCode * ic)
   signExtend = AOP_SIZE (result) > AOP_SIZE (right) && !IS_BOOL (righttype) && IS_SPEC (righttype) && !SPEC_USIGN (righttype);
   bool masktopbyte = IS_BITINT (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8) && SPEC_USIGN (resulttype);
 
-  m6502_emitComment (TRACEGEN|VVDBG, "      %s - signExtend: %s",
-                     __func__, signExtend?"YES":"NO");
+  emitComment (TRACEGEN|VVDBG, "      %s - signExtend: %s",
+		     __func__, signExtend?"YES":"NO");
 
   // if the result size is <= source just copy
   if ( (AOP_SIZE (result) <= AOP_SIZE (right)) || ((!signExtend) && !IS_AOP_A (AOP (right))) )
@@ -8328,14 +8435,14 @@ static void genCast (iCode * ic)
     {
       m6502_copy (result, right);
       if (signExtend)
-        {
-          symbol *tlbl = m6502_safeNewiTempLabel (NULL);
-          m6502_emitCmp (result->aop->aopu.aop_reg[0], 0);
-          m6502_emitBranch ("bpl", tlbl);
-          m6502_storeConstToAop (0xff, AOP (result), 1);
-          m6502_safeEmitLabel (tlbl);
-          m6502_dirtyReg (m6502_reg_x);
-        }
+	{
+	  symbol *tlbl = m6502_safeNewiTempLabel (NULL);
+	  m6502_emitCmp (result->aop->aopu.aop_reg[0], 0);
+	  m6502_emitBranch ("bpl", tlbl, BR_DEFAULT);
+	  m6502_storeConstToAop (0xff, AOP (result), 1);
+	  m6502_safeEmitLabel (tlbl);
+	  m6502_dirtyReg (m6502_reg_x);
+	}
       goto release;
     }
 
@@ -8359,36 +8466,36 @@ static void genCast (iCode * ic)
   while (size)
     {
       if (size == 1 && signExtend)
-        {
-          m6502_loadRegFromAop (reg, AOP (right), offset);
-          m6502_storeRegToAop (reg, AOP (result), offset);
-          offset++;
-          size--;
-        }
+	{
+	  m6502_loadRegFromAop (reg, AOP (right), offset);
+	  m6502_storeRegToAop (reg, AOP (result), offset);
+	  offset++;
+	  size--;
+	}
       else
-        {
-          m6502_transferAopAop (AOP (right), offset, AOP (result), offset);
-          offset++;
-          size--;
-        }
+	{
+	  m6502_transferAopAop (AOP (right), offset, AOP (result), offset);
+	  offset++;
+	  size--;
+	}
     }
 
   size = AOP_SIZE (result) - offset;
   if (size && !signExtend)
     {
       while (size--)
-        m6502_storeConstToAop (0, AOP (result), offset++);
+	m6502_storeConstToAop (0, AOP (result), offset++);
     }
   else if (size)
     {
       m6502_signExtendReg (reg);
       while (size--)
-        {
-          if (!size && masktopbyte)
-            m6502_emitOp ("and", IMMDFMT, topbytemask);
+	{
+	  if (!size && masktopbyte)
+	    m6502_emitOp ("and", IMMDFMT, topbytemask);
 
-          m6502_storeRegToAop (reg, AOP (result), offset++);
-        }
+	  m6502_storeRegToAop (reg, AOP (result), offset++);
+	}
     }
 
  release:
@@ -8409,44 +8516,44 @@ genReceive (iCode * ic)
   int offset;
   bool delayed_x = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   m6502_aopOp (result, ic);
   size = AOP_SIZE (result);
   offset = 0;
 
-  m6502_emitComment (TRACEGEN|VVDBG, "  %s: size=%d regmask=%x",
-                     __func__, size, AOP (result)->regmask );
+  emitComment (TRACEGEN|VVDBG, "  %s: size=%d regmask=%x",
+		     __func__, size, AOP (result)->regmask );
 
   if (ic->argreg)
     {
       if (AOP_TYPE (result) == AOP_SOF && size>1 )
-        {
-          storeRegTemp (m6502_reg_x, true);
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
-          m6502_loadRegTemp (m6502_reg_a);
-          m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
-          if (size==3)
-            m6502_storeRegToAop (m6502_reg_y, AOP (result), 2);
-        }
+	{
+	  storeRegTemp (m6502_reg_x, true);
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), 0);
+	  m6502_loadRegTemp (m6502_reg_a);
+	  m6502_storeRegToAop (m6502_reg_a, AOP (result), 1);
+	  if (size==3)
+	    m6502_storeRegToAop (m6502_reg_y, AOP (result), 2);
+	}
       else
-        {
-          while (size--)
-            {
-              if (AOP_TYPE (result) == AOP_REG && !(offset + (ic->argreg - 1)) &&
-                  AOP (result)->aopu.aop_reg[0]->rIdx == X_IDX && size)
-                {
-                  storeRegTemp (m6502_reg_a, true);
-                  delayed_x = true;
-                }
-              else
-                m6502_transferAopAop (m6502_aop_pass[offset + (ic->argreg - 1)], 0, AOP (result), offset);
-              // FIXME: this freereg is likely wrong
-              if (m6502_aop_pass[offset]->type == AOP_REG)
-                m6502_freeReg (m6502_aop_pass[offset]->aopu.aop_reg[0]);
-              offset++;
-            }
-        }
+	{
+	  while (size--)
+	    {
+	      if (AOP_TYPE (result) == AOP_REG && !(offset + (ic->argreg - 1)) &&
+		  AOP (result)->aopu.aop_reg[0]->rIdx == X_IDX && size)
+		{
+		  storeRegTemp (m6502_reg_a, true);
+		  delayed_x = true;
+		}
+	      else
+		m6502_transferAopAop (m6502_aop_pass[offset + (ic->argreg - 1)], 0, AOP (result), offset);
+	      // FIXME: this freereg is likely wrong
+	      if (m6502_aop_pass[offset]->type == AOP_REG)
+		m6502_freeReg (m6502_aop_pass[offset]->aopu.aop_reg[0]);
+	      offset++;
+	    }
+	}
     }
 
   if (delayed_x)
@@ -8463,7 +8570,7 @@ static void dummyRead (iCode* ic, operand* op, reg_info* reg)
       m6502_aopOp (op, ic);
       int size = AOP_SIZE (op);
       for (int offset=0; offset<size; offset++)
-        m6502_loadRegFromAop (reg, AOP (op), offset);
+	m6502_loadRegFromAop (reg, AOP (op), offset);
 
       m6502_freeAsmop (op, NULL);
     }
@@ -8477,7 +8584,7 @@ genDummyRead (iCode * ic)
 {
   bool needpulla = false;
 
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   reg_info* reg = m6502_getFreeByteReg();
   if (!reg)
@@ -8500,7 +8607,7 @@ static void
 genCritical (iCode * ic)
 {
   operand *result = IC_RESULT (ic);
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   if (result)
     m6502_aopOp (result, ic);
@@ -8527,7 +8634,7 @@ static void
 genEndCritical (iCode * ic)
 {
   operand *right  = IC_RIGHT (ic);
-  m6502_emitComment (TRACEGEN, __func__);
+  emitComment (TRACEGEN, __func__);
 
   if (right)
     {
@@ -8549,13 +8656,13 @@ updateiTempRegisterUse (operand * op)
     {
       sym = OP_SYMBOL (op);
       if (!sym->isspilt)
-        {
-          /* If only used by IFX, there might not be any register assigned */
-          int i;
-          for (i = 0; i < sym->nRegs; i++)
-            if (sym->regs[i])
-              m6502_useReg (sym->regs[i]);
-        }
+	{
+	  /* If only used by IFX, there might not be any register assigned */
+	  int i;
+	  for (i = 0; i < sym->nRegs; i++)
+	    if (sym->regs[i])
+	      m6502_useReg (sym->regs[i]);
+	}
     }
 }
 
@@ -8582,13 +8689,13 @@ genm6502iCode (iCode *ic)
 
   if (resultRemat (ic))
     {
-      m6502_emitComment (TRACEGEN, "skipping iCode since result will be rematerialized");
+      emitComment (TRACEGEN, "skipping iCode since result will be rematerialized");
       return;
     }
 
   if (ic->generated)
     {
-      m6502_emitComment (TRACEGEN, "skipping generated iCode");
+      emitComment (TRACEGEN, "skipping generated iCode");
       return;
     }
 
@@ -8611,7 +8718,7 @@ genm6502iCode (iCode *ic)
   else
     {
       if (POINTER_SET (ic))
-        updateiTempRegisterUse (result);
+	updateiTempRegisterUse (result);
       updateiTempRegisterUse (left);
       updateiTempRegisterUse (right);
     }
@@ -8619,12 +8726,12 @@ genm6502iCode (iCode *ic)
   for (i = 0; i < HW_REG_SIZE; i++)
     {
       if (bitVectBitValue (ic->rSurv, i))
-        {
-          m6502_regWithIdx (i)->isDead = false;
-          m6502_regWithIdx (i)->isFree = false;
-        }
+	{
+	  m6502_regWithIdx (i)->isDead = false;
+	  m6502_regWithIdx (i)->isFree = false;
+	}
       else
-        m6502_regWithIdx (i)->isDead = true;
+	m6502_regWithIdx (i)->isDead = true;
     }
 
   _S.sic = ic;
@@ -8763,9 +8870,9 @@ genm6502iCode (iCode *ic)
 
     case '=':
       if (POINTER_SET (ic))
-        genPointerSet (ic);
+	genPointerSet (ic);
       else
-        genAssign (ic);
+	genAssign (ic);
       break;
 
     case IFX:
@@ -8790,21 +8897,21 @@ genm6502iCode (iCode *ic)
 
     case SEND:
       if (ic->builtinSEND)
-        {
-          m6502_genBuiltIn (ic);
-        }
+	{
+	  m6502_genBuiltIn (ic);
+	}
       else
-        {
-          if (!regalloc_dry_run)
-            addSet (&_S.sendSet, ic);
-          else
-            {
-              set * sendSet = NULL;
-              addSet (&sendSet, ic);
-              genSend (sendSet);
-              deleteSet (&sendSet);
-            }
-        }
+	{
+	  if (!regalloc_dry_run)
+	    addSet (&_S.sendSet, ic);
+	  else
+	    {
+	      set * sendSet = NULL;
+	      addSet (&sendSet, ic);
+	      genSend (sendSet);
+	      deleteSet (&sendSet);
+	    }
+	}
       break;
 
     case DUMMY_READ_VOLATILE:
@@ -8840,22 +8947,22 @@ init_aop_pass(void)
   m6502_aop_pass[1]->aopu.aop_reg[0] = m6502_reg_x;
   m6502_aop_pass[2] = newAsmop (AOP_DIR);
   m6502_aop_pass[2]->size = 1;
-  m6502_aop_pass[2]->aopu.aop_dir = "___SDCC_m6502_ret2";
+  m6502_aop_pass[2]->aopu.aop_dir = "sdcc_vreg2";
   m6502_aop_pass[3] = newAsmop (AOP_DIR);
   m6502_aop_pass[3]->size = 1;
-  m6502_aop_pass[3]->aopu.aop_dir = "___SDCC_m6502_ret3";
+  m6502_aop_pass[3]->aopu.aop_dir = "sdcc_vreg3";
   m6502_aop_pass[4] = newAsmop (AOP_DIR);
   m6502_aop_pass[4]->size = 1;
-  m6502_aop_pass[4]->aopu.aop_dir = "___SDCC_m6502_ret4";
+  m6502_aop_pass[4]->aopu.aop_dir = "sdcc_vreg4";
   m6502_aop_pass[5] = newAsmop (AOP_DIR);
   m6502_aop_pass[5]->size = 1;
-  m6502_aop_pass[5]->aopu.aop_dir = "___SDCC_m6502_ret5";
+  m6502_aop_pass[5]->aopu.aop_dir = "sdcc_vreg5";
   m6502_aop_pass[6] = newAsmop (AOP_DIR);
   m6502_aop_pass[6]->size = 1;
-  m6502_aop_pass[6]->aopu.aop_dir = "___SDCC_m6502_ret6";
+  m6502_aop_pass[6]->aopu.aop_dir = "sdcc_vreg6";
   m6502_aop_pass[7] = newAsmop (AOP_DIR);
   m6502_aop_pass[7]->size = 1;
-  m6502_aop_pass[7]->aopu.aop_dir = "___SDCC_m6502_ret7";
+  m6502_aop_pass[7]->aopu.aop_dir = "sdcc_vreg7";
 }
 
 float
@@ -8866,6 +8973,7 @@ drym6502iCode (iCode *ic)
   regalloc_dry_run_cost_cycles = 0;
 
   init_aop_pass();
+  setCommentLevel (NEVER);
 
   genm6502iCode (ic);
 
@@ -8884,10 +8992,10 @@ drym6502iCode (iCode *ic)
 }
 
 /**************************************************************************
- * genm6502Code - generate code for a block of instructions
+ * m6502_genCode - generate code for a block of instructions
  *************************************************************************/
 void
-genm6502Code (iCode *lic)
+m6502_genCode (iCode *lic)
 {
   iCode *ic;
   int cln = 0;
@@ -8902,6 +9010,7 @@ genm6502Code (iCode *lic)
   /* print the allocation information */
   if (allocInfo && currFunc)
     printAllocInfo (currFunc, codeOutBuf);
+
   /* if debug information required */
   if (options.debug && currFunc && !regalloc_dry_run)
     debugFile->writeFunction (currFunc, lic);
@@ -8910,6 +9019,7 @@ genm6502Code (iCode *lic)
     debugFile->writeFrameAddress (NULL, NULL, 0); /* have no idea where frame is now */
 
   init_aop_pass ();
+  setCommentLevel (DBG_MSG);
 
   /* Generate Code for all instructions */
   for (ic = lic; ic; ic = ic->next)
@@ -8919,59 +9029,58 @@ genm6502Code (iCode *lic)
       genLine.lineElement.ic = ic;
 
       if (ic->level != clevel || ic->block != cblock)
-        {
-          if (options.debug)
-            debugFile->writeScope (ic);
-          clevel = ic->level;
-          cblock = ic->block;
-        }
+	{
+	  if (options.debug)
+	    debugFile->writeScope (ic);
+
+	  clevel = ic->level;
+	  cblock = ic->block;
+	}
 
       if (ic->lineno && cln != ic->lineno)
-        {
-          if (options.debug)
-            debugFile->writeCLine (ic);
+	{
+	  if (options.debug)
+	    debugFile->writeCLine (ic);
 
-          if (!options.noCcodeInAsm)
-            m6502_emitComment (ALWAYS, "%s: %d: %s", ic->filename, ic->lineno, printCLine (ic->filename, ic->lineno));
-          cln = ic->lineno;
-        }
+	  if (!options.noCcodeInAsm)
+	    emitComment (ALWAYS, "%s: %d: %s", ic->filename, ic->lineno, printCLine (ic->filename, ic->lineno));
+
+	  cln = ic->lineno;
+	}
 
       regalloc_dry_run_cost_bytes = 0;
       regalloc_dry_run_cost_cycles = 0;
 
       if (options.iCodeInAsm)
-        {
-          char regsSurv[4];
-          const char *iLine;
+	{
+	  char regsSurv[4];
+	  const char *iLine;
 
-          regsSurv[0] = (bitVectBitValue (ic->rSurv, A_IDX)) ? 'a' : '-';
-          regsSurv[1] = (bitVectBitValue (ic->rSurv, Y_IDX)) ? 'y' : '-';
-          regsSurv[2] = (bitVectBitValue (ic->rSurv, X_IDX)) ? 'x' : '-';
-          regsSurv[3] = 0;
-          iLine = printILine (ic);
-          m6502_emitComment (ALWAYS, " [%s] ic:%d: %s", regsSurv, ic->key, iLine);
-          dbuf_free (iLine);
-        }
+	  regsSurv[0] = (bitVectBitValue (ic->rSurv, A_IDX)) ? 'a' : '-';
+	  regsSurv[1] = (bitVectBitValue (ic->rSurv, Y_IDX)) ? 'y' : '-';
+	  regsSurv[2] = (bitVectBitValue (ic->rSurv, X_IDX)) ? 'x' : '-';
+	  regsSurv[3] = 0;
+	  iLine = printILine (ic);
+	  emitComment (ALWAYS, " [%s] ic:%d: %s", regsSurv, ic->key, iLine);
+	  dbuf_free (iLine);
+	}
 
       genm6502iCode (ic);
-      m6502_emitComment (TRACEGEN, "Raw cost for generated ic %d : (%d, %f) count=%f", ic->key, regalloc_dry_run_cost_bytes, regalloc_dry_run_cost_cycles, ic->count);
+      emitComment (TRACEGEN, "Raw cost for generated ic %d : (%d, %f) count=%f", ic->key, regalloc_dry_run_cost_bytes, regalloc_dry_run_cost_cycles, ic->count);
 
-      // TODO: should be asserts?
-#if 1
       if (!m6502_reg_a->isFree)
-        m6502_emitComment (REGOPS|VVDBG, "  forgot to free a");
+	emitComment (REGOPS|VVDBG, "  forgot to free a");
       if (!m6502_reg_x->isFree)
-        m6502_emitComment (REGOPS|VVDBG, "  forgot to free x");
+	emitComment (REGOPS|VVDBG, "  forgot to free x");
       if (!m6502_reg_y->isFree)
-        m6502_emitComment (REGOPS|VVDBG, "  forgot to free y");
+	emitComment (REGOPS|VVDBG, "  forgot to free y");
       if (!m6502_reg_xy->isFree)
-        m6502_emitComment (REGOPS|VVDBG, "  forgot to free xy");
+	emitComment (REGOPS|VVDBG, "  forgot to free xy");
       if (!m6502_reg_xa->isFree)
-        m6502_emitComment (REGOPS|VVDBG, "  forgot to free xa");
-#endif
+	emitComment (REGOPS|VVDBG, "  forgot to free xa");
 
       if (m6502_getLastTempOfs () != -1 )
-        emitcode("ERROR", "; forgot to free temp stack (%d)", m6502_getLastTempOfs ());
+	emitcode("ERROR", "; forgot to free temp stack (%d)", m6502_getLastTempOfs ());
     }
 
   if (options.debug)

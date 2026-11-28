@@ -595,12 +595,12 @@ newAsmop (short type)
 }
 
 /*-----------------------------------------------------------------*/
-/* pointerCode - returns the code for a pointer type               */
+/* pointerCode - returns the code for a pointer operand            */
 /*-----------------------------------------------------------------*/
 static int
-pointerCode (sym_link * etype)
+pointerCode (operand * pointer)
 {
-  return PTR_TYPE (SPEC_OCLS (etype));
+  return PTR_TYPE (SPEC_OCLS (getSpec (operandType (pointer))));
 }
 
 /*-----------------------------------------------------------------*/
@@ -669,6 +669,24 @@ leftRightUseAcc (iCode * ic)
 }
 
 /*-----------------------------------------------------------------*/
+/* stackoffset - stack offset for symbol                           */
+/*-----------------------------------------------------------------*/
+static int
+stackoffset (const symbol * sym)
+{
+  int offset = sym->stack;
+
+  if (offset < 0)
+    {
+      offset -= _G.nRegsSaved;
+      if (IS_STRUCT (currFunc->type->next))
+        offset -= GPTRSIZE;
+    }
+
+  return offset;
+}
+
+/*-----------------------------------------------------------------*/
 /* aopForSym - for a true symbol                                   */
 /*-----------------------------------------------------------------*/
 static asmop *
@@ -713,12 +731,11 @@ aopForSym (iCode * ic, symbol * sym, bool result, bool useDP2)
         {
           if (sym->onStack)
             {
-              signed char offset = ((sym->stack < 0) ?
-                                    ((signed char) (sym->stack - _G.nRegsSaved)) : ((signed char) sym->stack)) & 0xff;
+              int offset = stackoffset (sym);
 
-              if ((abs (offset) <= 3) || (accuse && (abs (offset) <= 7)))
+              if ((abs (offset) < 3) || (accuse && (abs (offset) < 4)))
                 {
-                  emitcode ("mov", "%s,_bp", aop->aopu.aop_ptr->name);
+                  emitcode ("mov", "%s,bp", aop->aopu.aop_ptr->name);
                   while (offset < 0)
                     {
                       emitcode ("dec", aop->aopu.aop_ptr->name);
@@ -733,12 +750,18 @@ aopForSym (iCode * ic, symbol * sym, bool result, bool useDP2)
               else
                 {
                   if (accuse)
-                    emitcode ("push", "acc");
-                  emitcode ("mov", "a,_bp");
-                  emitcode ("add", "a,#!constbyte", (unsigned)offset);
-                  emitcode ("mov", "%s,a", aop->aopu.aop_ptr->name);
-                  if (accuse)
-                    emitcode ("pop", "acc");
+                    {
+                      emitcode ("xch", "a,%s", aop->aopu.aop_ptr->name);
+                      emitcode ("mov", "a,bp");
+                      emitcode ("add", "a,#0x%02x", offset & 0xff);
+                      emitcode ("xch", "a,%s", aop->aopu.aop_ptr->name);
+                    }
+                  else
+                    {
+                      emitcode ("mov", "a,bp");
+                      emitcode ("add", "a,#0x%02x", offset & 0xff);
+                      emitcode ("mov", "%s,a", aop->aopu.aop_ptr->name);
+                    }
                 }
             }
           else
@@ -754,7 +777,7 @@ aopForSym (iCode * ic, symbol * sym, bool result, bool useDP2)
 
   if (sym->onStack && options.stack10bit)
     {
-      short stack_val = -((sym->stack < 0) ? ((short) (sym->stack - _G.nRegsSaved)) : ((short) sym->stack));
+      int offset = stackoffset (sym);
       if (_G.dptrInUse)
         {
           emitcode ("push", dpl);
@@ -764,48 +787,39 @@ aopForSym (iCode * ic, symbol * sym, bool result, bool useDP2)
       /* It's on the 10 bit stack, which is located in
        * far data space.
        */
-      if (stack_val < 0 && stack_val > -5)
-        {
-          /* between -5 & -1 */
-          if (options.model == MODEL_FLAT24)
-            {
-              emitcode ("mov", "%s,#!constbyte", dpx, (unsigned)((options.stack_loc >> 16) & 0xff));
-            }
-          emitcode ("mov", "%s,_bpx+1", dph);
-          emitcode ("mov", "%s,_bpx", dpl);
+      if (offset > 0 && (6 + (useDP2 ? 6 : 0) + offset < 12 + (accuse ? 4 : 0)))
+        {// 6 + useDP2*6 + offset bytes
           if (useDP2)
-            {
-              emitcode ("mov", "dps,#1");
-            }
-          stack_val = -stack_val;
-          while (stack_val--)
+            emitcode ("mov", "dps,#1");
+
+          emitcode ("mov", "%s,bpx", dpl);
+          emitcode ("mov", "%s,bpx+1", dph);
+          while (offset--)
             {
               emitcode ("inc", "dptr");
             }
+
           if (useDP2)
-            {
-              emitcode ("mov", "dps,#0");
-            }
+            emitcode ("mov", "dps,#0");
         }
       else
-        {
+        {// 12 + accuse*4 bytes
           if (accuse)
             emitcode ("push", "acc");
 
-          emitcode ("mov", "a,_bpx");
-          emitcode ("clr", "c");
-          emitcode ("subb", "a,#!constbyte", (unsigned)(stack_val & 0xff));
+          emitcode ("mov", "a,bpx");
+          emitcode ("add", "a,#!constbyte", (unsigned)(offset & 0xff));
           emitcode ("mov", "%s,a", dpl);
-          emitcode ("mov", "a,_bpx+1");
-          emitcode ("subb", "a,#!constbyte", (unsigned)((stack_val >> 8) & 0xff));
+          emitcode ("mov", "a,bpx+1");
+          emitcode ("addc", "a,#!constbyte", (unsigned)((offset >> 8) & 0xff));
           emitcode ("mov", "%s,a", dph);
-          if (options.model == MODEL_FLAT24)
-            {
-              emitcode ("mov", "%s,#!constbyte", dpx, (unsigned)((options.stack_loc >> 16) & 0xff));
-            }
 
           if (accuse)
             emitcode ("pop", "acc");
+        }
+      if (options.model == MODEL_FLAT24)
+        {
+          emitcode ("mov", "%s,#!constbyte", dpx, (unsigned)((options.stack_loc >> 16) & 0xff));
         }
       sym->aop = aop = newAsmop ((short) (useDP2 ? AOP_DPTR2 : AOP_DPTR));
       aop->size = getSize (sym->type);
@@ -871,27 +885,33 @@ aopForRemat (symbol * sym)
   asmop *aop = newAsmop (AOP_IMMD);
   int ptr_type = 0;
   int val = 0;
+  sym_link *from_type = NULL;
+  const char *from_name = NULL;
   struct dbuf_s dbuf;
 
   for (;;)
     {
       if (ic->op == '+')
-        val += (int) operandLitValue (IC_RIGHT (ic));
+        {
+          val += (int) operandLitValue (IC_RIGHT (ic));
+          ic = OP_SYMBOL (IC_LEFT (ic))->rematiCode;
+        }
       else if (ic->op == '-')
-        val -= (int) operandLitValue (IC_RIGHT (ic));
+        {
+          val -= (int) operandLitValue (IC_RIGHT (ic));
+          ic = OP_SYMBOL (IC_LEFT (ic))->rematiCode;
+        }
       else if (IS_CAST_ICODE (ic))
         {
-          sym_link *from_type = operandType (IC_RIGHT (ic));
+          from_type = operandType (IC_RIGHT (ic));
+          from_name = IS_SYMOP (IC_RIGHT (ic)) ? OP_SYMBOL (IC_RIGHT (ic))->name : NULL;
           aop->aopu.aop_immd.from_cast_remat = 1;
           ic = OP_SYMBOL (IC_RIGHT (ic))->rematiCode;
-          ptr_type = pointerTypeToGPByte (DCL_TYPE (from_type),
-                                          IS_SYMOP (IC_RIGHT (ic)) ? OP_SYMBOL (IC_RIGHT (ic))->name : NULL, sym->name);
-          continue;
         }
       else
-        break;
-
-      ic = OP_SYMBOL (IC_LEFT (ic))->rematiCode;
+        {
+          break;
+        }
     }
 
   dbuf_init (&dbuf, 128);
@@ -913,6 +933,7 @@ aopForRemat (symbol * sym)
   /* set immd2 field if required */
   if (aop->aopu.aop_immd.from_cast_remat)
     {
+      ptr_type = pointerTypeToGPByte (DCL_TYPE (from_type), from_name, sym->name);
       dbuf_init (&dbuf, 128);
       dbuf_tprintf (&dbuf, "#!constbyte", (unsigned)ptr_type);
       aop->aopu.aop_immd.aop_immd2 = dbuf_detach_c_str (&dbuf);
@@ -1314,13 +1335,13 @@ freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
 
       if (stk)
         {
-          emitcode ("mov", "a,_bp");
+          emitcode ("mov", "a,bp");
           emitcode ("add", "a,#!constbyte", (unsigned)((char)stk & 0xff));
           emitcode ("mov", "%s,a", aop->aopu.aop_ptr->name);
         }
       else
         {
-          emitcode ("mov", "%s,_bp", aop->aopu.aop_ptr->name);
+          emitcode ("mov", "%s,bp", aop->aopu.aop_ptr->name);
         }
 
       while (sz--)
@@ -2786,17 +2807,17 @@ genXpush (iCode * ic)
   if (size == 1)
     {
       MOVA (aopGet (IC_LEFT (ic), 0, FALSE, FALSE, NULL));
-      emitcode ("mov", "%s,_spx", r->name);
-      emitcode ("inc", "_spx"); // allocate space first
+      emitcode ("mov", "%s,spx", r->name);
+      emitcode ("inc", "spx"); // allocate space first
       emitcode ("movx", "@%s,a", r->name);
     }
   else
     {
       // allocate space first
-      emitcode ("mov", "%s,_spx", r->name);
+      emitcode ("mov", "%s,spx", r->name);
       MOVA (r->name);
       emitcode ("add", "a,#%d", size);
-      emitcode ("mov", "_spx,a");
+      emitcode ("mov", "spx,a");
 
       _startLazyDPSEvaluation ();
       while (size--)
@@ -2904,6 +2925,8 @@ genPointerPush (iCode *ic)
   wassertl (IC_RIGHT (ic), "IPUSH_VALUE_AT_ADDRESS without right operand");
   wassertl (IS_OP_LITERAL (IC_RIGHT (ic)), "IPUSH_VALUE_AT_ADDRESS with non-literal right operand");
   wassertl (!operandLitValue (IC_RIGHT(ic)), "IPUSH_VALUE_AT_ADDRESS with non-zero right operand");
+
+  saveRegisters (ic);
 
   /* depending on the type of pointer we need to
      move it to the correct pointer register */
@@ -3049,10 +3072,10 @@ saveRBank (int bank, iCode * ic, bool pushPsw)
           r = getFreePtr (ic, &aop, FALSE);
         }
       // allocate space first
-      emitcode ("mov", "%s,_spx", r->name);
+      emitcode ("mov", "%s,spx", r->name);
       MOVA (r->name);
       emitcode ("add", "a,#!constbyte", (unsigned)count);
-      emitcode ("mov", "_spx,a");
+      emitcode ("mov", "spx,a");
     }
 
   for (i = 0; i < 8; i++)       /* only R0-R7 needs saving */
@@ -3132,7 +3155,7 @@ unsaveRBank (int bank, iCode * ic, bool popPsw)
           aop = newAsmop (0);
           r = getFreePtr (ic, &aop, FALSE);
         }
-      emitcode ("mov", "%s,_spx", r->name);
+      emitcode ("mov", "%s,spx", r->name);
     }
 
   if (popPsw)
@@ -3181,7 +3204,7 @@ unsaveRBank (int bank, iCode * ic, bool popPsw)
 
   if (options.useXstack)
     {
-      emitcode ("mov", "_spx,%s", r->name);
+      emitcode ("mov", "spx,%s", r->name);
     }
 
   if (aop)
@@ -3339,6 +3362,111 @@ selectRegBank (short bank, bool keepFlags)
 }
 
 /*-----------------------------------------------------------------*/
+/* stackAdjust - remove bytes from the stack                       */
+/*-----------------------------------------------------------------*/
+static void
+stackAdjust (int n)
+{
+  int i;
+
+  wassert (n >= 0);
+
+  if (options.stack10bit)
+    {
+      if (n <= 10)
+        {
+          for (i = 0; i < n; i++)
+            emitpop ("acc");
+        }
+      else
+        {
+          n = -n;
+          PROTECT_SP;
+          emitcode ("mov", "a,sp");
+          emitcode ("add", "a,#!constbyte", (unsigned)(n & 0xffu));
+          emitcode ("mov", "sp,a");
+          emitcode ("mov", "a,esp");
+          adjustEsp ("a");
+          emitcode ("addc", "a,#!constbyte", (unsigned)((n >> 8) & 0xffu));
+          emitcode ("mov", "esp,a");
+          UNPROTECT_SP;
+        }
+    }
+  else if (n > 3)
+    {
+      n = -n;
+      emitcode ("mov", "a,%s", spname);
+      emitcode ("add", "a,#!constbyte", (unsigned)(n & 0xffu));
+      emitcode ("mov", "%s,a", spname);
+    }
+  else
+    for (i = 0; i < n; i++)
+      emitcode ("dec", "%s", spname);
+}
+
+/*-----------------------------------------------------------------*/
+/* emitPassStructReturnPointer - load the result address            */
+/*-----------------------------------------------------------------*/
+static void
+emitPassStructReturnPointer (operand * result)
+{
+  symbol *sym = OP_SYMBOL (result);
+  int spaceTag;
+  const unsigned stackPage = (unsigned)((options.stack_loc >> 16) & 0xffu);
+
+  if (sym->onStack)
+    spaceTag = GPTYPE_FAR;
+  else
+    spaceTag = pointerTypeToGPByte (pointerCode (result), NULL, NULL);
+
+  if (!sym->onStack)
+    {
+      /* Address of a static result. */
+      emitcode ("mov", "dpl,#%s", sym->rname);
+      emitcode ("mov", "dph,#(%s >> 8)", sym->rname);
+      emitcode ("mov", "dpx,#(%s >> 16)", sym->rname);
+    }
+  else
+    {
+      /* Address of a stack result. */
+      if (options.stack10bit)
+        {
+          if (sym->stack >= 0 && sym->stack < 7)
+            {
+              int i;
+
+              emitcode ("mov", "dpl,bpx");
+              emitcode ("mov", "dph,bpx+1");
+              for (i = 0; i < sym->stack; i++)
+                emitcode ("inc", "dptr");
+            }
+          else
+            {
+              emitcode ("mov", "a,bpx");
+              emitcode ("add", "a,#!constbyte", (unsigned)(sym->stack & 0xffu));
+              emitcode ("mov", "dpl,a");
+              emitcode ("mov", "a,bpx+1");
+              emitcode ("addc", "a,#!constbyte", (unsigned)((sym->stack >> 8) & 0xffu));
+              emitcode ("mov", "dph,a");
+            }
+        }
+      else
+        {
+          emitcode ("mov", "dpl,bp");
+          if (sym->stack)
+            {
+              emitcode ("mov", "a,dpl");
+              emitcode ("add", "a,#!constbyte", (unsigned)(sym->stack & 0xffu));
+              emitcode ("mov", "dpl,a");
+            }
+          emitcode ("mov", "dph,#0");
+        }
+      emitcode ("mov", "dpx,#!constbyte", stackPage);
+    }
+  emitcode ("mov", "b,#0x%02x", spaceTag);
+}
+
+/*-----------------------------------------------------------------*/
 /* genCall - generates a call statement                            */
 /*-----------------------------------------------------------------*/
 static void
@@ -3352,6 +3480,7 @@ genCall (iCode * ic)
   bool accPushed = FALSE;
   bool resultInF0 = FALSE;
   bool assignResultGenerated = FALSE;
+  bool returnsStruct;
 
   D (emitcode (";", "genCall"));
 
@@ -3359,6 +3488,7 @@ genCall (iCode * ic)
      the same register bank then we need to save the
      destination registers on the stack */
   dtype = operandType (IC_LEFT (ic));
+  returnsStruct = IS_STRUCT (dtype->next);
   etype = getSpec (dtype);
   if (currFunc && dtype && (!IFFUNC_ISNAKED (dtype) || TARGET_IS_DS400) &&
       (FUNC_REGBANK (currFunc->type) != FUNC_REGBANK (dtype)) && IFFUNC_ISISR (currFunc->type))
@@ -3398,6 +3528,12 @@ genCall (iCode * ic)
       _G.sendSet = NULL;
     }
 
+  if (returnsStruct)
+    {
+      emitPassStructReturnPointer (IC_RESULT (ic));
+      assignResultGenerated = TRUE;
+    }
+
   if (swapBanks)
     {
       emitcode ("mov", "psw,#!constbyte", (unsigned)(((FUNC_REGBANK (dtype)) << 3) & 0xffu));
@@ -3423,10 +3559,10 @@ genCall (iCode * ic)
     }
 
   /* if we need assign a result value */
-  if ((IS_ITEMP (IC_RESULT (ic)) &&
+  if (!assignResultGenerated && ((IS_ITEMP (IC_RESULT (ic)) &&
        !IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) &&
        (OP_SYMBOL (IC_RESULT (ic))->nRegs ||
-        OP_SYMBOL (IC_RESULT (ic))->accuse || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic)))
+        OP_SYMBOL (IC_RESULT (ic))->accuse || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic))))
     {
       if (isOperandInFarSpace (IC_RESULT (ic)) && getSize (operandType (IC_RESULT (ic))) <= 2)
         {
@@ -3468,64 +3604,28 @@ genCall (iCode * ic)
         }
     }
 
-  /* adjust the stack for parameters if required */
+  /* Remove stack parameters. */
   if (ic->parmBytes)
     {
-      int i;
-      if (options.stack10bit)
+      if (accuse && !options.stack10bit && ic->parmBytes > 3)
         {
-          if (ic->parmBytes <= 10)
-            {
-              emitcode (";", "stack adjustment for parms");
-              for (i = 0; i < ic->parmBytes; i++)
-                {
-                  emitpop ("acc");
-                }
-            }
-          else
-            {
-              PROTECT_SP;
-              emitcode ("clr", "c");
-              emitcode ("mov", "a,sp");
-              emitcode ("subb", "a,#!constbyte", (unsigned)(ic->parmBytes & 0xffu));
-              emitcode ("mov", "sp,a");
-              emitcode ("mov", "a,esp");
-              adjustEsp ("a");
-              emitcode ("subb", "a,#!constbyte", (unsigned)((ic->parmBytes >> 8) & 0xffu));
-              emitcode ("mov", "esp,a");
-              UNPROTECT_SP;
-            }
+          emitpush ("acc");
+          accPushed = TRUE;
         }
-      else
+      if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) &&
+          !assignResultGenerated && !options.stack10bit && ic->parmBytes > 3)
         {
-          if (ic->parmBytes > 3)
-            {
-              if (accuse)
-                {
-                  emitcode ("push", "acc");
-                  accPushed = TRUE;
-                }
-              if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) && !assignResultGenerated)
-                {
-                  emitcode ("mov", "F0,c");
-                  resultInF0 = TRUE;
-                }
+          emitcode ("mov", "F0,c");
+          resultInF0 = TRUE;
+        }
 
-              emitcode ("mov", "a,%s", spname);
-              emitcode ("add", "a,#!constbyte", (unsigned)((-ic->parmBytes) & 0xffu));
-              emitcode ("mov", "%s,a", spname);
+      stackAdjust (ic->parmBytes);
 
-              /* unsaveRegisters from xstack needs acc, but */
-              /* unsaveRegisters from stack needs this popped */
-              if (accPushed && !options.useXstack)
-                {
-                  emitpop ("acc");
-                  accPushed = FALSE;
-                }
-            }
-          else
-            for (i = 0; i < ic->parmBytes; i++)
-              emitcode ("dec", "%s", spname);
+      /* The accumulator save is on the same stack only without xstack. */
+      if (accPushed && !options.useXstack)
+        {
+          emitpop ("acc");
+          accPushed = FALSE;
         }
     }
 
@@ -3569,10 +3669,12 @@ genPcall (iCode * ic)
   symbol *rlbl = newiTempLabel (NULL);
   bool restoreBank = FALSE;
   bool resultInF0 = FALSE;
+  bool returnsStruct;
 
   D (emitcode (";", "genPcall"));
 
   dtype = operandType (IC_LEFT (ic))->next;
+  returnsStruct = IS_STRUCT (dtype->next);
   /* if caller saves & we have not saved then */
   if (!ic->regsSaved)
     saveRegisters (ic);
@@ -3609,14 +3711,17 @@ genPcall (iCode * ic)
       _G.sendSet = NULL;
     }
 
+  if (returnsStruct)
+    emitPassStructReturnPointer (IC_RESULT (ic));
+
   /* make the call */
   emitcode ("ret", "");
   emitLabel (rlbl);
 
   /* if we need assign a result value */
-  if ((IS_ITEMP (IC_RESULT (ic)) &&
+  if (!returnsStruct && ((IS_ITEMP (IC_RESULT (ic)) &&
        !IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) &&
-       (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic)))
+       (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic))))
     {
       _G.accInUse++;
       aopOp (IC_RESULT (ic), ic, FALSE, TRUE);
@@ -3627,58 +3732,17 @@ genPcall (iCode * ic)
       freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
     }
 
-  /* adjust the stack for parameters if required */
+  /* Remove stack parameters. */
   if (ic->parmBytes)
     {
-      int i;
-      if (options.stack10bit)
+      if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) &&
+          ((options.stack10bit && ic->parmBytes > 10) || (!options.stack10bit && ic->parmBytes > 3)))
         {
-          if (ic->parmBytes <= 10)
-            {
-              emitcode (";", "stack adjustment for parms");
-              for (i = 0; i < ic->parmBytes; i++)
-                {
-                  emitpop ("acc");
-                }
-            }
-          else
-            {
-              if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))))
-                {
-                  emitcode ("mov", "F0,c");
-                  resultInF0 = TRUE;
-                }
-
-              PROTECT_SP;
-              emitcode ("clr", "c");
-              emitcode ("mov", "a,sp");
-              emitcode ("subb", "a,#!constbyte", (unsigned)(ic->parmBytes & 0xffu));
-              emitcode ("mov", "sp,a");
-              emitcode ("mov", "a,esp");
-              adjustEsp ("a");
-              emitcode ("subb", "a,#!constbyte", (unsigned)((ic->parmBytes >> 8) & 0xffu));
-              emitcode ("mov", "esp,a");
-              UNPROTECT_SP;
-            }
+          emitcode ("mov", "F0,c");
+          resultInF0 = TRUE;
         }
-      else
-        {
-          if (ic->parmBytes > 3)
-            {
-              if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))))
-                {
-                  emitcode ("mov", "F0,c");
-                  resultInF0 = TRUE;
-                }
 
-              emitcode ("mov", "a,%s", spname);
-              emitcode ("add", "a,#!constbyte", (unsigned)((-ic->parmBytes) & 0xffu));
-              emitcode ("mov", "%s,a", spname);
-            }
-          else
-            for (i = 0; i < ic->parmBytes; i++)
-              emitcode ("dec", "%s", spname);
-        }
+      stackAdjust (ic->parmBytes);
     }
   /* if register bank was saved then unsave them */
   if (restoreBank)
@@ -3765,6 +3829,15 @@ genFunction (iCode * ic)
     {
       emitcode (";", "naked function: no prologue.");
       return;
+    }
+
+  if (IS_STRUCT (ftype->next))
+    {
+      /* Save the hidden struct return address. */
+      emitpush ("dpl");
+      emitpush ("dph");
+      emitpush ("dpx");
+      emitpush ("b");
     }
 
   if (options.stack_probe)
@@ -3979,27 +4052,27 @@ genFunction (iCode * ic)
     {
       if (options.stack10bit)
         {
-          emitcode ("push", "_bpx");
-          emitcode ("push", "_bpx+1");
-          emitcode ("mov", "_bpx,%s", spname);
-          emitcode ("mov", "_bpx+1,esp");
-          adjustEsp ("_bpx+1");
+          emitcode ("push", "bpx");
+          emitcode ("push", "bpx+1");
+          emitcode ("mov", "bpx,%s", spname);
+          emitcode ("mov", "bpx+1,esp");
+          adjustEsp ("bpx+1");
         }
       else
         {
           if (options.useXstack)
             {
               emitcode ("mov", "r0,%s", spname);
-              emitcode ("mov", "a,_bp");
+              emitcode ("mov", "a,bp");
               emitcode ("movx", "@r0,a");
               emitcode ("inc", "%s", spname);
             }
           else
             {
               /* set up the stack */
-              emitcode ("push", "_bp"); /* save the callers stack  */
+              emitcode ("push", "bp"); /* save the callers stack  */
             }
-          emitcode ("mov", "_bp,%s", spname);
+          emitcode ("mov", "bp,%s", spname);
         }
     }
 
@@ -4057,9 +4130,9 @@ genFunction (iCode * ic)
       if (sym->xstack > 256)
         werror (W_STACK_OVERFLOW, sym->name);
 
-      emitcode ("mov", "a,_spx");
+      emitcode ("mov", "a,spx");
       emitcode ("add", "a,#!constbyte", xadjust);
-      emitcode ("mov", "_spx,a");
+      emitcode ("mov", "spx,a");
     }
 
   /* if critical function then turn interrupts off */
@@ -4121,13 +4194,13 @@ genEndFunction (iCode * ic)
       if (options.stack10bit)
         {
           PROTECT_SP;
-          emitcode ("mov", "sp,_bpx", spname);
-          emitcode ("mov", "esp,_bpx+1", spname);
+          emitcode ("mov", "sp,bpx", spname);
+          emitcode ("mov", "esp,bpx+1", spname);
           UNPROTECT_SP;
         }
       else
         {
-          emitcode ("mov", "%s,_bp", spname);
+          emitcode ("mov", "%s,bp", spname);
         }
     }
 
@@ -4149,19 +4222,19 @@ genEndFunction (iCode * ic)
         {
           emitcode ("mov", "r0,%s", spname);
           emitcode ("movx", "a,@r0");
-          emitcode ("mov", "_bp,a");
+          emitcode ("mov", "bp,a");
           emitcode ("dec", "%s", spname);
         }
       else
         {
           if (options.stack10bit)
             {
-              emitcode ("pop", "_bpx+1");
-              emitcode ("pop", "_bpx");
+              emitcode ("pop", "bpx+1");
+              emitcode ("pop", "bpx");
             }
           else
             {
-              emitcode ("pop", "_bp");
+              emitcode ("pop", "bp");
             }
         }
     }
@@ -4268,6 +4341,9 @@ genEndFunction (iCode * ic)
       if (!inExcludeList ("acc"))
         emitpop ("acc");
 
+      if (IS_STRUCT (ftype->next))
+        stackAdjust (GPTRSIZE);
+
       /* if debug then send end of function */
       if (options.debug && currFunc)
         {
@@ -4297,6 +4373,9 @@ genEndFunction (iCode * ic)
                 }
             }
         }
+
+      if (IS_STRUCT (ftype->next))
+        stackAdjust (GPTRSIZE);
 
       /* if debug then send end of function */
       if (options.debug && currFunc)
@@ -4445,6 +4524,145 @@ genJavaNativeRet (iCode * ic)
 }
 
 /*-----------------------------------------------------------------*/
+/* emitLoadStructReturnPointer - read return pointer from stack     */
+/*-----------------------------------------------------------------*/
+static void
+emitLoadStructReturnPointer (int pointerOffset)
+{
+  int i;
+
+  /* SP includes saved bpx and local variables. */
+  emitcode ("mov", "dpx,#!constbyte", (unsigned)((options.stack_loc >> 16) & 0xffu));
+  emitcode ("mov", "a,sp");
+  emitcode ("add", "a,#0x%02x", pointerOffset & 0xffu);
+  emitcode ("mov", "dpl,a");
+  emitcode ("mov", "a,esp");
+  adjustEsp ("a");
+  emitcode ("addc", "a,#!constbyte", (unsigned)(((unsigned)pointerOffset >> 8) & 0xffu));
+  emitcode ("mov", "dph,a");
+  for (i = 0; i < GPTRSIZE; i++)
+    {
+      emitcode ("movx", "a,@dptr");
+      emitpush ("acc");
+      if (i + 1 < GPTRSIZE)
+        emitcode ("inc", "dptr");
+    }
+  emitpop ("b");
+  emitpop ("dpx");
+  emitpop ("dph");
+  emitpop ("dpl");
+}
+
+/*-----------------------------------------------------------------*/
+/* emitStructReturnFromDptr - copy struct from DPTR                  */
+/*-----------------------------------------------------------------*/
+static void
+emitStructReturnFromDptr (iCode * ic, int size, int pointerOffset)
+{
+  operand *source = IC_LEFT (ic);
+  const bool usesPrimaryDptr = AOP_TYPE (source) == AOP_DPTR;
+  const int savedSourceBytes = usesPrimaryDptr ? 4 : 0;
+  int i, j;
+
+  /* __gptrput uses DPTR. Save the source DPTR before each write. */
+  for (i = 0; i < size; i++)
+    {
+      MOVA (aopGet (source, i, FALSE, FALSE, NULL));
+
+      if (usesPrimaryDptr)
+        {
+          /* Save the new DPTR position set by aopGet. */
+          emitpush ("dpl");
+          emitpush ("dph");
+          emitpush ("dpx");
+          emitpush ("acc");
+        }
+      else
+        emitcode ("mov", "acc1,a");
+
+      emitLoadStructReturnPointer (pointerOffset - savedSourceBytes);
+      if (i < 18)
+        {
+          for (j = 0; j < i; j++)
+            emitcode ("inc", "dptr");
+        }
+      else
+        {
+          /* The 24-bit add takes 18 bytes; inc dptr takes one byte. */
+          emitcode ("mov", "a,dpl");
+          emitcode ("add", "a,#!constbyte", (unsigned)(i & 0xffu));
+          emitcode ("mov", "dpl,a");
+          emitcode ("mov", "a,dph");
+          emitcode ("addc", "a,#!constbyte", (unsigned)((i >> 8) & 0xffu));
+          emitcode ("mov", "dph,a");
+          emitcode ("mov", "a,dpx");
+          emitcode ("addc", "a,#!constbyte", (unsigned)((i >> 16) & 0xffu));
+          emitcode ("mov", "dpx,a");
+        }
+
+      if (usesPrimaryDptr)
+        emitpop ("acc");
+      else
+        emitcode ("mov", "a,acc1");
+      emitcode ("lcall", "__gptrput");
+
+      if (usesPrimaryDptr)
+        {
+          emitpop ("dpx");
+          emitpop ("dph");
+          emitpop ("dpl");
+        }
+    }
+}
+
+/*-----------------------------------------------------------------*/
+/* genStructReturn - write struct to the return address             */
+/*-----------------------------------------------------------------*/
+static void
+genStructReturn (iCode * ic, int size)
+{
+  const bool usesFramePointer =
+    (IFFUNC_ISREENT (currFunc->type) || options.stackAuto) &&
+    (currFunc->stack || FUNC_HASSTACKPARM (currFunc->type));
+  /* SP points to the last used byte. */
+  int pointerOffset;
+  int i;
+
+  pointerOffset = -(GPTRSIZE - 1);
+
+  /* Count saved registers and PSW when finding the return pointer. */
+  pointerOffset -= _G.nRegsSaved;
+  if (FUNC_REGBANK (currFunc->type))
+    pointerOffset--;
+
+  /* Critical functions save PSW after the frame. Count it for SP. */
+  if (IFFUNC_ISCRITICAL (currFunc->type))
+    pointerOffset--;
+
+  /* Count both bpx bytes and local variables. */
+  if (usesFramePointer)
+    pointerOffset -= 2;
+  pointerOffset -= currFunc->stack;
+
+  if (AOP_TYPE (IC_LEFT (ic)) == AOP_DPTR ||
+      AOP_TYPE (IC_LEFT (ic)) == AOP_DPTRn ||
+      AOP_TYPE (IC_LEFT (ic)) == AOP_STR)
+    emitStructReturnFromDptr (ic, size, pointerOffset);
+  else
+    {
+      emitLoadStructReturnPointer (pointerOffset);
+      for (i = 0; i < size; i++)
+        {
+          MOVA (aopGet (IC_LEFT (ic), i, FALSE, FALSE, NULL));
+          emitcode ("lcall", "__gptrput");
+          if (i + 1 < size)
+            emitcode ("inc", "dptr");
+        }
+    }
+
+  freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+}
+
 /* genRet - generate code for return statement                     */
 /*-----------------------------------------------------------------*/
 static void
@@ -4471,6 +4689,11 @@ genRet (iCode * ic)
      move the return value into place */
   aopOp (IC_LEFT (ic), ic, FALSE, (IS_OP_RUONLY (IC_LEFT (ic)) ? FALSE : TRUE));
   size = AOP_SIZE (IC_LEFT (ic));
+  if (IS_STRUCT (operandType (IC_LEFT (ic))))
+    {
+      genStructReturn (ic, size);
+      goto jumpret;
+    }
 
   _startLazyDPSEvaluation ();
 
@@ -4824,7 +5047,7 @@ adjustArithmeticResult (iCode * ic)
       struct dbuf_s dbuf;
 
       dbuf_init (&dbuf, 128);
-      dbuf_printf (&dbuf, "#%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_LEFT (ic)))), NULL, NULL));
+      dbuf_printf (&dbuf, "#%02x", pointerTypeToGPByte (pointerCode (IC_LEFT (ic)), NULL, NULL));
       aopPut (IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
       dbuf_destroy (&dbuf);
     }
@@ -6792,7 +7015,7 @@ genCmp (operand * left, operand * right, iCode * ic, iCode * ifx, int sign)
           emitpush (aopGet (left, offset++, FALSE, TRUE, NULL));
         }
       loadDptrFromOperand (right, TRUE);
-      emitcode ("lcall", "___gptr_cmp");
+      emitcode ("lcall", "sdcc_gptr_cmp");
       for (offset = 0; offset < GPTRSIZE; offset++)
         emitpop (NULL);
     }
@@ -7025,7 +7248,7 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
           emitpush (aopGet (left, offset++, FALSE, TRUE, NULL));
         }
       loadDptrFromOperand (right, TRUE);
-      emitcode ("lcall", "___gptr_cmp");
+      emitcode ("lcall", "sdcc_gptr_cmp");
       for (offset = 0; offset < GPTRSIZE; offset++)
         emitpop (NULL);
       emitcode ("jnz", "!tlabel", labelKey2num (lbl->key));
@@ -11942,34 +12165,22 @@ genAddrOf (iCode * ic)
      variable */
   if (sym->onStack)
     {
+      const int stack_offset = stackoffset (sym);
+
       /* if 10 bit stack */
       if (options.stack10bit)
         {
           struct dbuf_s dbuf;
-          int offset;
 
           dbuf_init (&dbuf, 128);
           dbuf_tprintf (&dbuf, "#!constbyte", (unsigned)((options.stack_loc >> 16) & 0xffu));
-          /* if it has an offset then we need to compute it */
-          /*        emitcode ("subb", "a,#!constbyte", */
-          /*                  -((sym->stack < 0) ? */
-          /*                    ((short) (sym->stack - _G.nRegsSaved)) : */
-          /*                    ((short) sym->stack)) & 0xff); */
-          /*        emitcode ("mov","b,a"); */
-          /*        emitcode ("mov","a,#!constbyte",(-((sym->stack < 0) ? */
-          /*                                       ((short) (sym->stack - _G.nRegsSaved)) : */
-          /*                                       ((short) sym->stack)) >> 8) & 0xff); */
-          if (sym->stack)
+          if (stack_offset)
             {
-              emitcode ("mov", "a,_bpx");
-              emitcode ("add", "a,#!constbyte", (unsigned)(((sym->stack < 0) ?
-                                                 ((char) (sym->stack - _G.nRegsSaved)) : ((char) sym->stack)) & 0xffu));
+              emitcode ("mov", "a,bpx");
+              emitcode ("add", "a,#!constbyte", (unsigned)(stack_offset & 0xffu));
               emitcode ("mov", "b,a");
-              emitcode ("mov", "a,_bpx+1");
-
-              offset = (((sym->stack < 0) ? ((short) (sym->stack - _G.nRegsSaved)) : ((short) sym->stack)) >> 8) & 0xff;
-
-              emitcode ("addc", "a,#!constbyte", (unsigned)offset);
+              emitcode ("mov", "a,bpx+1");
+              emitcode ("addc", "a,#!constbyte", (unsigned)((stack_offset >> 8) & 0xff));
 
               if (aopPutUsesAcc (IC_RESULT (ic), "b", 0))
                 {
@@ -11984,9 +12195,9 @@ genAddrOf (iCode * ic)
             }
           else
             {
-              /* we can just move _bp */
-              aopPut (IC_RESULT (ic), "_bpx", 0);
-              aopPut (IC_RESULT (ic), "_bpx+1", 1);
+              /* we can just move bp */
+              aopPut (IC_RESULT (ic), "bpx", 0);
+              aopPut (IC_RESULT (ic), "bpx+1", 1);
               aopPut (IC_RESULT (ic), dbuf_c_str (&dbuf), 2);
             }
           dbuf_destroy (&dbuf);
@@ -11994,16 +12205,16 @@ genAddrOf (iCode * ic)
       else
         {
           /* if it has an offset then we need to compute it */
-          if (sym->stack)
+          if (stack_offset)
             {
-              emitcode ("mov", "a,_bp");
-              emitcode ("add", "a,#!constbyte", (unsigned)((char) sym->stack & 0xff));
+              emitcode ("mov", "a,bp");
+              emitcode ("add", "a,#!constbyte", (unsigned)(stack_offset & 0xff));
               aopPut (IC_RESULT (ic), "a", 0);
             }
           else
             {
-              /* we can just move _bp */
-              aopPut (IC_RESULT (ic), "_bp", 0);
+              /* we can just move bp */
+              aopPut (IC_RESULT (ic), "bp", 0);
             }
           /* fill the result with zero */
           size = AOP_SIZE (IC_RESULT (ic)) - 1;
@@ -12061,7 +12272,7 @@ genAddrOf (iCode * ic)
       struct dbuf_s dbuf;
 
       dbuf_init (&dbuf, 128);
-      dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_LEFT (ic)))), NULL, NULL));
+      dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (IC_LEFT (ic)), NULL, NULL));
       aopPut (IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
       dbuf_destroy (&dbuf);
     }
@@ -14415,7 +14626,7 @@ gen390Code (iCode * lic)
     }
   /* stack pointer name */
   if (options.useXstack)
-    spname = "_spx";
+    spname = "spx";
   else
     spname = "sp";
 

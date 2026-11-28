@@ -132,7 +132,7 @@ struct
   { E_ILLEGAL_ADDR, ERROR_LEVEL_ERROR,
      "'&' illegal operand, %s", 0 },
   { E_CAST_ILLEGAL, ERROR_LEVEL_ERROR,
-     "illegal cast (cast cannot be aggregate)", 0 },
+     "cast destination type must be scalar or void", 0 },
   { E_MULT_INTEGRAL, ERROR_LEVEL_ERROR,
      "'*' bad operand", 0 },
   { E_ARG_ERROR, ERROR_LEVEL_ERROR,
@@ -335,7 +335,7 @@ struct
   { W_INT_TO_GEN_PTR_CAST, ERROR_LEVEL_WARNING,
      "converting integer type to generic pointer: assuming XDATA", 0 },
   { W_ESC_SEQ_OOR_FOR_CHAR, ERROR_LEVEL_WARNING,
-     "escape sequence out of range for char.", 0 },
+     "numeric escape sequence out of range", 0 },
   { E_INVALID_HEX, ERROR_LEVEL_ERROR,
      "\\x used without valid hexadecimal digits.", 0 },
   { W_FUNCPTR_IN_USING_ISR, ERROR_LEVEL_WARNING,
@@ -441,7 +441,7 @@ struct
   { E_FLEXARRAY_NOTATEND, ERROR_LEVEL_ERROR,
      "flexible array member '%s' not at end of struct", 0 },
   { E_FLEXARRAY_INEMPTYSTRCT, ERROR_LEVEL_ERROR,
-     "flexible array '%s' in otherwise empty struct", 0 },
+     "flexible array member '%s' in struct with no other named member", 0 },
   { W_EMPTY_TRANSLATION_UNIT, ERROR_LEVEL_PEDANTIC,
      "ISO C forbids an empty translation unit", 0 },
   { W_BAD_PRAGMA_ARGUMENTS, ERROR_LEVEL_WARNING,
@@ -561,7 +561,7 @@ struct
     "declaration after statement requires ISO C99 or later", 0 },
   { E_SHORTCALL_INVALID_VALUE, ERROR_LEVEL_ERROR,
     "invalid value for __z88dk_shortcall %s parameter: %x", 0},
-  { E_DUPLICATE_PARAMTER_NAME, ERROR_LEVEL_ERROR,
+  { E_DUPLICATE_PARAMETER_NAME, ERROR_LEVEL_ERROR,
     "duplicate parameter name %s for function %s", 0},
   { E_AUTO_FILE_SCOPE, ERROR_LEVEL_ERROR,
     "auto in declaration at file scope", 0},
@@ -692,7 +692,7 @@ struct
   { E_COMPLIT_SCLASS_C23, ERROR_LEVEL_ERROR,
     "compound literals with storage class specifier require ISO C23 or later", 0 },
   { W_ENUM_UNDERLYING_BITINT, ERROR_LEVEL_WARNING,
-    "enum's underlying type may not be a bit-precise type in ISO C23", 0 },
+    "enum's underlying bit-precise type requires ISO C2y or later", 0 },
   { W_BITINTWIDTH_1_C2Y, ERROR_LEVEL_WARNING,
     "signed bit-precise integer type of width 1 requires ISO C2y or later", 0 },
   { E_ATOMIC_ARRAY, ERROR_LEVEL_ERROR,
@@ -704,7 +704,7 @@ struct
   { E_ATOMIC_SPEC_QUALIFIED, ERROR_LEVEL_ERROR,
      "_Atomic specifier on qualified type", 0 },
   { E_BLOCK_SCOPE_EXTERN_INIT, ERROR_LEVEL_ERROR,
-     "block-scope variable'%s' declared extern and intialized", 0},
+     "block-scope variable '%s' declared extern and initialized", 0},
   { E_BLOCK_SCOPE_FUNC_SCLASS, ERROR_LEVEL_ERROR,
      " Function declared at block scope with explicit storage-class specifier other than extern", 0 },
   { W_PTR2INT_NOREPRESENT, ERROR_LEVEL_WARNING,
@@ -789,6 +789,38 @@ struct
      "qualifier on return type has no effect", 0},
   {W_DATA_LOC_RANGE, ERROR_LEVEL_WARNING,
      "--data-loc (ZP location) should be between 1 and 240", 0},
+  {E_NEGATIVE_BITFLD_SIZE, ERROR_LEVEL_ERROR,
+     "negative bit-field size", 0 },
+  {E_SIZEOF_BITFLD, ERROR_LEVEL_ERROR,
+     "sizeof applied to bit-field", 0 },
+  {E_INCOMPLETE_RETURN, ERROR_LEVEL_ERROR,
+     "function '%s' has incomplete return type", 0},
+  {E_FUNC_RETURN, ERROR_LEVEL_ERROR,
+     "function '%s' has function return type", 0},
+  {W_ALIGNOF_INCOMPLETE_ARRAY_C2Y, ERROR_LEVEL_WARNING,
+     "alignof applied to an incomplete array requires ISO C2y or later", 0},
+  {E_STRUCT_DEF_NESTED, ERROR_LEVEL_ERROR,
+     "nested definition of struct/union '%s'", 0},
+  {E_ARRAY_LENGTH_NON_INTEGER, ERROR_LEVEL_ERROR,
+     "array length not an integer", 0},
+  {E_INCOMPLETE_PARAMETER, ERROR_LEVEL_ERROR,
+     "parameter %d of function '%s' has incomplete type", 0},
+  {E_DUPLICATE_GENERIC_TYPE, ERROR_LEVEL_ERROR,
+     "generic association type is compatible with previous association at %s:%d", 0},
+  {W_COMPARE_POINTERS, ERROR_LEVEL_WARNING,
+     "comparison of %s", 0},
+  {E_CAST_PTR_TO_FLOAT, ERROR_LEVEL_ERROR,
+     "pointer cannot be cast to floating type", 0},
+  {E_CAST_NONSCALAR, ERROR_LEVEL_ERROR,
+     "operand of cast to non-void type must be scalar", 0},
+  {E_ENUM_REDECL, ERROR_LEVEL_ERROR,
+     "enumeration %s redeclared with incompatible underlying type or fixedness", 0},
+  {E_SIZEOF_FUNCTION, ERROR_LEVEL_ERROR,
+     "sizeof applied to a function type", 0 },
+  {E_CONSTEXPR_INTEGER, ERROR_LEVEL_ERROR,
+     "initialiser for constexpr integer object is not an integer constant expression", 0},
+  {W_NULL_TO_NONOPTIONAL, ERROR_LEVEL_WARNING,
+     "null pointer constant converted to a pointer whose referenced type is not '_Optional'-qualified", 1},
 };
 
 /* -------------------------------------------------------------------------------
@@ -997,6 +1029,14 @@ void
 MSVC_style (int style)
 {
   _SDCCERRG.style = style;
+}
+
+/* Whether a numbered diagnostic would currently be emitted. */
+int
+isWarningEnabled (int errNum)
+{
+  return errNum >= 0 && errNum < NUMBER_OF_ERROR_MESSAGES &&
+    ErrTab[errNum].errType >= _SDCCERRG.logLevel && !ErrTab[errNum].disabled;
 }
 
 /* -------------------------------------------------------------------------------

@@ -642,6 +642,9 @@ ac_header_c_list=
 enable_option_checking=no
 ac_subst_vars='LTLIBOBJS
 LIBOBJS
+GPLIB
+GPLINK
+GPASM
 subdirs
 OPT_ENABLE_LIBGC
 MAKEINDEX
@@ -861,9 +864,7 @@ support/packihx
 sim/ucsim
 debugger/mcs51
 support/sdbinutils
-device/lib/pic14
 device/non-free/lib/pic14
-device/lib/pic16
 device/non-free/lib/pic16'
 
 # Initialize some variables set by options.
@@ -7146,24 +7147,10 @@ printf "%s\n" "#define PREFIX2DATA_DIR DIR_SEPARATOR_STRING \"${prefix2data_dir}
 fi
 
 # standard libs
-
-printf "%s\n" "#define STD_LIB \"libsdcc\"" >>confdefs.h
-
-
-printf "%s\n" "#define STD_INT_LIB \"libint\"" >>confdefs.h
-
-
-printf "%s\n" "#define STD_LONG_LIB \"liblong\"" >>confdefs.h
-
-
-printf "%s\n" "#define STD_FP_LIB \"libfloat\"" >>confdefs.h
-
-
-printf "%s\n" "#define STD_DS390_LIB \"libds390\"" >>confdefs.h
-
-
-printf "%s\n" "#define STD_DS400_LIB \"libds400\"" >>confdefs.h
-
+#AC_DEFINE_UNQUOTED(STD_LIB,       "libsdcc", [XXX])
+#AC_DEFINE_UNQUOTED(STD_INT_LIB,   "libint", [XXX])
+#AC_DEFINE_UNQUOTED(STD_LONG_LIB,  "liblong", [XXX])
+#AC_DEFINE_UNQUOTED(STD_FP_LIB,    "libfloat", [XXX])
 
 # SDCC runtime environment variables
 sdcc_dir_name="SDCC_HOME"
@@ -8542,7 +8529,7 @@ test $OPT_DISABLE_SDBINUTILS = 0 && subdirs="$subdirs support/sdbinutils"
 ac_config_files="$ac_config_files doc/Makefile"
 
 
-if test $OPT_DISABLE_DS390 = 0 || test $OPT_DISABLE_DS400; then
+if test $OPT_DISABLE_DS390 = 0 || test $OPT_DISABLE_DS400 = 0; then
   ac_config_files="$ac_config_files src/ds390/Makefile sdas/as8xcxxx/Makefile"
 
   test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/ds390/Makefile device/lib/ds400/Makefile"
@@ -8566,24 +8553,166 @@ fi
 if test $OPT_DISABLE_MCS51 = 0; then
   ac_config_files="$ac_config_files src/mcs51/Makefile sdas/as8051/Makefile"
 
-  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/mcs51/Makefile device/lib/small/Makefile device/lib/medium/Makefile device/lib/large/Makefile device/lib/huge/Makefile"
+  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/mcs51-small/Makefile device/lib/mcs51-medium/Makefile device/lib/mcs51-large/Makefile device/lib/mcs51-huge/Makefile device/lib/mcs51-small-stack-auto/Makefile device/lib/mcs51-large-stack-auto/Makefile device/lib/mcs51-small-xstack-auto/Makefile"
 
+fi
+
+if test $OPT_DISABLE_PIC14 = 0 || test $OPT_DISABLE_PIC16 = 0; then
+  # Extract the first word of "gpasm", so it can be a program name with args.
+set dummy gpasm; ac_word=$2
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+printf %s "checking for $ac_word... " >&6; }
+if test ${ac_cv_prog_GPASM+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) if test -n "$GPASM"; then
+  ac_cv_prog_GPASM="$GPASM" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  case $as_dir in #(((
+    '') as_dir=./ ;;
+    */) ;;
+    *) as_dir=$as_dir/ ;;
+  esac
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
+    ac_cv_prog_GPASM="gpasm"
+    printf "%s\n" "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  test -z "$ac_cv_prog_GPASM" && ac_cv_prog_GPASM=":"
+fi ;;
+esac
+fi
+GPASM=$ac_cv_prog_GPASM
+if test -n "$GPASM"; then
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GPASM" >&5
+printf "%s\n" "$GPASM" >&6; }
+else
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
+fi
+
+
+  # Extract the first word of "gplink", so it can be a program name with args.
+set dummy gplink; ac_word=$2
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+printf %s "checking for $ac_word... " >&6; }
+if test ${ac_cv_prog_GPLINK+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) if test -n "$GPLINK"; then
+  ac_cv_prog_GPLINK="$GPLINK" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  case $as_dir in #(((
+    '') as_dir=./ ;;
+    */) ;;
+    *) as_dir=$as_dir/ ;;
+  esac
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
+    ac_cv_prog_GPLINK="gplink"
+    printf "%s\n" "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  test -z "$ac_cv_prog_GPLINK" && ac_cv_prog_GPLINK=":"
+fi ;;
+esac
+fi
+GPLINK=$ac_cv_prog_GPLINK
+if test -n "$GPLINK"; then
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GPLINK" >&5
+printf "%s\n" "$GPLINK" >&6; }
+else
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
+fi
+
+
+  # Extract the first word of "gplib", so it can be a program name with args.
+set dummy gplib; ac_word=$2
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+printf %s "checking for $ac_word... " >&6; }
+if test ${ac_cv_prog_GPLIB+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) if test -n "$GPLIB"; then
+  ac_cv_prog_GPLIB="$GPLIB" # Let the user override the test.
+else
+as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  case $as_dir in #(((
+    '') as_dir=./ ;;
+    */) ;;
+    *) as_dir=$as_dir/ ;;
+  esac
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
+    ac_cv_prog_GPLIB="gplib"
+    printf "%s\n" "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  test -z "$ac_cv_prog_GPLIB" && ac_cv_prog_GPLIB=":"
+fi ;;
+esac
+fi
+GPLIB=$ac_cv_prog_GPLIB
+if test -n "$GPLIB"; then
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GPLIB" >&5
+printf "%s\n" "$GPLIB" >&6; }
+else
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf "%s\n" "no" >&6; }
+fi
+
+
+  case ":$GPASM:$GPLINK:$GPLIB" in
+    *:::*)
+        as_fn_error $? "gputils (gpasm, gplink, and gplib) are required but not found.
+          Either install gputils or reconfigure with --disable-pic14-port and --disable-pic16-port." "$LINENO" 5
+        ;;
+  esac;
 fi
 
 if test $OPT_DISABLE_PIC14 = 0; then
   ac_config_files="$ac_config_files src/pic14/Makefile"
 
-  test $OPT_DISABLE_DEVICE_LIB = 0 && subdirs="$subdirs device/lib/pic14"
+  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/pic14/regular/Makefile device/lib/pic14/enhanced/Makefile"
 
 fi
 if test $OPT_DISABLE_PIC14 = 0 && test $OPT_DISABLE_NON_FREE = 0; then
   test $OPT_DISABLE_DEVICE_LIB = 0 && subdirs="$subdirs device/non-free/lib/pic14"
 
 fi
+
 if test $OPT_DISABLE_PIC16 = 0; then
   ac_config_files="$ac_config_files src/pic16/Makefile"
 
-  test $OPT_DISABLE_DEVICE_LIB = 0 && subdirs="$subdirs device/lib/pic16"
+  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/pic16/Makefile"
 
 fi
 if test $OPT_DISABLE_PIC16 = 0 && test $OPT_DISABLE_NON_FREE = 0; then
@@ -8606,7 +8735,7 @@ fi
 if test $OPT_DISABLE_R2K = 0 || test $OPT_DISABLE_R2KA = 0 || test $OPT_DISABLE_R3KA = 0 || test $OPT_DISABLE_R4K = 0 || test $OPT_DISABLE_R5K = 0 || test $OPT_DISABLE_R6K = 0; then
   ac_config_files="$ac_config_files sdas/asrab/Makefile"
 
-  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/r2k/Makefile device/lib/r2ka/Makefile device/lib/r3ka/Makefile device/lib/r4k/Makefile device/lib/r5k/Makefile device/lib/r6k/Makefile"
+  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/r2k-small/Makefile device/lib/r2ka-small/Makefile device/lib/r3ka-small/Makefile device/lib/r4k-small/Makefile device/lib/r5k-small/Makefile device/lib/r6k-small/Makefile"
 
 fi
 
@@ -8627,7 +8756,7 @@ fi
 if test $OPT_DISABLE_STM8 = 0; then
   ac_config_files="$ac_config_files src/stm8/Makefile sdas/asstm8/Makefile"
 
-  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/stm8/Makefile device/lib/stm8-large/Makefile"
+  test $OPT_DISABLE_DEVICE_LIB = 0 && ac_config_files="$ac_config_files device/lib/stm8-medium/Makefile device/lib/stm8-large/Makefile"
 
 fi
 
@@ -9410,13 +9539,18 @@ do
     "device/lib/huc6280/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/huc6280/Makefile" ;;
     "src/mcs51/Makefile") CONFIG_FILES="$CONFIG_FILES src/mcs51/Makefile" ;;
     "sdas/as8051/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/as8051/Makefile" ;;
-    "device/lib/mcs51/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51/Makefile" ;;
-    "device/lib/small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/small/Makefile" ;;
-    "device/lib/medium/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/medium/Makefile" ;;
-    "device/lib/large/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/large/Makefile" ;;
-    "device/lib/huge/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/huge/Makefile" ;;
+    "device/lib/mcs51-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-small/Makefile" ;;
+    "device/lib/mcs51-medium/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-medium/Makefile" ;;
+    "device/lib/mcs51-large/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-large/Makefile" ;;
+    "device/lib/mcs51-huge/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-huge/Makefile" ;;
+    "device/lib/mcs51-small-stack-auto/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-small-stack-auto/Makefile" ;;
+    "device/lib/mcs51-large-stack-auto/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-large-stack-auto/Makefile" ;;
+    "device/lib/mcs51-small-xstack-auto/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/mcs51-small-xstack-auto/Makefile" ;;
     "src/pic14/Makefile") CONFIG_FILES="$CONFIG_FILES src/pic14/Makefile" ;;
+    "device/lib/pic14/regular/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/pic14/regular/Makefile" ;;
+    "device/lib/pic14/enhanced/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/pic14/enhanced/Makefile" ;;
     "src/pic16/Makefile") CONFIG_FILES="$CONFIG_FILES src/pic16/Makefile" ;;
+    "device/lib/pic16/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/pic16/Makefile" ;;
     "src/z80/Makefile") CONFIG_FILES="$CONFIG_FILES src/z80/Makefile" ;;
     "sdas/asz80/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/asz80/Makefile" ;;
     "device/lib/z80/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/z80/Makefile" ;;
@@ -9425,19 +9559,19 @@ do
     "device/lib/z80n/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/z80n/Makefile" ;;
     "device/lib/r800/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r800/Makefile" ;;
     "sdas/asrab/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/asrab/Makefile" ;;
-    "device/lib/r2k/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r2k/Makefile" ;;
-    "device/lib/r2ka/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r2ka/Makefile" ;;
-    "device/lib/r3ka/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r3ka/Makefile" ;;
-    "device/lib/r4k/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r4k/Makefile" ;;
-    "device/lib/r5k/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r5k/Makefile" ;;
-    "device/lib/r6k/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r6k/Makefile" ;;
+    "device/lib/r2k-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r2k-small/Makefile" ;;
+    "device/lib/r2ka-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r2ka-small/Makefile" ;;
+    "device/lib/r3ka-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r3ka-small/Makefile" ;;
+    "device/lib/r4k-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r4k-small/Makefile" ;;
+    "device/lib/r5k-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r5k-small/Makefile" ;;
+    "device/lib/r6k-small/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/r6k-small/Makefile" ;;
     "sdas/astlcs90/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/astlcs90/Makefile" ;;
     "device/lib/tlcs90/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/tlcs90/Makefile" ;;
     "sdas/asgb/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/asgb/Makefile" ;;
     "device/lib/sm83/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/sm83/Makefile" ;;
     "src/stm8/Makefile") CONFIG_FILES="$CONFIG_FILES src/stm8/Makefile" ;;
     "sdas/asstm8/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/asstm8/Makefile" ;;
-    "device/lib/stm8/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/stm8/Makefile" ;;
+    "device/lib/stm8-medium/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/stm8-medium/Makefile" ;;
     "device/lib/stm8-large/Makefile") CONFIG_FILES="$CONFIG_FILES device/lib/stm8-large/Makefile" ;;
     "src/pdk/Makefile") CONFIG_FILES="$CONFIG_FILES src/pdk/Makefile" ;;
     "sdas/aspdk13/Makefile") CONFIG_FILES="$CONFIG_FILES sdas/aspdk13/Makefile" ;;

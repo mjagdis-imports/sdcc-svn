@@ -232,13 +232,15 @@ emitRegularMap (memmap *map, bool addPublics, bool arFlag)
                   checkScalariList (sym, sym->type, sym->ival, false);
                   ival = newNode ('=', newAst_VALUE (symbolVal (tsym)),
                                   decorateType (resolveSymbols (list2expr (tsym->ival)), RESULT_TYPE_NONE, true));
+                  if (sym->nullInitialiserChecked && !sym->nullInitialiserWarningEnabled)
+                    ival->right->nullToNonoptionalChecked = true;
                 }
               if (ival)
                 {
                   // No point trying to initialize by something that doesn't even make sense.
                   if (astErrors (ival))
                     continue;
-                  
+
                   // set ival's lineno to where the symbol was defined
                   setAstFileLine (ival, filename = tsym->fileDef, lineno = tsym->lineDef);
                   // check if this is not a constant expression
@@ -286,7 +288,7 @@ emitRegularMap (memmap *map, bool addPublics, bool arFlag)
                   ++noAlloc;
                   resolveIvalSym (sym->ival, sym->type);
                   ++noInit;
-                  printIval (sym, sym->type, sym->ival, &tmpBuf, TRUE);
+                  printIval (sym, sym->type, sym->ival, &tmpBuf, true);
                   --noInit;
                   --noAlloc;
 
@@ -315,6 +317,8 @@ emitRegularMap (memmap *map, bool addPublics, bool arFlag)
                   checkScalariList (sym, sym->type, sym->ival, false);
                   ival = newNode ('=', newAst_VALUE (symbolVal (sym)),
                                   decorateType (resolveSymbols (list2expr (sym->ival)), RESULT_TYPE_NONE, true));
+                  if (sym->nullInitialiserChecked && !sym->nullInitialiserWarningEnabled)
+                    ival->right->nullToNonoptionalChecked = true;
                 }
               codeOutBuf = &statsg->oBuf;
 
@@ -560,7 +564,7 @@ initPointer (initList *ilist, sym_link *toType, int showError)
     }
 
   /* try it the old way first */
-  if ((val = constExprValue (expr, FALSE)))
+  if ((val = constExprValue (expr, false)))
     return val;
 
   /* ( ptr + constant ) */
@@ -848,11 +852,17 @@ printIvalType (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
   value *val;
   unsigned long ulVal = 0;
 
+  if (IS_CONSTEXPR (sym->etype) && !SPEC_IMPLICIT_CONSTEXPR (sym->etype))
+    {
+      checkConstexprIntegerInitialiser (type, ilist);
+      checkConstexprBoolInitialiser (type, ilist);
+    }
+
   /* if initList is deep */
   if (ilist && (ilist->type == INIT_DEEP))
     ilist = ilist->init.deep;
 
-  if (!(val = list2val (ilist, FALSE)))
+  if (!(val = list2val (ilist, false)))
     {
       if (!!(val = initPointer (ilist, type, 0)))
         {
@@ -893,7 +903,7 @@ printIvalType (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
     }
 
   /* check if the literal value is within bounds */
-  if (checkConstantRange (type, val->etype, '=', FALSE) == CCR_OVL)
+  if (checkConstantRange (type, val->etype, '=', false) == CCR_OVL)
     {
       werror (W_LIT_OVERFLOW);
     }
@@ -975,7 +985,7 @@ printIvalType (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
 /* return the number of bytes written                              */
 /*-----------------------------------------------------------------*/
 static unsigned int
-printIvalBitFields (symbol ** sym, initList ** ilist, struct dbuf_s *oBuf)
+printIvalBitFields (symbol *root, symbol ** sym, initList ** ilist, struct dbuf_s *oBuf)
 {
   symbol *lsym = *sym;
   initList *lilist = *ilist;
@@ -996,7 +1006,12 @@ printIvalBitFields (symbol ** sym, initList ** ilist, struct dbuf_s *oBuf)
       else if (!SPEC_BUNNAMED (lsym->etype))
         {
           /* not an unnamed bit-field structure member */
-          value *val = list2val (lilist, TRUE);
+          if (IS_CONSTEXPR (root->etype) && !SPEC_IMPLICIT_CONSTEXPR (root->etype))
+            {
+              checkConstexprIntegerInitialiser (lsym->type, lilist);
+              checkConstexprBoolInitialiser (lsym->type, lilist);
+            }
+          value *val = list2val (lilist, true);
 
           if (val && val->etype && SPEC_SCLS (val->etype) != S_LITERAL)
             {
@@ -1012,7 +1027,7 @@ printIvalBitFields (symbol ** sym, initList ** ilist, struct dbuf_s *oBuf)
             size = (bit_length + 7) / 8;
 
           /* check if the literal value is within bounds */
-          if (val && checkConstantRange (lsym->etype, val->etype, '=', FALSE) == CCR_OVL)
+          if (val && checkConstantRange (lsym->etype, val->etype, '=', false) == CCR_OVL)
             {
               werror (W_LIT_OVERFLOW);
             }
@@ -1136,6 +1151,10 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
       iloop = ilist->init.deep;
     }
 
+  // An incomplete structure or union has no members to initialize. WE dont make this an assertion, since we might still reach here for such a struct / union after emitting the error message.
+  if (!sflds)
+    return;
+
   if (SPEC_STRUCT (type)->type == UNION)
     {
       int size;
@@ -1198,7 +1217,7 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
             }
           else if (IS_BITFIELD (sflds->type))
             {
-              written += printIvalBitFields (&sflds, &iloop, oBuf);
+              written += printIvalBitFields (sym, &sflds, &iloop, oBuf);
             }
           else
             {
@@ -1256,7 +1275,7 @@ printIvalChar (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
 
   if (!s)
     {
-      val = list2val (ilist, TRUE);
+      val = list2val (ilist, true);
       /* if the value is a character string  */
       if (IS_ARRAY (val->type) && IS_CHAR (val->etype))
         {
@@ -1319,7 +1338,7 @@ printIvalChar16 (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s 
 
   if (!s)
     {
-      val = list2val (ilist, TRUE);
+      val = list2val (ilist, true);
       /* if the value is a character string  */
       if (IS_ARRAY (val->type) && IS_INT (val->etype) && IS_UNSIGNED (val->etype) && !IS_LONG (val->etype))
         {
@@ -1381,7 +1400,7 @@ printIvalChar32 (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s 
 
   if (!s)
     {
-      val = list2val (ilist, TRUE);
+      val = list2val (ilist, true);
       /* if the value is a character string  */
       if (IS_ARRAY (val->type) && IS_INT (val->etype) && IS_UNSIGNED (val->etype) && IS_LONG (val->etype))
         {
@@ -1432,6 +1451,18 @@ printIvalArray (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *
   initList *iloop;
   unsigned int size = 0;
 
+  initList *string = ilist && ilist->type == INIT_DEEP ? ilist->init.deep : ilist;
+  if ((IS_CHAR (type->next) || IS_INT (type->next)) &&
+      string && string->type == INIT_NODE && !string->next)
+    {
+      value *val = list2val (string, false);
+      if (val && IS_ARRAY (val->type) && !stringInitializerTypesMatch (type, val->type))
+        {
+          werrorfl (string->filename, string->lineno, E_TYPE_MISMATCH, "initialisation", "");
+          return;
+        }
+    }
+
   if (ilist)
     {
       /* take care of the special   case  */
@@ -1440,7 +1471,7 @@ printIvalArray (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *
       /* char *p = "abc";                 */
       if ((IS_CHAR (type->next) || IS_INT (type->next)) && ilist->type == INIT_NODE)
         {
-          val = list2val (ilist, TRUE);
+          val = list2val (ilist, true);
           if (!val)
             {
               werrorfl (ilist->filename, ilist->lineno, E_INIT_STRUCT, sym->name);
@@ -1464,7 +1495,7 @@ printIvalArray (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *
       /* char *p = {"abc"}; */
       if ((IS_CHAR (type->next) || IS_INT (type->next)) && ilist->type == INIT_DEEP && ilist->init.deep && ilist->init.deep->type == INIT_NODE)
         {
-          val = list2val (ilist->init.deep, TRUE);
+          val = list2val (ilist->init.deep, true);
           if (!val)
             {
               werrorfl (ilist->init.deep->filename, ilist->init.deep->lineno, E_INIT_STRUCT, sym->name);
@@ -1500,7 +1531,7 @@ printIvalArray (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *
               werrorfl (sym->fileDef, sym->lineDef, W_EXCESS_INITIALIZERS, "array", sym->name);
               break;
             }
-          printIval (sym, type->next, iloop, oBuf, TRUE);
+          printIval (sym, type->next, iloop, oBuf, true);
         }
     }
 
@@ -1543,7 +1574,7 @@ printIvalFuncPtr (sym_link * type, initList * ilist, struct dbuf_s *oBuf)
   int size;
 
   if (ilist)
-    val = list2val (ilist, TRUE);
+    val = list2val (ilist, true);
   else
     val = valCastLiteral (type, 0.0, 0);
 
@@ -1901,6 +1932,12 @@ printIvalPtr (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oBuf)
 void
 printIval (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *oBuf, bool check)
 {
+  if (type == sym->type)
+    checkNullInitialiser (sym);
+
+  if (ilist && ilist->isempty)
+    ilist = NULL;
+
   /* Handle designated initializers */
   if (ilist && ilist->type==INIT_DEEP)
     ilist = reorderIlistIval (type, ilist);
@@ -1915,6 +1952,7 @@ printIval (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *oBuf,
       else
         {
           ast *ast = newAst_VALUE (constVal("0"));
+          ast->nullToNonoptionalChecked = true;
           ast = decorateType (ast, RESULT_TYPE_NONE, true);
           ilist = newiList(INIT_NODE, ast);
         }
@@ -2033,9 +2071,9 @@ emitStaticSeg (memmap *map, struct dbuf_s *oBuf)
               /* if sym is a simple string and sym->ival is a string,
                  WE don't need it anymore */
               if (IS_ARRAY (sym->type) && IS_CHAR (sym->type->next) &&
-                  IS_AST_SYM_VALUE (list2expr (sym->ival)) && list2val (sym->ival, TRUE)->sym->isstrlit)
+                  IS_AST_SYM_VALUE (list2expr (sym->ival)) && list2val (sym->ival, true)->sym->isstrlit)
                 {
-                  freeStringSymbol (list2val (sym->ival, TRUE)->sym);
+                  freeStringSymbol (list2val (sym->ival, true)->sym);
                 }
               if (!SPEC_ABSA (sym->etype) && options.const_seg && map != xinit && map != initializer)
                 dbuf_tprintf(oBuf, "\t!areacode\n", options.code_seg);
@@ -2102,8 +2140,8 @@ emitMaps (void)
   inInitMode++;
   /* no special considerations for the following
      data, idata & bit & xdata */
-  emitRegularMap (data, TRUE, TRUE);
-  emitRegularMap (initialized, TRUE, TRUE);
+  emitRegularMap (data, true, true);
+  emitRegularMap (initialized, true, true);
   for (nm = namedspacemaps; nm; nm = nm->next)
     if (nm->is_const)
       {
@@ -2111,27 +2149,27 @@ emitMaps (void)
         emitStaticSeg (nm->map, &nm->map->oBuf);
       }
     else
-      emitRegularMap (nm->map, TRUE, TRUE);
-  emitRegularMap (idata, TRUE, TRUE);
-  emitRegularMap (d_abs, TRUE, TRUE);
-  emitRegularMap (i_abs, TRUE, TRUE);
-  emitRegularMap (bit, TRUE, TRUE);
-  emitRegularMap (pdata, TRUE, TRUE);
-  emitRegularMap (xdata, TRUE, TRUE);
-  emitRegularMap (x_abs, TRUE, TRUE);
+      emitRegularMap (nm->map, true, true);
+  emitRegularMap (idata, true, true);
+  emitRegularMap (d_abs, true, true);
+  emitRegularMap (i_abs, true, true);
+  emitRegularMap (bit, true, true);
+  emitRegularMap (pdata, true, true);
+  emitRegularMap (xdata, true, true);
+  emitRegularMap (x_abs, true, true);
   if (port->genXINIT)
     {
-      emitRegularMap (xidata, TRUE, TRUE);
+      emitRegularMap (xidata, true, true);
     }
   if (xconst)
     {
       dbuf_tprintf (&xconst->oBuf, "\t!areacode\n", xconst->sname);
       emitStaticSeg (xconst, &xconst->oBuf);
     }
-  emitRegularMap (sfr, publicsfr, FALSE);
-  emitRegularMap (sfrbit, publicsfr, FALSE);
-  emitRegularMap (home, TRUE, FALSE);
-  emitRegularMap (code, TRUE, FALSE);
+  emitRegularMap (sfr, publicsfr, false);
+  emitRegularMap (sfrbit, publicsfr, false);
+  emitRegularMap (home, true, false);
+  emitRegularMap (code, true, false);
 
   if (options.const_seg)
     dbuf_tprintf (&code->oBuf, "\t!area\n", options.const_seg);
@@ -2413,10 +2451,6 @@ glue (void)
 
   /* print module name */
   tfprintf (asmFile, "\t!module\n", moduleName);
-
-  // TODO: Move this from here to port-specific genAssemblerStart (like we did for the z80-related ports already)?
-  if (TARGET_IS_S08)
-    fprintf (asmFile, "\t.cs08\n");
 
   tfprintf (asmFile, "\t!fileprelude\n");
 
