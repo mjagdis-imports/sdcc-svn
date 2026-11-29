@@ -1,3 +1,8 @@
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/asxxsrc/asmain.c:
+	  Restore sdas file mode fix for bug #2970 lost in merge from upstream asxxxx.
+
 2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
 
 	* support/regression/tests/reentrant.c.in:
