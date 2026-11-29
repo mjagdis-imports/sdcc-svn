@@ -2,6 +2,9 @@
 
 	* sdas/asxxsrc/asmain.c:
 	  Restore sdas file mode fix for bug #2970 lost in merge from upstream asxxxx.
+	* src/mcs51/main.c,
+	  support/regression/tests/bug-3843.c:
+	  Fix bug #3843, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3843-1.patch.
 
 2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
 
