@@ -1,3 +1,49 @@
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/asxxsrc/asmain.c:
+	  Restore sdas file mode fix for bug #2970 lost in merge from upstream asxxxx.
+	* src/mcs51/main.c,
+	  support/regression/tests/bug-3843.c:
+	  Fix bug #3843, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3843-1.patch.
+	* src/SDCCast.c,
+	  support/regression/tests/bug-3172.c.in,
+	  support/regression/tests/bug-3674.c:
+	  Fix bugs #3172, #3674 via a variant of patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3674.patch.
+
+2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/reentrant.c.in:
+	  Enable test for PIC16.
+	* support/regression/tests/bigstack.c.in:
+	  Fix test for PIC16.
+	* device/include/stddef.h:
+	  Make ptrdiff_t long for PIC16.
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-3886.c:
+	  Regression test for bug #3886, which has been fixed a while ago.
+	* support/regression/tests/gcc-torture-execute-stdarg-5.c.in:
+	  Enable a test for mcs51 to check if bug #2287 still exists in current trunk (need snapshot build on macOS farm machine).
+	* src/SDCCdflow.c,
+	  support/regression/tests/bug-3727.c:
+	  Fix bug #3727, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3727.patch.
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  doc/sdccman.lyx:
+	  Slightly simplify pic ports by dropping support for argument promotion omission.
+
+2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/ds390/gen.c,
+	  src/mcs51/gen.c,
+	  support/regression/tests/reentrant.c.in:
+	  Fix bug 3307.
+	* device/lib/Makefile.in:
+	  Copy lib sources from the renamed rab-common directory.
+
 2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/mcs51/gen.c,

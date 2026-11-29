@@ -1,5 +1,5 @@
-#LyX 2.4 created this file. For more info see https://www.lyx.org/
-\lyxformat 620
+#LyX 2.5 created this file. For more info see https://www.lyx.org/
+\lyxformat 643
 \begin_document
 \begin_header
 \save_transient_properties true
@@ -93,14 +93,22 @@ End
 \paperorientation portrait
 \suppress_date false
 \justification false
-\use_refstyle 1
+\crossref_package refstyle
 \use_formatted_ref 0
 \use_minted 0
 \use_lineno 0
-\backgroundcolor #000000
-\fontcolor #000000
-\notefontcolor #000000
-\boxbgcolor #000000
+\customcolor lyxbackgroundcolor 000000
+\customcolor lyxboxbgcolor 000000
+\customcolor lyxfontcolor 000000
+\customcolor lyxnotefontcolor 000000
+\backgroundcolor lyxbackgroundcolor
+\fontcolor lyxfontcolor
+\notefontcolor lyxnotefontcolor
+\boxbgcolor lyxboxbgcolor
+\table_border_color default
+\table_odd_row_color default
+\table_even_row_color default
+\table_alt_row_colors_start 1
 \branch test
 \selected 0
 \filename_suffix 0
@@ -135,6 +143,7 @@ End
 \html_be_strict false
 \docbook_table_output 0
 \docbook_mathml_prefix 1
+\docbook_mathml_version 0
 \end_header
 
 \begin_body
@@ -152,7 +161,6 @@ Please note:
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -386,7 +394,6 @@ You might also want to have a look at the wiki
 status open
 
 \begin_layout Plain Layout
-
 https://sourceforge.net/p/sdcc/wiki/
 \end_layout
 
@@ -1075,7 +1082,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1107,7 +1113,6 @@ The latest SDCC version can be downloaded from
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -1185,7 +1190,6 @@ derived from GCC cpp preprocessor
 status collapsed
 
 \begin_layout Plain Layout
-
 http://gcc.gnu.org/
 \end_layout
 
@@ -1205,7 +1209,6 @@ derived from ASXXXX
 status collapsed
 
 \begin_layout Plain Layout
-
 https://shop-pdp.net/ashtml/
 \end_layout
 
@@ -1248,7 +1251,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1271,7 +1273,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -1303,7 +1304,6 @@ derived from GNU Binutils
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/software/binutils/
 \end_layout
 
@@ -1402,7 +1402,6 @@ Boost C++ libraries:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.boost.org/
 \end_layout
 
@@ -1436,7 +1435,6 @@ GPLv2 license
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 \end_layout
 
@@ -1464,7 +1462,6 @@ LGPLv2.1 license
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 \end_layout
 
@@ -1492,7 +1489,6 @@ GPLv3 license
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/licenses/gpl.html
 \end_layout
 
@@ -1520,7 +1516,6 @@ zlib/libpng License
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.opensource.org/licenses/Zlib
 \end_layout
 
@@ -1548,7 +1543,6 @@ Boost Software License 1.0 (BSL-1.0)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.opensource.org/licenses/BSL-1.0
 \end_layout
 
@@ -1568,7 +1562,6 @@ This documentation is maintained using a free open source word processor (\Speci
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.lyx.org/
 \end_layout
 
@@ -1687,7 +1680,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1717,7 +1709,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -1737,7 +1728,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1756,7 +1746,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -1780,7 +1769,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1799,7 +1787,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -1819,7 +1806,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1838,7 +1824,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -1861,7 +1846,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1880,7 +1864,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -1955,7 +1938,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -1977,7 +1959,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -1996,7 +1977,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2020,7 +2000,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2039,7 +2018,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2059,7 +2037,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2078,7 +2055,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2101,7 +2077,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2120,7 +2095,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2145,7 +2119,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2162,7 +2135,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2178,7 +2150,6 @@ option -
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2202,7 +2173,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -2214,7 +2184,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -2239,7 +2208,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -2251,7 +2219,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -2374,7 +2341,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2393,7 +2359,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2416,7 +2381,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2434,7 +2398,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2454,7 +2417,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -2903,7 +2865,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2951,7 +2912,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -2977,7 +2937,6 @@ In 4.1.10,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3011,7 +2970,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3034,7 +2992,6 @@ In 4.1.13,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3081,7 +3038,6 @@ In 4.2.9,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3148,7 +3104,6 @@ In 4.3.6,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3397,7 +3352,6 @@ The SDCC home page at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/
 \end_layout
 
@@ -3412,7 +3366,6 @@ http://sdcc.sourceforge.net/
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/doc/sdccman.pdf
 \end_layout
 
@@ -3426,7 +3379,6 @@ http://sdcc.sourceforge.net/doc/sdccman.pdf
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/code/8805/tree/trunk/sdcc/
 \end_layout
 
@@ -3502,7 +3454,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3519,7 +3470,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3538,7 +3488,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3556,7 +3505,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3573,7 +3521,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3689,7 +3636,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3706,7 +3652,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3725,7 +3670,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3742,7 +3686,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3761,7 +3704,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3778,7 +3720,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3797,7 +3738,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3814,7 +3754,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3833,7 +3772,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3850,7 +3788,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3869,7 +3806,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3886,7 +3822,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3905,7 +3840,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3922,7 +3856,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3941,7 +3874,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3958,7 +3890,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -3977,7 +3908,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -3994,7 +3924,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4013,7 +3942,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4030,7 +3958,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4049,7 +3976,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4066,7 +3992,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4085,7 +4010,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4102,7 +4026,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4121,7 +4044,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4138,7 +4060,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4157,7 +4078,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4174,7 +4094,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4193,7 +4112,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4211,7 +4129,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4228,7 +4145,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4248,7 +4164,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4266,7 +4181,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4287,7 +4201,6 @@ Furthermore the environment variables CC,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4947,7 +4860,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -4967,7 +4879,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -4993,7 +4904,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -5005,7 +4915,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -5083,7 +4992,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -5109,7 +5017,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -5231,7 +5138,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -5250,7 +5156,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -5268,7 +5173,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -5304,7 +5208,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -5330,7 +5233,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -6215,7 +6117,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -6237,7 +6138,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -6258,7 +6158,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -6697,7 +6596,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -6730,7 +6628,6 @@ With the exception of
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -6828,7 +6725,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -6850,7 +6746,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -6871,7 +6766,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -7465,7 +7359,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -7534,7 +7427,6 @@ bz2
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -7810,7 +7702,6 @@ In order to install Cygwin on Windows download setup.exe from www.cygwin.com
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.cygwin.com/
 \end_layout
 
@@ -7936,7 +7827,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -7960,7 +7850,6 @@ rxvt -sl 1000 -fn "Lucida Console-12" -sr -cr red
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -8043,7 +7932,6 @@ Download the source package
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -8085,7 +7973,6 @@ Apart from the SDCC sources you also need to have the BOOST libraries installed 
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.boost.org/
 \end_layout
 
@@ -8107,7 +7994,6 @@ In order to build SDCC with MSVC you need win32 executables of bison.exe,
 status collapsed
 
 \begin_layout Plain Layout
-
 http://unxutils.sourceforge.net
 \end_layout
 
@@ -8139,7 +8025,6 @@ msys (
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.mingw.org/wiki/msys
 \end_layout
 
@@ -8162,7 +8047,6 @@ msys2
 status collapsed
 
 \begin_layout Plain Layout
-
 https://msys2.github.io
 \end_layout
 
@@ -8393,7 +8277,6 @@ Download the binary zip package from
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sf.net/snap.php
 \end_layout
 
@@ -8449,7 +8332,6 @@ sdcc-x.y.z-setup.exe
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/sdcc/files/
 \end_layout
 
@@ -8464,7 +8346,6 @@ sdcc-yyyymmdd-xxxx-setup.exe
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -8915,7 +8796,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -8954,7 +8834,6 @@ make
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.lyx.org
 \end_layout
 
@@ -8966,7 +8845,6 @@ http://www.lyx.org
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -9025,7 +8903,6 @@ PDF version of this document
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/doc/sdccman.pdf
 \end_layout
 
@@ -9068,7 +8945,6 @@ There are many references pointing away from this documentation.
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.opencores.org
 \end_layout
 
@@ -9115,7 +8991,6 @@ FPGA (field programmable gate array)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/fpgac/
 \end_layout
 
@@ -9179,7 +9054,6 @@ The first thing you should do after installing your SDCC compiler is to see if i
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -9508,7 +9382,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -9529,7 +9402,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -9924,7 +9796,6 @@ cpp
 status collapsed
 
 \begin_layout Plain Layout
-
 |
 \end_layout
 
@@ -9935,7 +9806,6 @@ see
 status collapsed
 
 \begin_layout Plain Layout
-
 {
 \end_layout
 
@@ -9946,7 +9816,6 @@ sdcpp
 status collapsed
 
 \begin_layout Plain Layout
-
 }
 \end_layout
 
@@ -9962,7 +9831,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 http://gcc.gnu.org/
 \end_layout
 
@@ -9995,7 +9863,6 @@ SDCC used an about 1998 branch of asxxxx version 2.0 which unfortunately is not 
 status collapsed
 
 \begin_layout Plain Layout
-
 https://shop-pdp.net/
 \end_layout
 
@@ -10074,7 +9941,6 @@ sstm8 (simulator)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://mazsola.iit.uni-miskolc.hu/~drdani/embedded/s51
 \end_layout
 
@@ -10170,7 +10036,6 @@ ISO/IEC 9899 - Programming languages - C
 status collapsed
 
 \begin_layout Plain Layout
-
 https://www.open-std.org/jtc1/sc22/wg14/www/projects#9899
 \end_layout
 
@@ -10210,7 +10075,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -10349,7 +10213,6 @@ K
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 &
@@ -10594,7 +10457,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -10634,7 +10496,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -10692,7 +10553,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -10779,7 +10639,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -10838,7 +10697,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -11231,7 +11089,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -11494,7 +11351,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -11586,7 +11442,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -11609,7 +11464,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12082,7 +11936,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -12101,7 +11954,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12210,7 +12062,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -12229,7 +12080,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12263,7 +12113,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12313,7 +12162,6 @@ file containing debug information (generated with option -
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12373,7 +12221,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -12654,7 +12501,6 @@ The srecord package is available at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/srecord/
 \end_layout
 
@@ -13130,7 +12976,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13148,7 +12993,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13203,7 +13047,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13246,7 +13089,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13285,7 +13127,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13323,7 +13164,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13360,7 +13200,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13409,7 +13248,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13447,7 +13285,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13480,7 +13317,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13520,7 +13356,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13555,7 +13390,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13589,7 +13423,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13629,7 +13462,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13668,7 +13500,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13697,7 +13528,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13716,7 +13546,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13744,7 +13573,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13763,7 +13591,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -13792,7 +13619,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13817,7 +13643,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -13836,7 +13661,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -14634,7 +14458,6 @@ Preprocessor
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -14694,7 +14517,6 @@ cpp
 status collapsed
 
 \begin_layout Plain Layout
-
 |
 \end_layout
 
@@ -14705,7 +14527,6 @@ see
 status collapsed
 
 \begin_layout Plain Layout
-
 {
 \end_layout
 
@@ -14716,7 +14537,6 @@ sdcpp
 status collapsed
 
 \begin_layout Plain Layout
-
 }
 \end_layout
 
@@ -14736,7 +14556,6 @@ gcc
 status collapsed
 
 \begin_layout Plain Layout
-
 http://gcc.gnu.org/
 \end_layout
 
@@ -14756,7 +14575,6 @@ Manual at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/software/gcc/onlinedocs/
 \end_layout
 
@@ -15101,7 +14919,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15124,7 +14941,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15150,7 +14966,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15169,7 +14984,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15225,7 +15039,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -15260,7 +15073,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15283,7 +15095,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15311,7 +15122,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15330,7 +15140,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15373,7 +15182,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -15398,7 +15206,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15417,7 +15224,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15451,7 +15257,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -15476,7 +15281,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15495,7 +15299,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15536,7 +15339,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15559,7 +15361,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15585,7 +15386,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15604,7 +15404,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15645,7 +15444,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15664,7 +15462,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15693,7 +15490,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15712,7 +15508,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15740,7 +15535,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15761,7 +15555,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15804,7 +15597,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15823,7 +15615,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15865,7 +15656,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15884,7 +15674,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15908,7 +15697,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15931,7 +15719,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -15959,7 +15746,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -15978,7 +15764,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16002,7 +15787,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16025,7 +15809,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16053,7 +15836,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16072,7 +15854,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16101,7 +15882,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16120,7 +15900,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16147,7 +15926,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16170,7 +15948,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16195,7 +15972,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16218,7 +15994,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16248,7 +16023,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16271,7 +16045,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16298,7 +16071,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16321,7 +16093,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16347,7 +16118,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16366,7 +16136,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16431,7 +16200,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16450,7 +16218,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16494,7 +16261,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16513,7 +16279,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16556,7 +16321,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16577,7 +16341,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16640,7 +16403,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16659,7 +16421,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16843,7 +16604,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16862,7 +16622,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16929,7 +16688,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16945,7 +16703,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -16968,7 +16725,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -16987,7 +16743,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17057,7 +16812,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17081,7 +16835,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -17093,7 +16846,6 @@ pragma callee
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -17127,7 +16879,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17146,7 +16897,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17167,7 +16917,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17187,7 +16936,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17206,7 +16954,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17279,7 +17026,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17298,7 +17044,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17328,7 +17073,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17347,7 +17091,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17398,7 +17141,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17417,7 +17159,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17458,7 +17199,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17477,7 +17217,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17505,7 +17244,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17524,7 +17262,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17564,7 +17301,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17583,7 +17319,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17614,7 +17349,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17633,7 +17367,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17682,7 +17415,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17701,7 +17433,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17730,7 +17461,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17749,7 +17479,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17772,7 +17501,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17794,7 +17522,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17813,7 +17540,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17841,7 +17567,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17873,7 +17598,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17930,7 +17654,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -17953,7 +17676,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -17993,7 +17715,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18012,7 +17733,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18040,7 +17760,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18059,7 +17778,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18087,7 +17805,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18106,7 +17823,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18161,7 +17877,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18180,7 +17895,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18259,7 +17973,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18280,7 +17993,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18332,7 +18044,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18353,7 +18064,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18398,7 +18108,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18419,7 +18128,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18478,7 +18186,6 @@ lint (syntax checking tool)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.splint.org
 \end_layout
 
@@ -18551,7 +18258,6 @@ Splint has an excellent on line manual at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.splint.org/manual/
 \end_layout
 
@@ -18594,7 +18300,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18615,7 +18320,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18687,7 +18391,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18708,7 +18411,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18784,7 +18486,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18805,7 +18506,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18834,7 +18534,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -18846,7 +18545,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -18870,7 +18568,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18882,7 +18579,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18902,7 +18598,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18924,7 +18619,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -18976,7 +18670,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -18988,7 +18681,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19008,7 +18700,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19030,7 +18721,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19055,7 +18745,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19067,7 +18756,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19098,7 +18786,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19119,7 +18806,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19160,7 +18846,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -19172,7 +18857,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -19196,7 +18880,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19208,7 +18891,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19230,7 +18912,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19251,7 +18932,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19280,7 +18960,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -19292,7 +18971,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -19315,7 +18993,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19327,7 +19004,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19346,7 +19022,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19368,7 +19043,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19389,7 +19063,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19418,7 +19091,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -19430,7 +19102,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -19454,7 +19125,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19466,7 +19136,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19486,7 +19155,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19536,7 +19204,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19555,7 +19222,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19611,7 +19277,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19630,7 +19295,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19671,7 +19335,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19690,7 +19353,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19715,7 +19377,6 @@ HC08
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -19726,7 +19387,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -19737,7 +19397,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19879,7 +19538,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19898,7 +19556,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19931,7 +19588,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -19950,7 +19606,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -19981,7 +19636,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20000,7 +19654,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20031,7 +19684,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20050,7 +19702,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20081,7 +19732,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20100,7 +19750,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20127,7 +19776,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -20139,7 +19787,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -20179,7 +19826,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20205,7 +19851,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20229,7 +19874,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20256,7 +19900,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20280,7 +19923,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20307,7 +19949,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20331,7 +19972,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20358,7 +19998,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20382,7 +20021,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20408,7 +20046,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20436,7 +20073,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20461,7 +20097,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20528,7 +20163,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20549,7 +20183,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20560,7 +20193,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20571,7 +20203,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20607,7 +20238,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20626,7 +20256,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20637,7 +20266,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20648,7 +20276,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20676,7 +20303,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20697,7 +20323,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20708,7 +20333,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20719,7 +20343,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20757,7 +20380,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20776,7 +20398,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20801,7 +20422,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20820,7 +20440,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20843,7 +20462,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20869,7 +20487,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20894,7 +20511,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20913,7 +20529,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20924,7 +20539,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20935,7 +20549,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -20963,7 +20576,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -20982,7 +20594,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -20993,7 +20604,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21004,7 +20614,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21033,7 +20642,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21052,7 +20660,6 @@ DS390
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21063,7 +20670,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21074,7 +20680,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21118,7 +20723,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21139,7 +20743,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21150,7 +20753,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21161,7 +20763,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21189,7 +20790,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21210,7 +20810,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21221,7 +20820,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21232,7 +20830,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21262,7 +20859,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21287,7 +20883,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21298,7 +20893,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21309,7 +20903,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21335,7 +20928,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21360,7 +20952,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21371,7 +20962,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21382,7 +20972,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21442,7 +21031,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21463,7 +21051,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21474,7 +21061,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21485,7 +21071,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21511,7 +21096,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21532,7 +21116,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21543,7 +21126,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21554,7 +21136,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21582,7 +21163,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21603,7 +21183,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21614,7 +21193,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21625,7 +21203,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21650,7 +21227,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21669,7 +21245,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21691,7 +21266,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21702,7 +21276,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21713,7 +21286,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21783,7 +21355,6 @@ GBZ80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21794,7 +21365,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21830,7 +21400,6 @@ GBZ80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21841,7 +21410,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -21893,7 +21461,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21912,7 +21479,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -21942,7 +21508,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -21961,7 +21526,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22022,7 +21586,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22041,7 +21604,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22071,7 +21633,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22090,7 +21651,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22120,7 +21680,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22139,7 +21698,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22238,7 +21796,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22257,7 +21814,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22285,7 +21841,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22304,7 +21859,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22339,7 +21893,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22358,7 +21911,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22392,7 +21944,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22411,7 +21962,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22462,7 +22012,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22487,7 +22036,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22510,7 +22058,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22531,7 +22078,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22570,7 +22116,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -22588,7 +22133,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -22638,7 +22182,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22649,7 +22192,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22660,7 +22202,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -22673,7 +22214,6 @@ LEAVE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -22729,7 +22269,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22740,7 +22279,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22779,7 +22317,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22790,7 +22327,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22801,7 +22337,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -22856,7 +22391,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22867,7 +22401,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22878,7 +22411,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -22933,7 +22465,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22944,7 +22475,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -22955,7 +22485,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23030,7 +22559,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -23041,7 +22569,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -23100,7 +22627,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23112,7 +22638,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23138,7 +22663,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23150,7 +22674,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23225,7 +22748,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23237,7 +22759,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23263,7 +22784,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23275,7 +22795,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23434,7 +22953,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23446,7 +22964,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23607,7 +23124,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23619,7 +23135,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -23787,7 +23302,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -23806,7 +23320,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -23835,7 +23348,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -23847,7 +23359,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24097,7 +23608,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24109,7 +23619,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24226,7 +23735,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24238,7 +23746,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24263,7 +23770,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24275,7 +23781,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24300,7 +23805,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24312,7 +23816,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24382,7 +23885,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24394,7 +23896,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24455,7 +23956,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24467,7 +23967,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24852,7 +24351,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24864,7 +24362,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24932,7 +24429,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24944,7 +24440,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -24976,7 +24471,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -24988,7 +24482,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25019,7 +24512,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25031,7 +24523,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25099,7 +24590,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25111,7 +24601,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25151,7 +24640,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25163,7 +24651,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25223,7 +24710,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25242,7 +24728,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25265,7 +24750,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25284,7 +24768,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25317,7 +24800,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25336,7 +24818,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25363,7 +24844,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25382,7 +24862,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25405,7 +24884,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25424,7 +24902,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25445,7 +24922,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25465,7 +24941,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -25482,7 +24957,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25502,7 +24976,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -25575,7 +25048,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25587,7 +25059,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25650,7 +25121,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -25673,7 +25143,6 @@ Z180
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -25777,7 +25246,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25789,7 +25257,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25828,7 +25295,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25840,7 +25306,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -25948,7 +25413,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25981,7 +25445,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -25993,7 +25456,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26040,7 +25502,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -26059,7 +25520,6 @@ Z180
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -26070,7 +25530,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -26081,7 +25540,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -26110,7 +25568,6 @@ Z180
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -26121,7 +25578,6 @@ Pragmas
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -26132,7 +25588,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -26170,7 +25625,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26207,7 +25661,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26219,7 +25672,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26259,7 +25711,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26271,7 +25722,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26304,7 +25754,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26316,7 +25765,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26356,7 +25804,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26416,7 +25863,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26428,7 +25874,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26474,7 +25919,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26486,7 +25930,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26524,7 +25967,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26536,7 +25978,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26593,7 +26034,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26605,7 +26045,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26642,7 +26081,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26654,7 +26092,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26702,7 +26139,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26714,7 +26150,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26784,7 +26219,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26796,7 +26230,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26866,7 +26299,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26878,7 +26310,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -26967,7 +26398,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -26979,7 +26409,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -27137,7 +26566,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -27149,7 +26577,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -27175,7 +26602,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -27187,7 +26613,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -27265,7 +26690,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -27277,7 +26701,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -27302,7 +26725,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -27314,7 +26736,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -27863,7 +27284,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -27875,7 +27295,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -28012,7 +27431,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -28024,7 +27442,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -28077,7 +27494,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -28089,7 +27505,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -28103,7 +27518,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -28115,7 +27529,6 @@ external
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -28327,8 +27740,7 @@ xx
 Omitting promotion on arguments of vararg function (mcs51,
  ds390,
  mos6502,
- mos65c02,
- pic14 and pic16 only)
+ mos65c02)
 \end_layout
 
 \begin_layout Standard
@@ -28344,7 +27756,7 @@ status open
 \end_inset
 
 .
- This breaks compability with the C standards,
+ This breaks compatibility with the C standards,
  so linking code compiled with 
 \begin_inset Flex Code
 status open
@@ -28395,7 +27807,7 @@ status open
 
 \end_inset
 
-) supports parameter forward declarations for s single parameter of integer type.
+) supports parameter forward declarations for a single parameter of integer type.
  The supported functionality is thus a subset of the GCC extension:
 \end_layout
 
@@ -28452,7 +27864,10 @@ Enable this warning with
  #pragma enable_warning 378
 \family default
 .
- It covers initialisers, assignments, function arguments and return values, for both object and function pointers.
+ It covers initialisers,
+ assignments,
+ function arguments and return values,
+ for both object and function pointers.
  It is also available with
 \family typewriter
  --syntax-only
@@ -28461,17 +27876,20 @@ Enable this warning with
 \end_layout
 
 \begin_layout Standard
-For conditional expressions, the destination determines whether a null arm is permitted.
+For conditional expressions,
+ the destination determines whether a null arm is permitted.
  A destination pointer whose referenced type is
 \family typewriter
  _Optional
 \family default
 -qualified permits a null arm without this warning.
- Nested conditionals, comma expressions and generic selections are checked without changing expression types.
+ Nested conditionals,
+ comma expressions and generic selections are checked without changing expression types.
 \end_layout
 
 \begin_layout Standard
-Explicit pointer casts do not trigger this warning, except casts of integer null pointer constants to pointers to unqualified
+Explicit pointer casts do not trigger this warning,
+ except casts of integer null pointer constants to pointers to unqualified
 \family typewriter
  void
 \family default
@@ -28587,7 +28005,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -28606,7 +28023,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -28641,7 +28057,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -28723,7 +28138,6 @@ __reentrant
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -28939,7 +28353,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -29084,7 +28497,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -29388,7 +28800,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -29400,7 +28811,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -29451,7 +28861,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -29463,7 +28872,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -29522,7 +28930,6 @@ volatile
 status collapsed
 
 \begin_layout Plain Layout
-
 http://en.wikipedia.org/wiki/Volatile_variable
 \end_layout
 
@@ -29743,7 +29150,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -29762,7 +29168,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -29785,7 +29190,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -29806,7 +29210,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -29891,7 +29294,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -30291,7 +29693,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -30303,7 +29704,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -30382,7 +29782,6 @@ HC08
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -30442,7 +29841,6 @@ Z80
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -30999,7 +30397,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -31011,7 +30408,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -31618,7 +31014,6 @@ HC08
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -31647,7 +31042,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -31659,7 +31053,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -31700,7 +31093,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -31712,7 +31104,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -32127,7 +31518,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -32139,7 +31529,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -32609,7 +31998,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -32621,7 +32009,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -32646,7 +32033,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -32658,7 +32044,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -33273,7 +32658,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -33285,7 +32669,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -33757,7 +33140,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -33769,7 +33151,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -33961,7 +33342,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -33973,7 +33353,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -34655,7 +34034,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -34667,7 +34045,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -34727,7 +34104,6 @@ Assembler documentation
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/sdas/doc/asmlnk.txt
 \end_layout
 
@@ -34751,7 +34127,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -34763,7 +34138,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -34791,7 +34165,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -34803,7 +34176,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -35063,7 +34435,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -35084,7 +34455,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -35160,7 +34530,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -35184,7 +34553,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -35196,7 +34564,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -35304,7 +34671,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -35316,7 +34682,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -35401,7 +34766,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -35413,7 +34777,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -35553,7 +34916,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -35565,7 +34927,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -36240,7 +35601,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -36338,7 +35698,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -36350,7 +35709,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -36459,7 +35817,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -36471,7 +35828,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -36746,7 +36102,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -36758,7 +36113,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -36852,7 +36206,6 @@ libm.lib - Standard FP math library
 status open
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/index.php/List_of_the_SDCC_library
 \end_layout
 
@@ -37179,7 +36532,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -37198,7 +36550,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -37222,7 +36573,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -37241,7 +36591,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -38075,7 +37424,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38317,7 +37665,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38338,7 +37685,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -38357,7 +37703,6 @@ USE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -38381,7 +37726,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -38400,7 +37744,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -38444,7 +37787,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38455,7 +37797,6 @@ printf
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -38493,7 +37834,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38504,7 +37844,6 @@ printf
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -38533,7 +37872,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38544,7 +37882,6 @@ printf
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -38573,7 +37910,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -38584,7 +37920,6 @@ printf
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -38597,7 +37932,6 @@ fast
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -39950,7 +39284,6 @@ C,
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/mailman/sdcc-user/
 \end_layout
 
@@ -40126,7 +39459,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -40145,7 +39477,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -40170,7 +39501,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -40182,7 +39512,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -40203,7 +39532,6 @@ pdata (mcs51,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -40232,7 +39560,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -40251,7 +39578,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -40391,7 +39717,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -40414,7 +39739,6 @@ Segments may be placed anywhere in the 4 meg address space using the usual -
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -40623,7 +39947,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -40659,7 +39982,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -40705,7 +40027,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -40717,7 +40038,6 @@ pragma callee
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -40774,7 +40094,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -40806,7 +40125,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -40818,7 +40136,6 @@ pragma callee
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -40850,7 +40167,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -40921,7 +40237,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -40950,7 +40265,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -40974,7 +40288,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -40986,7 +40299,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41031,7 +40343,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41043,7 +40354,6 @@ pragma less
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41070,7 +40380,6 @@ name "ite:less_pedantic"
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -41218,7 +40527,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41230,7 +40538,6 @@ pragma disable
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41277,7 +40584,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41309,7 +40615,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41340,7 +40645,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -41381,7 +40685,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -41460,7 +40763,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41492,7 +40794,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41523,7 +40824,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -41557,7 +40857,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41575,7 +40874,6 @@ pragma max_allocs_per_node
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -41603,7 +40901,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41620,7 +40917,6 @@ pragma stackauto
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -41640,7 +40936,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -41681,7 +40976,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41694,7 +40988,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -41706,7 +40999,6 @@ code
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41740,7 +41032,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41753,7 +41044,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -41765,7 +41055,6 @@ code
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41800,7 +41089,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41813,7 +41101,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -41825,7 +41112,6 @@ code
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41860,7 +41146,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41872,7 +41157,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41906,7 +41190,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41918,7 +41201,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41951,7 +41233,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -41963,7 +41244,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -41997,7 +41277,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42009,7 +41288,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42042,7 +41320,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42054,7 +41331,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42087,7 +41363,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42099,7 +41374,6 @@ pragma std
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42133,7 +41407,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42145,7 +41418,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42183,7 +41455,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42195,7 +41466,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42229,7 +41499,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42241,7 +41510,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42274,7 +41542,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42286,7 +41553,6 @@ pragma std
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42320,7 +41586,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42339,7 +41604,6 @@ pragma codeseg
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -42367,7 +41631,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42386,7 +41649,6 @@ pragma constseg
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -42442,7 +41704,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42454,7 +41715,6 @@ pragma preproc
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -42813,7 +42073,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -42825,7 +42084,6 @@ pragma sdcc
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43112,7 +42370,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 #
 \end_layout
@@ -43190,7 +42447,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43201,7 +42457,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43283,7 +42538,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43294,7 +42548,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43305,7 +42558,6 @@ __SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43330,7 +42582,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43341,7 +42592,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43352,7 +42602,6 @@ __SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43377,7 +42626,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43388,7 +42636,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43399,7 +42646,6 @@ __SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43448,7 +42694,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43459,7 +42704,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43470,7 +42714,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43483,7 +42726,6 @@ STACK
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43512,7 +42754,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -43545,7 +42786,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43556,7 +42796,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43567,7 +42806,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43580,7 +42818,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43609,7 +42846,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -43642,7 +42878,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43653,7 +42888,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43664,7 +42898,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43677,7 +42910,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43706,7 +42938,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -43739,7 +42970,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43750,7 +42980,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43761,7 +42990,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43774,7 +43002,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43803,7 +43030,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -43836,7 +43062,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43847,7 +43072,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43858,7 +43082,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43871,7 +43094,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43900,7 +43122,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -43933,7 +43154,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43944,7 +43164,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -43955,7 +43174,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43968,7 +43186,6 @@ USE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -43997,7 +43214,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44030,7 +43246,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44041,7 +43256,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44052,7 +43266,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44065,7 +43278,6 @@ STACK
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44114,7 +43326,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44125,7 +43336,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44136,7 +43346,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44149,7 +43358,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44267,7 +43475,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44278,7 +43485,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44289,7 +43495,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44336,7 +43541,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44347,7 +43551,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44358,7 +43561,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44372,7 +43574,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -44384,7 +43585,6 @@ IN
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44413,7 +43613,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44446,7 +43645,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44457,7 +43655,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44468,7 +43665,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44482,7 +43678,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -44494,7 +43689,6 @@ CALLEE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44523,7 +43717,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44556,7 +43749,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44567,7 +43759,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44578,7 +43769,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44591,7 +43781,6 @@ FLOAT
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44620,7 +43809,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44653,7 +43841,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44664,7 +43851,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44675,7 +43861,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44689,7 +43874,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -44701,7 +43885,6 @@ LONG
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44730,7 +43913,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44763,7 +43945,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44774,7 +43955,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44785,7 +43965,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44798,7 +43977,6 @@ OPTIMIZE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44827,7 +44005,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44860,7 +44037,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44871,7 +44047,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44882,7 +44057,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44895,7 +44069,6 @@ OPTIMIZE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -44924,7 +44097,6 @@ when
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -44957,7 +44129,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -44968,7 +44139,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -45064,7 +44234,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -45076,7 +44245,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -45123,7 +44291,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -45504,7 +44671,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -45587,7 +44753,6 @@ Runtime library
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -48105,7 +47270,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -48117,7 +47281,6 @@ _
 status open
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -48155,7 +47318,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -48174,7 +47336,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -48202,7 +47363,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -48227,7 +47387,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -48280,7 +47439,6 @@ crtstart.asm
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/device/lib/mcs51/crtstart.asm
 \end_layout
 
@@ -48307,7 +47465,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.svn.sourceforge.net/viewvc/sdcc/trunk/sdcc/device/lib/mcs51/Makefile.in?view=markup 
 \end_layout
 
@@ -48547,7 +47704,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -48605,7 +47761,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -48625,7 +47780,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -48642,7 +47796,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -50151,7 +49304,6 @@ DS400
 status collapsed
 
 \begin_layout Plain Layout
-
 ftp://ftp.dalsemi.com/pub/tini/ds80c400/c_libraries/sdcc/index.html
 \end_layout
 
@@ -50251,7 +49403,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/index.php/Z80_code_size
 \end_layout
 
@@ -50289,7 +49440,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -50313,7 +49463,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -53170,7 +52319,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -53194,7 +52342,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -53269,7 +52416,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -53293,7 +52439,6 @@ status open
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -53854,7 +52999,6 @@ HC08
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/index.php/Hc08_code_size
 \end_layout
 
@@ -54172,7 +53316,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -54196,7 +53339,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -54999,7 +54141,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 ,
 \end_layout
@@ -55080,7 +54221,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55221,7 +54361,6 @@ gputils (pic tools)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/gputils
 \end_layout
 
@@ -55258,7 +54397,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55277,7 +54415,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55557,7 +54694,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55573,7 +54709,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55593,7 +54728,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55604,7 +54738,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55615,7 +54748,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55638,7 +54770,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55657,7 +54788,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55668,7 +54798,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55679,7 +54808,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55702,7 +54830,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55721,7 +54848,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55732,7 +54858,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55743,7 +54868,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55766,7 +54890,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55785,7 +54908,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55796,7 +54918,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55807,7 +54928,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55833,7 +54953,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -55852,7 +54971,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55863,7 +54981,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55874,7 +54991,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55896,7 +55012,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -55929,7 +55044,6 @@ PIC14
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55940,7 +55054,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -55951,7 +55064,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -55965,7 +55077,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -55977,7 +55088,6 @@ SPLIT
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -56002,7 +55112,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56013,7 +55122,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56024,7 +55132,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -56038,7 +55145,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -56050,7 +55156,6 @@ SPLIT
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -56272,7 +55377,6 @@ This warning can usually be ignored due to the very good compatibility amongst 1
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 ,
@@ -56779,7 +55883,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -56798,7 +55901,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56809,7 +55911,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56820,7 +55921,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -56839,7 +55939,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -56855,7 +55954,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -56875,7 +55973,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56886,7 +55983,6 @@ Options
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -56897,7 +55993,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -56936,7 +56031,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -56960,7 +56054,6 @@ These options influence the generated assembler code.
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57008,7 +56101,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57024,7 +56116,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57046,7 +56137,6 @@ Optimization Options
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57098,7 +56188,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57116,7 +56205,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57133,7 +56221,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57149,7 +56236,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57171,7 +56257,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57187,7 +56272,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57207,7 +56291,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57233,7 +56316,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57249,7 +56331,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57270,7 +56351,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57293,7 +56373,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57310,7 +56389,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57326,7 +56404,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57352,7 +56429,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57364,7 +56440,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57384,7 +56459,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57408,7 +56482,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57426,7 +56499,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57443,7 +56515,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -57459,7 +56530,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -57496,7 +56566,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57507,7 +56576,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57518,7 +56586,6 @@ OPTIMIZE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57532,7 +56599,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -57544,7 +56610,6 @@ POINTER
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57569,7 +56634,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57580,7 +56644,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57591,7 +56654,6 @@ OPTIMIZE
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57605,7 +56667,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 _
 \end_layout
@@ -57617,7 +56678,6 @@ POINTER
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57652,7 +56712,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57663,7 +56722,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57674,7 +56732,6 @@ NO
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57687,7 +56744,6 @@ REG
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57712,7 +56768,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57723,7 +56778,6 @@ Environment variables
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57734,7 +56788,6 @@ NO
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57747,7 +56800,6 @@ REG
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57779,7 +56831,6 @@ Preprocessor
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57857,7 +56908,6 @@ SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57868,7 +56918,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57879,7 +56928,6 @@ __SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -57924,7 +56972,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57935,7 +56982,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -57981,7 +57027,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -58000,7 +57045,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -58011,7 +57055,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -58022,7 +57065,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -58035,7 +57077,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -58080,7 +57121,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -58091,7 +57131,6 @@ Defines
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -58102,7 +57141,6 @@ STACK
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -58115,7 +57153,6 @@ MODEL
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -58429,7 +57466,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -58448,7 +57484,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -59194,7 +58229,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -59213,7 +58247,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -59266,7 +58299,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -59333,7 +58365,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -59373,7 +58404,6 @@ Libraries are created with gplib which is part of the gputils package
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/gputils
 \end_layout
 
@@ -59402,7 +58432,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -59492,7 +58521,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -59559,7 +58587,6 @@ Adding support for a new 16
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 ,
@@ -59694,7 +58721,6 @@ The file format is self-explanatory,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
  
@@ -59918,7 +58944,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -60143,7 +59168,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -60197,7 +59221,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -60413,7 +59436,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -61513,7 +60535,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -61529,7 +60550,6 @@ _
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -61654,7 +60674,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -62376,7 +61395,6 @@ PIC16
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -62408,7 +61426,6 @@ It is should be understood that stack is easily consumed when calling complicate
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -62543,7 +61560,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -62569,7 +61585,6 @@ for the high level code use a C-compiler (like f.e.
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -62897,7 +61912,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -62916,7 +61930,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -62970,7 +61983,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -62993,7 +62005,6 @@ newcdb
 status collapsed
 
 \begin_layout Plain Layout
-
 http://ec2drv.sourceforge.net/
 \end_layout
 
@@ -63068,7 +62079,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -63087,7 +62097,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -63099,7 +62108,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -63401,7 +62409,6 @@ raphics File
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki_images/ddd_example.png
 \end_layout
 
@@ -63449,7 +62456,6 @@ sdcc -
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -66909,7 +65915,6 @@ compiler.h (include file)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/device/include/mcs51/compiler.h
 \end_layout
 
@@ -66922,7 +65927,6 @@ http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/device/include/mcs51/compiler.h
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/device/include/mcs51/cc2510fx.h
 \end_layout
 
@@ -67115,7 +66119,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -67139,7 +66142,6 @@ vararg,
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 _
@@ -67182,7 +66184,6 @@ printf()
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -68370,7 +67371,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/doc/sdccman.pdf
 \end_layout
 
@@ -68425,7 +67425,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/ChangeLog
 \end_layout
 
@@ -68535,7 +67534,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/sdas/doc/asmlnk.txt
 \end_layout
 
@@ -68602,7 +67600,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/index.php/Proposed_Test_Suite_Design
 \end_layout
 
@@ -68657,7 +67654,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/doc/
 \end_layout
 
@@ -68724,7 +67720,6 @@ online at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/debugger/README
 \end_layout
 
@@ -68808,7 +67803,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/sim/ucsim/doc/index.html
 \end_layout
 
@@ -68875,7 +67869,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/src/pic16/NOTES
 \end_layout
 
@@ -68951,7 +67944,6 @@ online at:
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/index.php/CDB_File_Format
 \end_layout
 
@@ -69045,7 +68037,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69078,7 +68069,6 @@ wiki
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/
 \end_layout
 
@@ -69119,7 +68109,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69152,7 +68141,6 @@ around 650 subscribers mid 2009
 status collapsed
 
 \begin_layout Plain Layout
-
 https://lists.sourceforge.net/mailman/listinfo/sdcc-user
 \end_layout
 
@@ -69191,7 +68179,6 @@ sdcc-devel mailing list
 status collapsed
 
 \begin_layout Plain Layout
-
 https://lists.sourceforge.net/mailman/listinfo/sdcc-devel
 \end_layout
 
@@ -69220,7 +68207,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69253,7 +68239,6 @@ similar scope as sdcc-user mailing list
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/discussion/1865
 \end_layout
 
@@ -69292,7 +68277,6 @@ open discussion forum
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/discussion/1864
 \end_layout
 
@@ -69325,7 +68309,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69358,7 +68341,6 @@ Trackers
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/_list/tickets
 \end_layout
 
@@ -69399,7 +68381,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69432,7 +68413,6 @@ stay tuned with most (not all) sdcc activities
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/export/rss2_keepsake.php?group_id=599
 \end_layout
 
@@ -69472,7 +68452,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -69490,7 +68469,6 @@ Monitor
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/search/?group_id=599
 \end_layout
 
@@ -69604,7 +68582,6 @@ PIC simulator
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.dattalo.com/gnupic/gpsim.html
 \end_layout
 
@@ -69655,7 +68632,6 @@ GNU PIC utilities
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/gputils
 \end_layout
 
@@ -69694,7 +68670,6 @@ PIC programmer
 status collapsed
 
 \begin_layout Plain Layout
-
 http://freshmeat.net/projects/flp5/
 \end_layout
 
@@ -69734,7 +68709,6 @@ Tools for Silicon Laboratories JTAG debug adapter,
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/ec2drv
 \end_layout
 
@@ -69785,7 +68759,6 @@ Formats C source - Master of the white spaces
 status collapsed
 
 \begin_layout Plain Layout
-
 http://directory.fsf.org/GNU/indent.html
 \end_layout
 
@@ -69841,7 +68814,6 @@ Object file conversion,
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/srecord
 \end_layout
 
@@ -69924,7 +68896,6 @@ cmon51
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/cmon51
 \end_layout
 
@@ -69975,7 +68946,6 @@ Source code documentation system
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.doxygen.org
 \end_layout
 
@@ -70015,7 +68985,6 @@ IDE (has anyone tried integrating SDCC & SDCDB?
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.kdevelop.org
 \end_layout
 
@@ -70056,7 +69025,6 @@ paulmon
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.pjrc.com/tech/8051/paulmon2.html
 \end_layout
 
@@ -70115,7 +69083,6 @@ nolink "false"
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.splint.org
 \end_layout
 
@@ -70179,7 +69146,6 @@ SDCDB (debugger)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.gnu.org/software/ddd/
 \end_layout
 
@@ -70256,7 +69222,6 @@ instruction cycles (count)
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.8052.com/users/disasm/
 \end_layout
 
@@ -70332,7 +69297,6 @@ project workspace
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.cmake.org
 \end_layout
 
@@ -70344,7 +69308,6 @@ http://www.cmake.org
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.cmake.org/Wiki/CmakeSdcc
 \end_layout
 
@@ -70459,7 +69422,6 @@ C Reference card
 status collapsed
 
 \begin_layout Plain Layout
-
 http://refcards.com/refcards/c/index.html
 \end_layout
 
@@ -70510,7 +69472,6 @@ C FAQ
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.c-faq.com
 \end_layout
 
@@ -70558,7 +69519,6 @@ C-Standard
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.open-std.org/jtc1/sc22/wg14/www/standards.html#9899
 \end_layout
 
@@ -70606,7 +69566,6 @@ Extensions for Embedded C
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.open-std.org/jtc1/sc22/wg14/www/docs/n1021.pdf
 \end_layout
 
@@ -70800,7 +69759,6 @@ DS80C400
 status collapsed
 
 \begin_layout Plain Layout
-
 http://pdfserv.maxim-ic.com/en/an/AN3346.pdf
 \end_layout
 
@@ -70857,7 +69815,6 @@ DS89C4x0
 status collapsed
 
 \begin_layout Plain Layout
-
 http://pdfserv.maxim-ic.com/en/an/AN3477.pdf
 \end_layout
 
@@ -70914,7 +69871,6 @@ IDE
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.silabs.com/public/documents/tpub_doc/anote/Microcontrollers/en/an198.pdf
 \end_layout
 
@@ -70959,7 +69915,6 @@ Interfacing SDCC to Syn and Textpad
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.ramtron.com/doc/Products/Microcontroller/Support_Tools.asp
 \end_layout
 
@@ -71004,7 +69959,6 @@ Installing and Configuring SDCC and Crimson Editor
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.ramtron.com/doc/Products/Microcontroller/Support_Tools.asp
 \end_layout
 
@@ -71049,7 +70003,6 @@ MSC12xx Programming with SDCC
 status collapsed
 
 \begin_layout Plain Layout
-
 http://focus.ti.com/general/docs/lit/getliterature.tsp?literatureNumber=sbaa109&fileType=pdf
 \end_layout
 
@@ -71192,7 +70145,6 @@ The SDCC project is hosted on the SDCC SourceForge site at
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/sdcc
 \end_layout
 
@@ -71293,7 +70245,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -71324,7 +70275,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -71343,7 +70293,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -71412,7 +70361,6 @@ Please have a short check that you are using a recent version of SDCC and the bu
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/bugs/
 \end_layout
 
@@ -71496,7 +70444,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -71518,7 +70465,6 @@ Like bug reports feature requests are forwarded to the developer mailing list.
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/feature-requests/
 \end_layout
 
@@ -71540,7 +70486,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -71574,7 +70519,6 @@ Patch submission
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/patches/
 \end_layout
 
@@ -71632,7 +70576,6 @@ These links should take you directly to the Mailing lists
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/mailman/sdcc-user/
 \end_layout
 
@@ -71653,7 +70596,6 @@ Traffic on sdcc-devel and sdcc-user is about 100 mails/month each not counting a
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/discussion/
 \end_layout
 
@@ -71684,7 +70626,6 @@ Communication
 status collapsed
 
 \begin_layout Plain Layout
-
 !
 \end_layout
 
@@ -71736,7 +70677,6 @@ Changelog
 status collapsed
 
 \begin_layout Plain Layout
-
 http://svn.code.sf.net/p/sdcc/code/trunk/sdcc/ChangeLog
 \end_layout
 
@@ -71760,7 +70700,6 @@ sdcc -
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -71791,7 +70730,6 @@ Subversion code repository
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/code/8805/tree/
 \end_layout
 
@@ -71827,7 +70765,6 @@ The last digit of an official release is zero.
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -71839,7 +70776,6 @@ http://sdcc.sourceforge.net/snap.php
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php#Source
 \end_layout
 
@@ -71875,7 +70811,6 @@ SDCC Wiki
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/wiki/
 \end_layout
 
@@ -71942,7 +70877,6 @@ Regression test
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/snap.php
 \end_layout
 
@@ -72054,7 +70988,6 @@ The SDCC Open Knowledge Resource
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdccokr.dl9sec.de/
 \end_layout
 
@@ -72067,7 +71000,6 @@ http://sdccokr.dl9sec.de/
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.pjrc.com/tech/8051/
 \end_layout
 
@@ -72140,7 +71072,6 @@ have a curriculum that can be extended for years.
 status collapsed
 
 \begin_layout Plain Layout
-
 opencores.org
 \end_layout
 
@@ -72152,7 +71083,6 @@ opencores.org
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.oregano.at/ip/ip01.htm
 \end_layout
 
@@ -72165,7 +71095,6 @@ http://www.oregano.at/ip/ip01.htm
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/projects/fpgac/
 \end_layout
 
@@ -72185,7 +71114,6 @@ be able to insert excursions about skills like using a revision control system,
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/
 \end_layout
 
@@ -72197,7 +71125,6 @@ http://sourceforge.net/
 status collapsed
 
 \begin_layout Plain Layout
-
 http://en.wikipedia.org/wiki/Netiquette
 \end_layout
 
@@ -72229,7 +71156,6 @@ And if there should be a shortage of ideas then you can always point students to
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/p/sdcc/feature-requests/
 \end_layout
 
@@ -72254,7 +71180,6 @@ their
 status collapsed
 
 \begin_layout Plain Layout
-
 http://www.laptop.org
 \end_layout
 
@@ -72807,7 +71732,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -72829,7 +71753,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 #
@@ -79950,7 +78873,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -79969,7 +78891,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -80112,7 +79033,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -80182,7 +79102,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -80203,7 +79122,6 @@ status collapsed
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -80707,7 +79625,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -80799,7 +79716,6 @@ The second phase involves generating an intermediate code which can be easy mani
 status collapsed
 
 \begin_layout Plain Layout
-
 
 \backslash
 /
@@ -80927,7 +79843,6 @@ wiki
 status open
 
 \begin_layout Plain Layout
-
 https://sourceforge.net/p/sdcc/wiki/Adding%20a%20port/
 \end_layout
 
@@ -80938,7 +79853,6 @@ https://sourceforge.net/p/sdcc/wiki/Adding%20a%20port/
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/mailarchive/message.php?msg_id=13954144
 \end_layout
 
@@ -83215,7 +82129,6 @@ status collapsed
 
 \begin_layout Plain Layout
 
-
 \backslash
 /
 \end_layout
@@ -85137,7 +84050,6 @@ Acknowledgments
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sdcc.sourceforge.net/#Who
 \end_layout
 
@@ -85175,7 +84087,6 @@ Thanks to Sourceforge
 status collapsed
 
 \begin_layout Plain Layout
-
 http://sourceforge.net/
 \end_layout
 
