@@ -2,6 +2,8 @@
 
 	* support/regression/tests/bug-3886.c:
 	  Regression test for bug #3886, which has been fixed a while ago.
+	* support/regression/tests/gcc-torture-execute-stdarg-5.c.in:
+	  Enable a test for mcs51 to check if bug #2287 still exists in current trunk (need snapshot build on macOS farm machine).
 
 2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
