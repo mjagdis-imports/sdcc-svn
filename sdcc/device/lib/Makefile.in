@@ -502,7 +502,7 @@ port-specific-objects-pic16:
 
 port-specific-objects-pic14:
 	$(MAKE) -C $(PORT)/regular PORT=$(PORT) MODELFLAGS="-mpic14 -p16f877"
-	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1718" 
+	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1788" 
 
 
 #	if [ -f $(PORT)/Makefile ]; then \
@@ -533,7 +533,7 @@ install: all installdirs
 	if ls $(BUILDDIR) | grep -q -E '(mcs51|ds390|ds400)'; then $(CP_U) -r $(srcdir)/mcs51-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(mos|huc)'; then $(CP_U) -r $(srcdir)/mos-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(^z80|z180|r800)'; then $(CP_U) -r $(srcdir)/z80-common $(sdcc_libdir)/src; fi
-	if ls $(BUILDDIR) | grep -q -E '(r[2-6]k|tlcs|ez80)'; then $(CP_U) -r $(srcdir)/rabbit-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(r[2-6]k|tlcs|ez80)'; then $(CP_U) -r $(srcdir)/rab-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(pdk)'; then $(CP_U) -r $(srcdir)/pdk-common $(sdcc_libdir)/src; fi
 	$(CP_U) $(srcdir)/*.c $(sdcc_libdir)/src
 	find $(sdcc_libdir)/src -depth \
