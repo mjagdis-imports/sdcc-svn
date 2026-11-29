@@ -1,9 +1,11 @@
 2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
 
-	* support/regression/tests/reentrant.c.in
+	* support/regression/tests/reentrant.c.in:
 	  Enable test for PIC16.
-	* support/regression/tests/bigstack.c.in
+	* support/regression/tests/bigstack.c.in:
 	  Fix test for PIC16.
+	* device/include/stddef.h:
+	  Make ptrdiff_t long for PIC16.
 
 2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
