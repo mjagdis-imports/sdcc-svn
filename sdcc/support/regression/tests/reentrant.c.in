@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 #if !defined( __SDCC_pdk13) && !defined( __SDCC_pdk14) && !defined( __SDCC_pdk15) // Lack of memory
-#if !defined( __SDCC_ds390) // Bug 3307
+//#if !defined( __SDCC_ds390) // Bug 3307
 
 {type} sum({type} a) __reentrant
 {
@@ -33,7 +33,7 @@
   return a;
 }
 
-#endif
+//#endif
 #endif
 
 void
