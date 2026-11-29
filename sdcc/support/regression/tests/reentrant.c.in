@@ -7,8 +7,6 @@
 #include <stdlib.h>
 
 #if !defined( __SDCC_pdk13) && !defined( __SDCC_pdk14) && !defined( __SDCC_pdk15) // Lack of memory
-//#if !defined( __SDCC_ds390) // Bug 3307
-
 {type} sum({type} a) __reentrant
 {
   if(a>1) return a+sum(a-1);
@@ -33,15 +31,13 @@
   return a;
 }
 
-//#endif
 #endif
 
 void
 testReent(void)
 {
 #if !defined( __SDCC_pdk13) && !defined( __SDCC_pdk14) && !defined( __SDCC_pdk15) // Lack of memory
-#if !defined( __SDCC_ds390) // Bug 3307
-#if defined(__SDCC_mcs51) // sum, div2n & fib give stack overflow with larger values
+#if defined(__SDCC_mcs51) || defined(__SDCC_pic16) // sum, div2n & fib give stack overflow with larger values
   ASSERT(sum(8) == 36);
   ASSERT(fact(5) == 120);
   ASSERT(div2n(64, 6) == 1);
@@ -51,7 +47,6 @@ testReent(void)
   ASSERT(fact(5) == 120);
   ASSERT(div2n(128, 7) == 1);
   ASSERT(fib(7) == 13);
-#endif
 #endif
 #endif
 }
