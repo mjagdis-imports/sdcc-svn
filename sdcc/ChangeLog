@@ -1,3 +1,10 @@
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (createIval): Preserve earlier member initialisers
+	  when skipping an empty initialiser for an object with static
+	  storage duration. Fix the gte_20030109-1 regression from r17260
+	  (RFE #1040).
+
 2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sdas/asxxsrc/asmain.c:

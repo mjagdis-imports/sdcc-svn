@@ -1844,7 +1844,7 @@ createIval (ast * sym, sym_link * type, initList * ilist, ast * wid, ast * rootV
     ilist = NULL;
 
   if (!ilist && (!AST_SYMBOL (rootValue)->islocal || (omitStatic && SPEC_STAT (getSpec (type)))))
-    return NULL;
+    return wid;
 
   if (IS_CONSTEXPR (AST_SYMBOL (rootValue)->etype) &&
       !SPEC_IMPLICIT_CONSTEXPR (AST_SYMBOL (rootValue)->etype))
