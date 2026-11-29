@@ -1,3 +1,9 @@
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  doc/sdccman.lyx:
+	  Slightly simplify pic ports by dropping support for argument promotion omission.
+
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/ds390/gen.c,
