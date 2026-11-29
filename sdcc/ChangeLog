@@ -5,6 +5,10 @@
 	* src/mcs51/main.c,
 	  support/regression/tests/bug-3843.c:
 	  Fix bug #3843, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3843-1.patch.
+	* src/SDCCast.c,
+	  support/regression/tests/bug-3172.c.in,
+	  support/regression/tests/bug-3674.c:
+	  Fix bugs #3172, #3674 via a variant of patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3674.patch.
 
 2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
 
