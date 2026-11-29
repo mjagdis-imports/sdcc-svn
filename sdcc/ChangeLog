@@ -1,5 +1,10 @@
 2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* support/regression/tests/bug-3886.c:
+	  Regression test for bug #3886, which has been fixed a while ago.
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/SDCCast.c,
 	  doc/sdccman.lyx:
 	  Slightly simplify pic ports by dropping support for argument promotion omission.
