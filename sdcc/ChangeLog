@@ -1,3 +1,8 @@
+2026-11-30 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sim/ucsim/src/sims/f8.src/timer.cc:
+	  f8 timer0 compare register address clarififcation.
+
 2026-11-30 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/mos6502/gen.c,
