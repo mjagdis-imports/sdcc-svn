@@ -10,7 +10,7 @@
 
 #include <stdarg.h>
 
-#if defined(__SDCC_mcs51) || defined (__SDCC_ds390) || defined (__SDCC_mos6502) || defined (__SDCC_mos65c02)
+#if defined(__SDCC_mcs51) || defined (__SDCC_ds390) || defined (__SDCC_mos6502) || defined (__SDCC_mos65c02) || defined (__SDCC_huc6280)
 # define va_uchar unsigned char
 #else
 # define va_uchar int
@@ -101,11 +101,11 @@ testBug (void)
   /* function calls */
   ASSERT (castArgs (0x11, 0x42, (unsigned char)next (), (unsigned char)twice (0x21), 0x1234) == 0);
   ASSERT (seq == 0x11);
-#if !defined (__SDCC_mos6502) && !defined (__SDCC_mos65c02) // BUG
+
   /* dereferenced pointer, array element */
   ASSERT (castArgs (0xa5, 0x5a, (unsigned char)*p, (unsigned char)a[0], 0x1234) == 0);
   ASSERT (castArgs (0x5a, 0xa5, (unsigned char)p[-1], (unsigned char)(*p), 0x1234) == 0);
-#endif
+
   /* structure member */
   ASSERT (castArgs (0xc3, 0xc3, (unsigned char)ps->c, (unsigned char)(*ps).c, 0x1234) == 0);
 

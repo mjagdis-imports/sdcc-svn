@@ -2390,12 +2390,6 @@ setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
   if (rematOfs && !rematOfs[0])
     rematOfs = NULL;
 
-  /* force offset to signed 16-bit range */
-  offset &= 0xffff;
-  if (offset & 0x8000)
-    offset = 0x10000 - offset;
-  //    offset = offset - 0x10000;
-
   if (!op)
     {
       emitcode ("ERROR", "    %s: op is null", __func__);
@@ -6929,11 +6923,6 @@ genPointerGet (iCode * ic, iCode * ifx)
   decodePointerOffset (right, &litOffset, &rematOffset);
 
   m6502_printIC (ic);
-
-  /* force offset to signed 16-bit range */
-  litOffset &= 0xffff;
-  if (litOffset & 0x8000)
-    litOffset = 0x10000 - litOffset;
 
   emitComment (TRACEGEN|VVDBG, "  %s src: %s size=%d loff=%d rmoff=%s",
 		     __func__, aopName(AOP(left)), size, litOffset, rematOffset );
