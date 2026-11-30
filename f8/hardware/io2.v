@@ -60,7 +60,7 @@ module iosystem
 	localparam TIMER0_CONFIG_ADDR = TIMER0ADDRBASE + 0;
 	localparam TIMER0_COUNTER_ADDR = TIMER0ADDRBASE + 2;
 	localparam TIMER0_RELOAD_ADDR = TIMER0ADDRBASE + 4;
-	localparam TIMER0_COMPARE_ADDR = TIMER0ADDRBASE + 5;
+	localparam TIMER0_COMPARE_ADDR = TIMER0ADDRBASE + 6;
 	wire timer0ovirq, timer0cmpirq;
 	logic [0:0] timer0in;
 	logic [1:0] timer0_counter_write, timer0_reload_write, timer0_compare_write;

@@ -2,6 +2,8 @@
 
 	* opcodemaptest/opcodemaptool.cc:
 	  Full LaTeX opcode table output.
+	* hardware/io2.v:
+	  Fix timer0 compare regieter address.
 
 2026-09-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
