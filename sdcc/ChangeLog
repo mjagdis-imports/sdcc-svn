@@ -8,6 +8,9 @@
 	* src/mos6502/gen.c,
 	  support/regression/tests/bug-3674.c:
 	  Fix bug #4277.
+	* src/SDCCglue.c,
+	  src/pic16/glue.c:
+	  Fix bug #4276.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
