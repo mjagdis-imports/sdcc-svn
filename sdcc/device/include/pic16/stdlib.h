@@ -27,8 +27,8 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#ifndef __SDCC_STDLIB_H
-#define __SDCC_STDLIB_H 1
+#ifndef __STDC_VERSION_STDLIB_H__
+#define __STDC_VERSION_STDLIB_H__ 201710L /* TODO: replace by __STDC_VERSION__ when this header becomes C23-compliant! */
 
 #pragma library c
 
@@ -53,6 +53,14 @@
 #endif
 
 #define RAND_MAX 32767
+
+#define MB_CUR_MAX 4
+
+#if __STDC_VERSION__ >= 202311L
+typedef _Bool once_flag;
+#define ONCE_FLAG_INIT ((_Bool)0)
+void call_once(once_flag flag[static 1], void (*func)(void));
+#endif
 
 /* Numeric conversion functions (ISO C11 7.22.1) */
 #if __STDC_VERSION__ >= 199901L
@@ -83,18 +91,15 @@ int rand(void);
 void srand(unsigned int seed);
 
 /* Memory management functions (ISO C11 7.22.3) */
-
 #if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
 void __xdata *calloc (size_t nmemb, size_t size);
 void __xdata *malloc (size_t size);
 void __xdata *realloc (void *ptr, size_t size);
-
-#elseif defined(__SDCC_pic16) || defined(__SDCC_pic14)
+#elif defined(__SDCC_pic16) || defined(__SDCC_pic14)
 #define calloc(nmemb,size)    _calloc((size_t)(nmemb) * (size_t)(size))
 void __data *_calloc (size_t size);
 void __data *malloc (size_t size);
 void __data *realloc (void __data *ptr, size_t size);
-
 #else
 void *calloc (size_t nmemb, size_t size);
 void *malloc (size_t size);
@@ -135,27 +140,39 @@ long int labs(long int j);
 long long int llabs(long long int j);
 #endif
 
+/* C2y Integer arithmetic functions */
+#if __STDC_VERSION__ > 202311L
+unsigned int uabs(int j);
+unsigned long int ulabs(unsigned long int j);
+unsigned long long int ullabs(long long int j);
+#endif
+
 /* Integer division functions (ISO C 7.22.6) */
 typedef struct
 {
 	int quot;
 	int rem;
 } div_t;
+
 typedef struct
 {
-	long quot;
-	long rem;
+	long int quot;
+	long int rem;
 } ldiv_t;
-div_t div (int numer, int denom);
-ldiv_t ldiv (long numer, long denom);
+
 #if __STDC_VERSION__ >= 199901L
 typedef struct
 {
-	long long quot;
-	long long rem;
+	long long int quot;
+	long long int rem;
 } lldiv_t;
-lldiv_t lldiv (long long numer, long long denom);
+
+lldiv_t lldiv(long long int numer, long long int denom);
 #endif
+
+div_t div (int numer, int denom);
+ldiv_t ldiv (long numer, long denom);
+
 /* C2y Integer arithmetic functions */
 #if __STDC_VERSION__ > 202311L
 unsigned int uabs(int j);
@@ -181,5 +198,22 @@ size_t wcstombs(char *restrict s, const wchar_t *restrict pwcs, size_t n);
 size_t memalignment(const void *p);
 #endif
 
-#endif	/* __SDCC_STDLIB_H */
+/* Bounds-checking interfaces from annex K of the C11 standard. */
+#if defined (__STDC_WANT_LIB_EXT1__) && __STDC_WANT_LIB_EXT1__
+
+#ifndef __RSIZE_T_DEFINED
+#define __RSIZE_T_DEFINED
+typedef size_t rsize_t;
+#endif
+
+#ifndef __ERRNO_T_DEFINED
+#define __ERRNO_T_DEFINED
+typedef int errno_t;
+#endif
+
+typedef void (*constraint_handler_t)(const char *restrict msg, void *restrict ptr, errno_t error);
+
+#endif
+
+#endif
 

@@ -1,19 +1,38 @@
-/** @file main.c
-    pic14 specific general functions.
+/*-------------------------------------------------------------------------
 
-    Note that mlh prepended _pic14_ on the static functions.  Makes
-    it easier to set a breakpoint using the debugger.
-*/
+  main.c - pic14 specific general functions.
+
+   Written by - Scott Dattalo scott@dattalo.com
+
+   Note that mlh prepended _pic16_ on the static functions.  Makes
+   it easier to set a breakpoint using the debugger.
+
+
+   This program is free software; you can redistribute it and/or modify it
+   under the terms of the GNU General Public License as published by the
+   Free Software Foundation; either version 2, or (at your option) any
+   later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program; if not, write to the Free Software
+   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+-------------------------------------------------------------------------*/
+
 #include "common.h"
 #include "dbuf_string.h"
 #include "SDCCmacro.h"
 
+#include "main.h"
+#include "ralloc.h"
 #include "device.h"
 #include "gen.h"
 #include "glue.h"
-#include "main.h"
 #include "pcode.h"
-#include "ralloc.h"
 
 /*
  * Imports
@@ -353,7 +372,7 @@ PORT pic_port =
 {
   TARGET_ID_PIC14,
   "pic14",
-  "MCU pic",        /* Target name */
+  "MCU PIC14",        /* Target name */
   "",               /* Processor */
   {
     picglue,
@@ -382,8 +401,20 @@ PORT pic_port =
     _defaultRules
   },
   {
-  /* Sizes: char, short, int, long, long long, near ptr, far ptr, gptr, func ptr, banked func ptr, bit, float, _BitInt (in bits) */
-    1, 2, 2, 4, 8, 2, 2, 3, 2, 3, 1, 4, 0
+    /* Sizes */
+    1,      /* char */
+    2,      /* short */
+    2,      /* int */
+    4,      /* long */
+    8,      /* long long */
+    2,      /* near ptr */
+    2,      /* far ptr, far pointers (see Microchip) */
+    3,      /* gptr */
+    2,      /* func ptr */
+    3,      /* banked func ptr */
+    1,      /* bit */
+    4,      /* float */
+    0,      /* _BitInt (in bits) */
     /* TSD - I changed the size of gptr from 3 to 1. However, it should be
        2 so that we can accommodate the PIC's with 4 register banks (like the
        16f877)
@@ -414,14 +445,17 @@ PORT pic_port =
     "IABS    (ABS,DATA)",   // iabs_name - absolute data
     NULL,                   // name of segment for initialized variables
     NULL,                   // name of segment for copies of initialized variables in code space
-    NULL,
-    NULL,
-    1,                      // code is read only
+    NULL,                   // default location for auto vars
+    NULL,                   // default location for global vars
+    1,                      // code is read only 1=yes
     true,                   // unqualified pointer can point to __sfr: TODO: CHECK IF THIS IS ACTUALLY SUPPORTED. Set to true to emulate behaviour of rpevious version of sdcc for now.
     1                       // No fancy alignments supported.
   },
-  { NULL, NULL },
-  0,                        // ABI revision
+  {
+    NULL,       /* genExtraAreaDeclaration */
+    NULL        /* genExatrAreaLinkOptions */
+  },
+  0,                        /* ABI revision */
   {
     +1, 1, 4, 1, 1, 0, 0
   },
@@ -466,9 +500,9 @@ PORT pic_port =
   _hasNativeMulFor,
   hasExtBitOp,  /* hasExtBitOp */
   oclsExpense,  /* oclsExpense */
-  FALSE,
-//  TRUE,       /* little endian */
-  FALSE,        /* little endian - PIC code enumlates big endian */
+  false,
+//  true,       /* little endian */
+  false,        /* little endian - PIC code enumlates big endian */
   0,            /* leave lt */
   0,            /* leave gt */
   1,            /* transform <= to ! > */

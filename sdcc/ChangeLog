@@ -11,6 +11,17 @@
 	* src/SDCCglue.c,
 	  src/pic16/glue.c:
 	  Fix bug #4276.
+	* device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/stack.s,
+	  src/pic14/Makefile.in,
+	  src/pic14/device.c,
+	  src/pic14/main.c,
+	  src/pic14/pcode.c,
+	  src/pic16/main.c,
+	  support/regression/tests/absolute.c.in:
+	  Small PIC code cleanups.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
