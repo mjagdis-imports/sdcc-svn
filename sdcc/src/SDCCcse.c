@@ -2052,6 +2052,13 @@ boolCast (iCode * ic, set * cseSet)
   return 0;
 }
 
+/* Adapt isOperandEqual to the callback type used by isinSetWith. */
+static int
+isOperandEqualForSet (void *left, void *right)
+{
+  return isOperandEqual (left, right);
+}
+
 /*-----------------------------------------------------------------*/
 /* deleteGetPointers - called when a pointer is passed as parm     */
 /* will delete from cseSet all get pointers computed from this     */
@@ -2086,13 +2093,10 @@ deleteGetPointers (set ** cseSet, set ** pss, operand * op, eBBlock * ebb)
         {
           if (IS_ARITHMETIC_OP (cdp->diCode) || POINTER_GET(cdp->diCode))
             {
-              if (isinSetWith (compItems, (void*)IC_LEFT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual) ||
-                  isinSetWith (compItems, (void*)IC_RIGHT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual))
+              if (isinSetWith (compItems, IC_LEFT (cdp->diCode), isOperandEqualForSet) ||
+                  isinSetWith (compItems, IC_RIGHT (cdp->diCode), isOperandEqualForSet))
                 {
-                  if (!isinSetWith (compItems, (void*)IC_RESULT (cdp->diCode),
-                                    (insetwithFunc)isOperandEqual))
+                  if (!isinSetWith (compItems, IC_RESULT (cdp->diCode), isOperandEqualForSet))
                     {
                       addSet (&compItems, IC_RESULT (cdp->diCode));
                       changes++;

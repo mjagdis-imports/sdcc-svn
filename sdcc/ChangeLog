@@ -1,3 +1,11 @@
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCcse.c (isOperandEqualForSet): New adapter
+	function to allow isOperandEqual to be called back
+	by isinSetWith.
+	(deleteGetPointers): Use the adapter for operand comparisons
+	and remove redundant casts to void *.
+
 2026-11-30 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sim/ucsim/src/sims/f8.src/timer.cc:
