@@ -6636,18 +6636,20 @@ genAnd (iCode * ic, iCode * ifx)
     {
       needpulla = pushRegIfSurv (hc08_reg_a);
 
-      /* this generates ugly code, but meets volatility requirements */
-      loadRegFromConst (hc08_reg_a, 0);
-      pushReg (hc08_reg_a, true);
-
+      // This generates ugly code, but meets volatility requirements
       offset = 0;
       while (size--)
         {
           loadRegFromAop (hc08_reg_a, AOP (left), offset);
           accopWithAop ("and", AOP (right), offset);
-          emitcode ("ora", "1,s");
-          emitcode ("sta", "1,s");
-          regalloc_dry_run_cost += 6;
+          if (!offset)
+            pushReg (hc08_reg_a, true);
+          else
+            {
+              emitcode ("ora", "1,s");
+              emitcode ("sta", "1,s");
+              regalloc_dry_run_cost += 6;
+            }
           offset++;
         }
 

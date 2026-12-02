@@ -1,3 +1,8 @@
+2026-12-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary and with volatile operands.
+
 2026-12-02 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/hc08/gen.c,
