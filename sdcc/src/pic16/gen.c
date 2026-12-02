@@ -712,7 +712,11 @@ aopForSym (iCode * ic, operand * op, bool result)
           aop->size = FARPTRSIZE;
         }
       else
-        assert (0);
+        { 
+          // FIXME: this line fixes bug-2385 - SPEC is S_FIXED not sure if size is correct.
+          fprintf (stderr, "%s: %d: unknown symbol space 0x%02x, defaulting to FARPTRSIZE\n", __FILE__, __LINE__, SPEC_SCLS (sym->etype));
+          aop->size = FARPTRSIZE;
+        }
     }
 
   DEBUGpic16_emitcode (";", "%d size = %d", __LINE__, aop->size);
@@ -10056,7 +10060,7 @@ genDataPointerSet (operand * right, operand * result, iCode * ic)
     {
       if (AOP_TYPE (right) == AOP_LIT)
         {
-          unsigned int lit = pic16aopLiteral (AOP (IC_RIGHT (ic))->aopu.aop_lit, offset);
+          unsigned int lit = pic16aopLiteral (AOP (right)->aopu.aop_lit, offset);
           pic16_movLit2f (pic16_popGet (AOP (result), offset), lit);
         }
       else
