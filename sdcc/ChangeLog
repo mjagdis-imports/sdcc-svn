@@ -18,6 +18,8 @@
 	  src/pic16/main.c,
 	  src/pic16/ralloc.c:
 	  Make PIC14 and PIC16 more similar.
+	* src/pic16/gen.c:
+	  Implement calling a function from a pointer casted from int.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

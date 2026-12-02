@@ -11623,7 +11623,11 @@ genpic16Code (iCode * lic)
           break;
 
         case CALL:
-          genCall (ic);
+          /* if the function is not a direct symbol, treat as indirect call */
+          if (!IS_SYMOP (IC_LEFT (ic)))
+            genPcall (ic);
+          else
+            genCall (ic);
           break;
 
         case PCALL:
