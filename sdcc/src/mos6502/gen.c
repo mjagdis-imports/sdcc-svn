@@ -2778,7 +2778,8 @@ static asmop * aopForSym (const iCode * ic, symbol * sym)
 /**************************************************************************
  * aopForRemat - rematerializes an object
  *************************************************************************/
-static asmop * aopForRemat (symbol * sym)
+static asmop *
+aopForRemat (symbol * sym)
 {
   iCode *ic = sym->rematiCode;
   asmop *aop = NULL;
@@ -2924,7 +2925,7 @@ operandsEqu (operand *op1, operand *op2)
  * m6502_sameRegs - two asmops have the same registers
  *************************************************************************/
 bool
-m6502_sameRegs (asmop * aop1, asmop * aop2)
+m6502_sameRegs (asmop *aop1, asmop *aop2)
 {
   int i;
 
@@ -3247,6 +3248,7 @@ void
 m6502_freeAsmop (operand * op, asmop * aaop)
 {
   asmop *aop;
+
   emitComment (TRACE_AOP, "%s", __func__);
 
   if (!op)
@@ -4208,7 +4210,8 @@ saveRegisters (iCode *lic)
 /**************************************************************************
  * unsaveRegisters - pop the pushed registers
  *************************************************************************/
-static void unsaveRegisters (iCode *ic)
+static void
+unsaveRegisters (iCode *ic)
 {
   int i;
   bool savea = false;
@@ -4861,7 +4864,7 @@ genFunction (iCode * ic)
   if(ric)
     {
       symbol *p1 = NULL, *p2 = NULL;
-
+  emitComment (ALWAYS, "Stack space usage: %d bytes.", sym->stack);
       p1 = OP_SYMBOL (IC_RESULT (ric));
       recvSize += p1 ? getSize (p1->type) : 0;
       iCode *ric2 = (ric->next && ric->next->op == RECEIVE) ? ric->next : NULL;
@@ -6538,7 +6541,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
       m6502_loadRegFromConst(m6502_reg_y, yoff);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
       m6502_AccRsh (bstr, false);
-      m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - blen));
+      m6502_emitOp ("and", IMMDFMT, (unsigned char) ( 0xff >> (8 - blen)));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
 	{
@@ -6572,7 +6575,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
     {
       m6502_loadRegFromConst(m6502_reg_y, yoff + offset);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
-      m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - rlen));
+      m6502_emitOp ("and", IMMDFMT, (unsigned char) (0xff >> (8 - rlen)));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
 	{
