@@ -112,7 +112,7 @@ static void
 _pic14_init (void)
 {
   asm_addTree (&asm_asxxxx_mapping);
-  memset (&pic14_options, 0, sizeof (pic14_options));
+  memset(&pic14_options, 0, sizeof (pic14_options));
 }
 
 static void
@@ -308,8 +308,8 @@ _pic14_do_link (void)
   /* LIBRARY SEARCH DIRS */
   mergeSets (&tSet, libPathsSet);
   mergeSets (&tSet, libDirsSet);
-  shash_add (&linkValues, "incdirs", joinStrSet (processStrSet (tSet, "-I", NULL, shell_escape)));
 
+  shash_add (&linkValues, "incdirs", joinStrSet (processStrSet (tSet, "-I", NULL, shell_escape)));
   joinStrSet (processStrSet (libDirsSet, "-I", NULL, shell_escape));
   shash_add (&linkValues, "sysincdirs", joinStrSet (processStrSet (libDirsSet, "-I", NULL, shell_escape)));
 
@@ -420,8 +420,13 @@ PORT pic_port =
        16f877)
      */
   },
-  /* tags for generic pointers */
-  { 0x00, 0x00, 0x00, 0x80 },   /* far, near, xstack, code */
+    /* generic pointer tags */
+  {
+    0x00,   /* far */
+    0x00,   /* near */
+    0x00,   /* xstack */
+    0x80    /* code */
+  },
   {
     "XSEG    (XDATA)",
     "STACK   (DATA)",

@@ -35,6 +35,16 @@
 #include "pcode.h"
 #include "SDCCargs.h"
 
+extern set *dataDirsSet;
+extern set *includeDirsSet;
+extern set *libFilesSet;
+
+/* Also defined in gen.h, but the #include is commented out */
+/* for an unknowned reason. - EEP */
+void pic16_emitDebuggerSymbol (const char *);
+
+extern void pic16_emitConfigRegs (FILE *of);
+extern void pic16_emitIDRegs (FILE *of);
 
 #define REP_UDATA         "--preplace-udata-with="
 
@@ -73,21 +83,8 @@ int has_xinst_config = 0;
 pic16_options_t pic16_options;
 pic16_config_options_t *pic16_config_options;
 
-extern set *includeDirsSet;
-extern set *dataDirsSet;
-extern set *libFilesSet;
-
-/* Also defined in gen.h, but the #include is commented out */
-/* for an unknowned reason. - EEP */
-void pic16_emitDebuggerSymbol (const char *);
-
-extern void pic16_emitConfigRegs (FILE *of);
-extern void pic16_emitIDRegs (FILE *of);
-
-
 
 #define ISOPT(str)  !strncmp(argv[ *i ], str, strlen(str) )
-
 
 static char _defaultRules[] =
 {
@@ -131,11 +128,11 @@ OPTION pic16_optionsTable[]= {
     { 0, NULL,                  NULL, NULL}
 };
 
-
 /* list of key words used by pic16 */
 static char *_pic16_keywords[] =
 {
   "at",
+  //"bit",
   "code",
   "critical",
   "register",
@@ -160,13 +157,6 @@ static char *_pic16_keywords[] =
   "prodhp",
   "fsr0lp",
   "fixed16x16",
-
-//  "bit",
-//  "idata",
-//  "sbit",
-//  "xdata",
-//  "_xdata",
-//  "_idata",
   NULL
 };
 
@@ -777,6 +767,7 @@ _pic16_linkEdit (void)
   mergeSets (&tSet, libDirsSet);
 
   shash_add (&linkValues, "incdirs", joinStrSet (processStrSet(tSet, "-I", NULL, shell_escape)));
+
   shash_add (&linkValues, "lflags", joinStrSet (linkOptionsSet));
 
   {
@@ -825,7 +816,6 @@ _pic16_linkEdit (void)
           struct dbuf_s dbuf;
 
           dbuf_init (&dbuf, 128);
-
           dbuf_append (&dbuf, "libio", sizeof ("libio") - 1);
           dbuf_append_str (&dbuf, pic16->name[1]);
           dbuf_append (&dbuf, ".lib", sizeof (".lib") - 1);
@@ -1324,7 +1314,6 @@ PORT pic16_port =
     4,      /* float */
     0,      /* _BitInt (in bits) */
   },
-
     /* generic pointer tags */
   {
     0x00,   /* far */
@@ -1332,7 +1321,6 @@ PORT pic16_port =
     0x00,   /* xstack */
     0x00    /* code */
   },
-
   {
     "XSEG    (XDATA)",      // xstack
     "STACK   (DATA)",       // istack

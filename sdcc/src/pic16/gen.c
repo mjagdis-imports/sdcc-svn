@@ -9182,25 +9182,29 @@ pic16_derefPtr (operand * ptr, int p_type, int doWrite, int *fsr0_setup)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genUnpackBits - generates code for unpacking bits               */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genUnpackBits - generates code for unpacking bits
+ *************************************************************************/
 static void
 genUnpackBits (operand * result, operand * left, char *rname, int ptype)
 {
-  int shCnt;
-  sym_link *etype;
-  unsigned blen = 0, bstr = 0;
+//  int shCnt;
+  int offset = 0;               /* result byte offset */
+//  int rsize;                    /* result size */
+  int rlen = 0;                 /* remaining bitfield length */
+  unsigned blen;                /* bitfield length */
+  unsigned bstr;                /* bitfield starting bit within byte */
+  sym_link *etype;              /* bitfield type information */
   int same;
   pCodeOp *op;
 
   DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
+
+
   etype = getSpec (operandType (result));
 
-  //    if(IS_BITFIELD(etype)) {
   blen = SPEC_BLEN (etype);
   bstr = SPEC_BSTR (etype);
-  //    }
 
   DEBUGpic16_emitcode ("; ***", "%s  %d - reading %s bitfield int %s destination", __FUNCTION__, __LINE__,
                        SPEC_USIGN (OP_SYM_ETYPE (left)) ? "an unsigned" : "a signed",
@@ -9246,29 +9250,21 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       pic16_addSign (result, 1, !SPEC_USIGN (OP_SYM_TYPE (result)));
       return;
     }
-
 #endif
 
-  if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
+  /* If the bitfield length is less than a byte */
+  if (blen < 8)
     {
-      // access symbol directly
-      pic16_mov2w (AOP (left), 0);
-    }
-  else
-    {
-      pic16_derefPtr (left, ptype, 0, NULL);
-    }
 
-  /* if we have bitdisplacement then it fits   */
-  /* into this byte completely or if length is */
-  /* less than a byte                          */
-  if ((shCnt = SPEC_BSTR (etype)) || (SPEC_BLEN (etype) <= 8))
-    {
+      if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
+          pic16_mov2w (AOP (left), 0);       // access symbol directly
+      else
+          pic16_derefPtr (left, ptype, 0, NULL);
 
       /* shift right acc */
-      AccRsh (shCnt, 0);
+      AccRsh (bstr, 0);
 
-      pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((((unsigned char) - 1) >> (8 - SPEC_BLEN (etype))) & SRMask[shCnt]));
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((((unsigned char) - 1) >> (8 - SPEC_BLEN (etype))) & SRMask[bstr]));
 
       /* VR -- normally I would use the following, but since we use the hack,
        * to avoid the masking from AccRsh, why not mask it right now? */
@@ -9288,12 +9284,53 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
 
       pic16_addSign (result, 1, !SPEC_USIGN (OP_SYM_TYPE (result)));
-      return;
+      goto finish;
     }
 
-  fprintf (stderr, "SDCC pic16 port error: the port currently does not support *reading*\n");
-  fprintf (stderr, "bitfields of size >=8. Instead of generating wrong code, bailing out...\n");
-  exit (EXIT_FAILURE);
+  /* Bit length is greater than 7 bits. In this case, copy  */
+  /* all except the partial byte at the end                 */
+  for (rlen = blen; rlen >= 8; rlen -= 8)
+    {
+      if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
+          pic16_mov2w (AOP (left), offset);       // access symbol directly
+      else
+          pic16_derefPtr (left, ptype, offset, NULL);
+
+
+      pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset));
+      offset++;
+    }
+
+  /* Handle the partial byte at the end */
+  if (rlen)
+    {
+      if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
+          pic16_mov2w (AOP (left), offset);       // access symbol directly
+      else
+          pic16_derefPtr (left, ptype, offset, NULL);
+
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((((unsigned char) - 1) >> (8 - rlen ))));
+
+      /* extend signed bitfields to 8 bits */
+      if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
+        {
+	  /* signed bitfield */
+          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), bstr + blen - 1));
+          pic16_emitpcode (POC_IORLW, pic16_popGetLit (0xFF << (bstr + blen)));
+        }
+
+      pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset));
+
+      pic16_addSign (result, 1, !SPEC_USIGN (OP_SYM_TYPE (result)));
+
+
+}
+//  fprintf (stderr, "SDCC pic16 port error: the port currently does not support *reading*\n");
+//  fprintf (stderr, "bitfields of size >=8. Instead of generating wrong code, bailing out...\n");
+//  exit (EXIT_FAILURE);
+
+ finish:
+
 }
 
 
@@ -9706,16 +9743,17 @@ genPointerGet (iCode * ic)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genPackBits - generates code for packed bit storage             */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPackBits - generates code for packed bit storage
+ *************************************************************************/
 static void
 genPackBits (sym_link * etype, operand * result, operand * right, char *rname, int p_type)
 {
   unsigned shCnt = 0;
-  int offset = 0;
-  int rLen = 0;
-  unsigned blen, bstr;
+  int offset = 0;               /* source byte offset */
+  int rLen = 0;                 /* remaining bitfield length */
+  unsigned blen;                /* bitfield length */
+  unsigned bstr;                /* bitfield starting bit within byte */
   int shifted_and_masked = 0;
   unsigned long lit = (unsigned long) - 1;
   sym_link *retype;

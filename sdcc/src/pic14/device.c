@@ -1,6 +1,6 @@
 /*-------------------------------------------------------------------------
+  device.c - Accommodates subtle variations in PIC14 devices
 
-   device.c - Accommodates subtle variations in PIC14 devices
    Written By -  Scott Dattalo scott@dattalo.com
 
    This program is free software; you can redistribute it and/or modify it

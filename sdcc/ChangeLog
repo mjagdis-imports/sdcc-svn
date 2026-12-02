@@ -3,6 +3,16 @@
 	* src/hc08/gen.c,
 	  src/mos6502/gen.c:
 	  Merge code from mos6502 and fix bug #4277 for hc08.
+	* src/pic14/device.c,
+	  src/pic14/gen.h,
+	  src/pic14/glue.c,
+	  src/pic14/main.c,
+	  src/pic14/ralloc.c,
+	  src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/main.c,
+	  src/pic16/ralloc.c:
+	  Make PIC14 and PIC16 more similar.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
