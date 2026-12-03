@@ -1,3 +1,8 @@
+2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintvararg.c.in:
+	  Enable a test fully for mcs51, where it now passes.
+
 2026-12-02 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/hc08/gen.c:
