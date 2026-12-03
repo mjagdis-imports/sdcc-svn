@@ -28,6 +28,8 @@
 	  Fix bug #1385.
 	* support/regression/tests/bug-2746.c:
 	  Enable regression for bug #2746.
+	* support/regression/tests/bug-2747.c:
+	  Add regression test for bug #2747.
 
 2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
 
