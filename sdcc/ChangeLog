@@ -10,6 +10,8 @@
 
 	* src/pic16/gen.c:
 	  Fix bug #4278.
+	* src/pic16/gen.c:
+	  Fix bug #4284.
 
 2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
 
