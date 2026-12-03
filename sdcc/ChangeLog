@@ -1,3 +1,11 @@
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (ast2iCode): Restore the decorated pointer-to-array
+	  type after generating unary address-of for an array operand.
+	* support/regression/tests/bug-4249.c: Test array address arithmetic,
+	  dereferenced post-increment, the reported comparison, row addresses
+	  and pointer subtraction.
+
 2026-12-03 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c:

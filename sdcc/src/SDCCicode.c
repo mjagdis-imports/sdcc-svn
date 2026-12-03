@@ -4750,7 +4750,15 @@ ast2iCode (ast * tree, int lvl)
           return geniCodeBitwise (left, right, BITWISEAND, tree->ftype);
         }
       else
-        return geniCodeAddressOf (left);
+        {
+          operand *result = geniCodeAddressOf (left);
+
+          /* operandFromSymbol has already converted an array to a pointer
+             to its first element. Unary & instead points to the array. */
+          if (IS_ARRAY (tree->left->ftype))
+            setOperandType (result, tree->ftype);
+          return result;
+        }
 
     case '|':                  /* bitwise or & xor */
     case '^':
