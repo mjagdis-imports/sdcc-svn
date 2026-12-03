@@ -9319,22 +9319,17 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
         {
 	  /* signed bitfield */
-          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), bstr + blen - 1));
-          pic16_emitpcode (POC_IORLW, pic16_popGetLit (0xFF << (bstr + blen)));
+          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), rlen - 1));
+          pic16_emitpcode (POC_IORLW, pic16_popGetLit ((unsigned char) (0xffu << rlen)));
         }
 
-      pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset));
+      pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset++));
+    }
 
-      pic16_addSign (result, 1, !SPEC_USIGN (OP_SYM_TYPE (result)));
-
-
-}
-//  fprintf (stderr, "SDCC pic16 port error: the port currently does not support *reading*\n");
-//  fprintf (stderr, "bitfields of size >=8. Instead of generating wrong code, bailing out...\n");
-//  exit (EXIT_FAILURE);
+  pic16_addSign (result, offset, !SPEC_USIGN (etype) && !IS_BOOLEAN (etype));
 
  finish:
-
+  return;
 }
 
 
@@ -9545,7 +9540,8 @@ genGenPointerGet (operand * left, operand * result, iCode * ic)
   DEBUGpic16_pic16_AopType (__LINE__, left, NULL, result);
 
   /* if bit then unpack */
-  if (IS_BITFIELD (letype))
+  if (IS_BITFIELD (letype) &&
+      !(SPEC_BSTR (letype) == 0 && SPEC_BLEN (letype) == 16 && size == 2))
     {
       genUnpackBits (result, left, "BAD", GPOINTER);
       goto release;
@@ -9811,9 +9807,11 @@ genPackBits (sym_link * etype, operand * result, operand * right, char *rname, i
         }
       /* IORLW below is more efficient */
       //pic16_emitpcode(POC_MOVLW, pic16_popGetLit((lit & ((1UL << blen) - 1)) << bstr));
-      lit = (lit & ((1UL << blen) - 1)) << bstr;
-      shifted_and_masked = 1;
-      offset++;
+      if (blen <= 8 || bstr)
+        {
+          lit = (lit & ((1UL << blen) - 1)) << bstr;
+          shifted_and_masked = 1;
+        }
     }
   else if (IS_DIRECT (result) && !IS_PTR (operandType (result))
            && IS_BITFIELD (retype) && (AOP_TYPE (right) == AOP_REG || AOP_TYPE (right) == AOP_DIR) && (blen == 1))
@@ -9847,17 +9845,14 @@ genPackBits (sym_link * etype, operand * result, operand * right, char *rname, i
 
       return;
     }
-  else
-    {
-      /* move right to W */
-      pic16_emitpcode (POC_MOVFW, pic16_popGet (AOP (right), offset++));
-    }
-
   /* if the bit length is less than or   */
   /* it exactly fits a byte then         */
   if ((shCnt = SPEC_BSTR (etype)) || SPEC_BLEN (etype) <= 8)
     {
       int fsr0_setup = 0;
+
+      if (!shifted_and_masked)
+        pic16_emitpcode (POC_MOVFW, pic16_popGet (AOP (right), 0));
 
       if (blen != 8 || (bstr % 8) != 0)
         {
@@ -9923,109 +9918,27 @@ genPackBits (sym_link * etype, operand * result, operand * right, char *rname, i
     }
 
 
-#if 0
-  fprintf (stderr, "SDCC pic16 port error: the port currently does not support\n");
-  fprintf (stderr, "bitfields of size >=8. Instead of generating wrong code, bailing out...\n");
-  exit (EXIT_FAILURE);
-#endif
-
-
-  pic16_loadFSR0 (result, 0);   // load FSR0 with address of result
-  rLen = SPEC_BLEN (etype) - 8;
-
-  /* now generate for lengths greater than one byte */
-  while (1)
+  /* Write the whole bytes before merging the final partial byte. */
+  assert (p_type == POINTER);
+  pic16_loadFSR0 (result, 0);
+  for (rLen = blen; rLen >= 8; rLen -= 8)
     {
-      rLen -= 8;
-      if (rLen <= 0)
-        {
-          mov2fp (pic16_popCopyReg (&pic16_pc_prodh), AOP (right), offset);
-          break;
-        }
-
-      switch (p_type)
-        {
-        case POINTER:
-          pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_postinc0));
-          break;
-
-          /*
-             case FPOINTER:
-             MOVA(l);
-             pic16_emitcode("movx","@dptr,a");
-             break;
-
-             case GPOINTER:
-             MOVA(l);
-             DEBUGpic16_emitcode(";lcall","__gptrput");
-             break;
-           */
-        default:
-          assert (0);
-        }
-
-
       pic16_mov2w (AOP (right), offset++);
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_postinc0));
     }
 
-  /* last last was not complete */
   if (rLen)
     {
-      /* save the byte & read byte */
-      switch (p_type)
-        {
-        case POINTER:
-          //                pic16_emitpcode(POC_MOVWF, pic16_popCopyReg(&pic16_pc_prodl));
-          pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_indf0));
-          break;
+      unsigned mask = (1u << rLen) - 1;
 
-          /*
-             case FPOINTER:
-             pic16_emitcode ("mov","b,a");
-             pic16_emitcode("movx","a,@dptr");
-             break;
-
-             case GPOINTER:
-             pic16_emitcode ("push","b");
-             pic16_emitcode ("push","acc");
-             pic16_emitcode ("lcall","__gptrget");
-             pic16_emitcode ("pop","b");
-             break;
-           */
-        default:
-          assert (0);
-        }
-      DEBUGpic16_emitcode (";", "rLen = %i", rLen);
-      pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((unsigned char) - 1 << -rLen));
+      pic16_mov2w (AOP (right), offset);
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit (mask));
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_prodh));
+      pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_indf0));
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit (0xffu ^ mask));
       pic16_emitpcode (POC_IORFW, pic16_popCopyReg (&pic16_pc_prodh));
-      //        pic16_emitcode ("anl","a,#0x%02x",((unsigned char)-1 << -rLen) );
-      //        pic16_emitcode ("orl","a,b");
-    }
-
-  //    if (p_type == GPOINTER)
-  //        pic16_emitcode("pop","b");
-
-  switch (p_type)
-    {
-
-    case POINTER:
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_indf0));
-      //        pic16_emitcode("mov","@%s,a",rname);
-      break;
-      /*
-         case FPOINTER:
-         pic16_emitcode("movx","@dptr,a");
-         break;
-
-         case GPOINTER:
-         DEBUGpic16_emitcode(";lcall","__gptrput");
-         break;
-       */
-    default:
-      assert (0);
     }
-
-  //    pic16_freeAsmop(right, NULL, ic, TRUE);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10209,7 +10122,8 @@ genGenPointerSet (operand * right, operand * result, iCode * ic)
 
 
   /* if bit then unpack */
-  if (IS_BITFIELD (retype))
+  if (IS_BITFIELD (retype) &&
+      !(SPEC_BSTR (retype) == 0 && SPEC_BLEN (retype) == 16 && size == 2))
     {
 //      pic16_emitpcode(POC_LFSR,pic16_popGetLit2(0,pic16_popGetLit(lit)));
       genPackBits (retype, result, right, "dptr", GPOINTER);
