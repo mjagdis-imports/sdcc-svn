@@ -3483,6 +3483,16 @@ checkPtrCast (sym_link *newType, sym_link *orgType, bool implicit, bool orgIsNul
             {
               errors += werror (E_INCOMPAT_PTYPES);
             }
+          else if (implicit && IS_FARPTR (orgType) && IS_GENPTR (newType) &&
+                   !IS_FUNCPTR (orgType) && !IS_FUNCPTR (newType) && !port->far_in_generic)
+            {
+              /* N1275 5.1.3 requires source address-space containment for implicit
+                 pointer conversions, including conversions to void pointers.
+                 SDCC defines this per port: __far is a subset of generic on
+                 MCS51/DS390, whereas generic is a subset of __far on
+                 Rabbit/TLCS-90/eZ80. */
+              errors += werror (E_INCOMPAT_PTYPES);
+            }
           else if (IS_GENPTR (newType) && IS_VOID (newType->next)) // cast to void* is always allowed
             {
               if (IS_FUNCPTR (orgType))
@@ -5789,7 +5799,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
               /* if casting literal specific pointer to generic pointer */
               if (IS_GENPTR (LTYPE (tree)) && IS_PTR (RTYPE (tree)) && !IS_GENPTR (RTYPE (tree)))
                 {
-                  if (resultType != RESULT_TYPE_GPTR)
+                  if (resultType != RESULT_TYPE_GPTR && (!IS_FARPTR (RTYPE (tree)) || port->far_in_generic))
                     {
                       DCL_TYPE (LTYPE (tree)) = DCL_TYPE (RTYPE (tree));
                     }
@@ -5813,7 +5823,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
             }
         }
       checkPtrCast (LTYPE (tree), RTYPE (tree), tree->values.cast.implicitCast, false);
-      if (IS_GENPTR (LTYPE (tree)) && (resultType != RESULT_TYPE_GPTR))
+      if (IS_GENPTR (LTYPE (tree)) && (resultType != RESULT_TYPE_GPTR) &&
+          (!IS_FARPTR (RTYPE (tree)) || port->far_in_generic))
         {
           if (IS_PTR (RTYPE (tree)) && !IS_GENPTR (RTYPE (tree)))
             DCL_TYPE (LTYPE (tree)) = DCL_TYPE (RTYPE (tree));

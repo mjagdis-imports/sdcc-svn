@@ -1,5 +1,17 @@
 2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (checkPtrCast): Diagnose implicit far-to-generic
+	pointer conversions when the generic address space does not
+	contain the far address space (bug #4106).
+	(decorateType): Preserve explicit narrowing pointer casts during
+	simplification.
+	* src/SDCCsymt.c (compatibleInnerQualifiers): Check intrinsic
+	address spaces through pointer indirection.
+	* support/valdiag/tests/bug-4106.c: Test direct and indirect
+	conversions, including arrays and permitted cases.
+
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCicode.c (ast2iCode): Restore the decorated pointer-to-array
 	  type after generating unary address-of for an array operand.
 	* support/regression/tests/bug-4249.c: Test array address arithmetic,
