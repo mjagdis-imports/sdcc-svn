@@ -60,6 +60,8 @@
 	  Implement calling a function from a pointer casted from int.
 	* src/pic16/gen.c:
 	  Fix regression failure in bug-2385.
+	* src/pic16/pcode.c:
+	  Fix bug #2543.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
