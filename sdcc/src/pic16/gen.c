@@ -9619,7 +9619,7 @@ genConstPointerGet (operand * left, operand * result, iCode * ic)
 
   // set up table pointer
   if ((AOP_TYPE (left) == AOP_PCODE)
-      && ((AOP (left)->aopu.pcop->type == PO_IMMEDIATE) || (AOP (left)->aopu.pcop->type == PO_DIR)))
+      && ((AOP (left)->aopu.pcop->type == PO_IMMEDIATE) || (!IS_PTR (operandType (left)) && IS_DIRECT (left))))
     {
       pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (left), 0));
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
