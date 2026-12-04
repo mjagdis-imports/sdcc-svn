@@ -1,5 +1,11 @@
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/SDCCcse.c,
+	  support/regression/tests/bug-4286.c:
+	  Fix bug #4286.
+
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* support/regression/tests/bug-4279.c,
 	  support/regression/tests/bug-4280.c,
 	  support/regression/tests/bug-4281.c,

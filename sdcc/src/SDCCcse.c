@@ -1123,8 +1123,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
       if (IC_LEFT (ic)->key == IC_RIGHT (ic)->key &&
         !IS_OP_VOLATILE (IC_LEFT (ic)))
         {
-          ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           IC_RESULT (ic) = operandFromOperand (IC_RESULT (ic));
           IC_RESULT (ic)->isaddr = 0;
@@ -1587,7 +1586,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
               addiCodeToeBBlock (ebp, newic, ic->next);
             }
           ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           SET_RESULT_RIGHT (ic);
           return;
