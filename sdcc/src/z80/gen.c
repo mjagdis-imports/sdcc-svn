@@ -14097,7 +14097,7 @@ genAnd (const iCode *ic, iCode *ifx)
 
           if ((right->aop->type == AOP_SFR || (aopInReg (right->aop, i, IYL_IDX) || aopInReg (right->aop, i, IYH_IDX)) && !HAS_IYL_INST) && hl_free)
             {
-              cheapMove (ASMOP_L, 0, left->aop, i, false);
+              cheapMove (ASMOP_L, 0, right->aop, i, false);
               emit3 (A_AND, ASMOP_A, ASMOP_L);
             }
           else if (right->aop->type == AOP_SFR || !HAS_IYL_INST && (aopInReg (right->aop, i, IYL_IDX) || aopInReg (right->aop, i, IYH_IDX)))

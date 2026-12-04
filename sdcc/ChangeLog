@@ -3,6 +3,9 @@
 	* src/SDCCcse.c,
 	  support/regression/tests/bug-4286.c:
 	  Fix bug #4286.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4280.c:
+	  Fix bug #4280.
 
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 

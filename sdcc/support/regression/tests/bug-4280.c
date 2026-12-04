@@ -25,7 +25,6 @@ static uint16_t f(uint16_t a, uint16_t b)
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(0xffffu, 0xffffu) == 0);
-#endif
 }
+
