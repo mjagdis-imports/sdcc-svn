@@ -6,6 +6,8 @@
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4280.c:
 	  Fix bug #4280.
+	* support/regression/tests/far_rabbit_pointers.c:
+	  Fix a test to account for improved diagnostics on implicit pointer casts.
 
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 
