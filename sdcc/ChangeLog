@@ -1,3 +1,18 @@
+2026-12-04 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCutil.c (appendStr, copyStrWithEscapeLimit, copyStrTo32):
+	  Share escape decoding between byte and wide strings. Preserve
+	  wide numeric code units without narrowing them to bytes (bug #4226).
+	  (utf_32_from_utf_8): Return a buffer the caller can free directly.
+	  (utf_16_from_utf_32): Preserve numeric surrogate code units.
+	  (copyStr): Retain unrestricted byte decoding for inline assembly.
+	* src/SDCCutil.h: Update the decoder and UTF-8 conversion declarations.
+	* src/SDCCval.c (strVal): Decode wide literals with copyStrTo32. Release
+	  the intermediate buffer after conversion to UTF-16.
+	  (charVal): Free the UTF-8 conversion buffer directly.
+	* support/regression/tests/bug-4226.c: Test wide numeric escapes and
+	  check that byte strings retain their existing behaviour.
+
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCcse.c,

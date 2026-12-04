@@ -1775,7 +1775,7 @@ strVal (const char *s)
   if (s[0] == '"' || explicit_u8) // UTF-8 string literal
     {
       // Convert input string (mixed UTF-8 and UTF-32) to UTF-8 (handling all escape sequences, etc).
-      utf_8 = copyStrWithEscapeLimit (s[0] == '"' ? s : s + 2, &utf_8_size, escapeLimit);
+      utf_8 = copyStrWithEscapeLimit (s[0] == '"' ? s : s + 2, &utf_8_size, escapeLimit, false);
 
       SPEC_NOUN (val->etype) = V_CHAR;
       if (options.std_c23 && explicit_u8) // In C23, u8-prefixed string literals are of type char8_t *, ad char8_t is a typedef for unsigned char.
@@ -1790,14 +1790,9 @@ strVal (const char *s)
     }
   else
     {
-      // Convert input string (mixed UTF-8 and UTF-32) to UTF-8 first (handling all escape sequences, etc).
-      utf_8 = copyStrWithEscapeLimit (s + 1, &utf_8_size, escapeLimit);
-
       size_t utf_32_size;
-      // Convert to UTF-32 next, since converting UTF-32 to UTF-16 is easier than UTF-8 to UTF-16.
-      const uint32_t *utf_32 = utf_32_from_utf_8 (&utf_32_size, utf_8, utf_8_size);
-
-      dbuf_free (utf_8);
+      /* Preserve numeric code units without a byte/UTF-8 round trip. */
+      const uint32_t *utf_32 = copyStrTo32 (s + 1, &utf_32_size, escapeLimit);
 
       if (s[0] == 'U' || s[0] == 'L') // UTF-32 string literal
         {
@@ -1811,6 +1806,7 @@ strVal (const char *s)
         {
           size_t utf_16_size;
           const uint16_t *utf_16 = utf_16_from_utf_32 (&utf_16_size, utf_32, utf_32_size);
+          dbuf_free (utf_32);
 
           SPEC_NOUN (val->etype) = V_INT;
           SPEC_USIGN (val->etype) = 1;
@@ -1977,13 +1973,13 @@ charVal (const char *s)
   else if (type) // Wide character constant
     {
       size_t ulen;
-      const uint32_t *ustr = utf_32_from_utf_8 (&ulen, s, strlen(s) - 1);
+      uint32_t *ustr = utf_32_from_utf_8 (&ulen, s, strlen(s) - 1);
       if (type == '8' && (ulen != 1 || *ustr >= 128))
         {
           werror (E_U8_CHAR_INVALID);
         }
       value *val = constCharacterVal (*ustr, type);
-      free ((void *)ustr);
+      free (ustr);
       return (val);
     }
   else // Character constant that is not wide - compatibility with legacy encodings.
