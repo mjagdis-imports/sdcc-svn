@@ -30,6 +30,10 @@
 	  Enable regression for bug #2746.
 	* support/regression/tests/bug-2747.c:
 	  Add regression test for bug #2747.
+	* src/pic16/pcode.c:
+	  Fix bug #2543.
+	* support/regression/cases/Makefile.in:
+	  Fix bug #4296.
 
 2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
 
@@ -60,8 +64,6 @@
 	  Implement calling a function from a pointer casted from int.
 	* src/pic16/gen.c:
 	  Fix regression failure in bug-2385.
-	* src/pic16/pcode.c:
-	  Fix bug #2543.
 
 2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
