@@ -8,6 +8,9 @@
 	  Fix bug #4280.
 	* support/regression/tests/far_rabbit_pointers.c:
 	  Fix a test to account for improved diagnostics on implicit pointer casts.
+	* src/mcs51/ralloc.c,
+	  support/regression/tests/bug-3286.c:
+	  Fix bug #3286, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3286.patch.
 
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 
