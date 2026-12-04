@@ -11,6 +11,8 @@
 	* src/mcs51/ralloc.c,
 	  support/regression/tests/bug-3286.c:
 	  Fix bug #3286, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3286.patch.
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary or with volatile operands.
 
 2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
 
