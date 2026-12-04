@@ -1,3 +1,32 @@
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4279.c,
+	  support/regression/tests/bug-4280.c,
+	  support/regression/tests/bug-4281.c,
+	  support/regression/tests/bug-4282.c,
+	  support/regression/tests/bug-4283.c,
+	  support/regression/tests/bug-4286.c,
+	  support/regression/tests/bug-4287.c,
+	  support/regression/tests/bug-4288.c,
+	  support/regression/tests/bug-4289.c,
+	  support/regression/tests/bug-4290.c,
+	  support/regression/tests/bug-4291.c,
+	  support/regression/tests/bug-4292.c,
+	  support/regression/tests/bug-4301.c,
+	  support/regression/tests/bug-4302.c,
+	  support/regression/tests/bug-4303.c,
+	  support/regression/tests/bug-4305.c,
+	  support/regression/tests/bug-4306.c,
+	  support/regression/tests/bug-4307.c,
+	  support/regression/tests/bug-4308.c,
+	  support/regression/tests/bug-4309.c,
+	  support/regression/tests/bug-4310.c,
+	  support/regression/tests/bug-4311.c,
+	  support/regression/tests/bug-4312.c,
+	  support/regression/tests/bug-4313.c,
+	  support/regression/tests/bug-4314.c:
+	  Tests (not yet enabled) for recently reported bugs, from patch by Wojciech Dudek.
+
 2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCast.c (checkPtrCast): Diagnose implicit far-to-generic
