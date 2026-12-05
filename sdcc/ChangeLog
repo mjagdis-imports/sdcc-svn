@@ -1,3 +1,11 @@
+2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (geniCodeCast): Compare float operands with zero
+	  when converting to _Bool or to a _Bool bit-field (bug #4315).
+	* support/regression/tests/bug-4315.c (testFloatToBool,
+	  testFloatToBitField, testOtherConversions): Test explicit and
+	  implicit conversions, including assignments to bit-fields.
+
 2026-12-05 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCcse.c:

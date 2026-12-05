@@ -2173,7 +2173,11 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
 
   checkPtrCast (type, optype, implicit, IS_OP_LITERAL (op) && !operandLitValue (op));
 
-  ic = newiCode (CAST, operandFromLink (type), geniCodeRValue (op, false));
+  /* A float converts to _Bool by comparison with zero. */
+  if (IS_FLOAT (optype) && (IS_BOOL (type) || (IS_SPEC (type) && SPEC_NOUN (type) == V_BBITFIELD)))
+    ic = newiCode (NE_OP, geniCodeRValue (op, false), operandFromValue (constFloatVal ("0.0"), false));
+  else
+    ic = newiCode (CAST, operandFromLink (type), geniCodeRValue (op, false));
   IC_RESULT (ic) = newiTempOperand (type, 0);
 
   restype = getSpec (operandType (IC_RESULT (ic)));
