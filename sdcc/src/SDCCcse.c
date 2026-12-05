@@ -2016,7 +2016,7 @@ boolCast (iCode * ic, set * cseSet)
   iCode *dic = NULL;
 
   /* Only casts to booleans are optimized away. */
-  if (ic->op != CAST || !IS_BOOL ( operandType (IC_RESULT (ic))))
+  if (ic->op != CAST || !IS_BOOL (operandType (IC_RESULT (ic))))
     return 0;
 
   /* Find the definition for the right hand side. */

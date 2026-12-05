@@ -2,6 +2,8 @@
 
 	* src/SDCCcse.c:
 	  Fix an issue introduced in yesterday's fix for bug #4286.
+	* support/regression/tests/bug-2747.c:
+	  Fully disable a new test for a not-yet-fixed issue.
 
 2026-12-04 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

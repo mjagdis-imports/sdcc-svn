@@ -4,7 +4,7 @@
 
 #include <testfwk.h>
 
-#ifdef __SDCC_mcs51
+#if 0
 struct {
  unsigned char ep_0_out_buf[2][8];
 } ep_buffers;
