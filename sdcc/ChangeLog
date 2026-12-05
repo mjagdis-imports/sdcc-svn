@@ -1,3 +1,177 @@
+2026-12-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCcse.c:
+	  Fix an issue introduced in yesterday's fix for bug #4286.
+	* support/regression/tests/bug-2747.c:
+	  Fully disable a new test for a not-yet-fixed issue.
+
+2026-12-04 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCutil.c (appendStr, copyStrWithEscapeLimit, copyStrTo32):
+	  Share escape decoding between byte and wide strings. Preserve
+	  wide numeric code units without narrowing them to bytes (bug #4226).
+	  (utf_32_from_utf_8): Return a buffer the caller can free directly.
+	  (utf_16_from_utf_32): Preserve numeric surrogate code units.
+	  (copyStr): Retain unrestricted byte decoding for inline assembly.
+	* src/SDCCutil.h: Update the decoder and UTF-8 conversion declarations.
+	* src/SDCCval.c (strVal): Decode wide literals with copyStrTo32. Release
+	  the intermediate buffer after conversion to UTF-16.
+	  (charVal): Free the UTF-8 conversion buffer directly.
+	* support/regression/tests/bug-4226.c: Test wide numeric escapes and
+	  check that byte strings retain their existing behaviour.
+
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCcse.c,
+	  support/regression/tests/bug-4286.c:
+	  Fix bug #4286.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4280.c:
+	  Fix bug #4280.
+	* support/regression/tests/far_rabbit_pointers.c:
+	  Fix a test to account for improved diagnostics on implicit pointer casts.
+	* src/mcs51/ralloc.c,
+	  support/regression/tests/bug-3286.c:
+	  Fix bug #3286, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3286.patch.
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary or with volatile operands.
+
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4279.c,
+	  support/regression/tests/bug-4280.c,
+	  support/regression/tests/bug-4281.c,
+	  support/regression/tests/bug-4282.c,
+	  support/regression/tests/bug-4283.c,
+	  support/regression/tests/bug-4286.c,
+	  support/regression/tests/bug-4287.c,
+	  support/regression/tests/bug-4288.c,
+	  support/regression/tests/bug-4289.c,
+	  support/regression/tests/bug-4290.c,
+	  support/regression/tests/bug-4291.c,
+	  support/regression/tests/bug-4292.c,
+	  support/regression/tests/bug-4301.c,
+	  support/regression/tests/bug-4302.c,
+	  support/regression/tests/bug-4303.c,
+	  support/regression/tests/bug-4305.c,
+	  support/regression/tests/bug-4306.c,
+	  support/regression/tests/bug-4307.c,
+	  support/regression/tests/bug-4308.c,
+	  support/regression/tests/bug-4309.c,
+	  support/regression/tests/bug-4310.c,
+	  support/regression/tests/bug-4311.c,
+	  support/regression/tests/bug-4312.c,
+	  support/regression/tests/bug-4313.c,
+	  support/regression/tests/bug-4314.c:
+	  Tests (not yet enabled) for recently reported bugs, from patch by Wojciech Dudek.
+
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (checkPtrCast): Diagnose implicit far-to-generic
+	pointer conversions when the generic address space does not
+	contain the far address space (bug #4106).
+	(decorateType): Preserve explicit narrowing pointer casts during
+	simplification.
+	* src/SDCCsymt.c (compatibleInnerQualifiers): Check intrinsic
+	address spaces through pointer indirection.
+	* support/valdiag/tests/bug-4106.c: Test direct and indirect
+	conversions, including arrays and permitted cases.
+
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (ast2iCode): Restore the decorated pointer-to-array
+	  type after generating unary address-of for an array operand.
+	* support/regression/tests/bug-4249.c: Test array address arithmetic,
+	  dereferenced post-increment, the reported comparison, row addresses
+	  and pointer subtraction.
+
+2026-12-03 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bug #4278.
+	* src/pic16/device.c:
+	  Fix bug #4284.
+	* src/pic16/gen.c:
+	  Fix bug #1385.
+	* support/regression/tests/bug-2746.c:
+	  Enable regression for bug #2746.
+	* support/regression/tests/bug-2747.c:
+	  Add regression test for bug #2747.
+	* src/pic16/pcode.c:
+	  Fix bug #2543.
+	* support/regression/cases/Makefile.in:
+	  Fix bug #4296.
+
+2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintvararg.c.in:
+	  Enable a test fully for mcs51, where it now passes.
+
+2026-12-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary and with volatile operands.
+
+2026-12-02 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/hc08/gen.c,
+	  src/mos6502/gen.c:
+	  Merge code from mos6502 and fix bug #4277 for hc08.
+	* src/pic14/device.c,
+	  src/pic14/gen.h,
+	  src/pic14/glue.c,
+	  src/pic14/main.c,
+	  src/pic14/ralloc.c,
+	  src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/main.c,
+	  src/pic16/ralloc.c:
+	  Make PIC14 and PIC16 more similar.
+	* src/pic16/gen.c:
+	  Implement calling a function from a pointer casted from int.
+	* src/pic16/gen.c:
+	  Fix regression failure in bug-2385.
+
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCcse.c (isOperandEqualForSet): New adapter
+	function to allow isOperandEqual to be called back
+	by isinSetWith.
+	(deleteGetPointers): Use the adapter for operand comparisons
+	and remove redundant casts to void *.
+
+2026-11-30 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sim/ucsim/src/sims/f8.src/timer.cc:
+	  f8 timer0 compare register address clarififcation.
+
+2026-11-30 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/mos6502/gen.c,
+	  support/regression/tests/bug-3674.c:
+	  Fix bug #4277.
+	* src/SDCCglue.c,
+	  src/pic16/glue.c:
+	  Fix bug #4276.
+	* device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/stack.s,
+	  src/pic14/Makefile.in,
+	  src/pic14/device.c,
+	  src/pic14/main.c,
+	  src/pic14/pcode.c,
+	  src/pic16/main.c,
+	  support/regression/tests/absolute.c.in:
+	  Small PIC code cleanups.
+
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (createIval): Preserve earlier member initialisers
+	  when skipping an empty initialiser for an object with static
+	  storage duration. Fix the gte_20030109-1 regression from r17260
+	  (RFE #1040).
+
 2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sdas/asxxsrc/asmain.c:

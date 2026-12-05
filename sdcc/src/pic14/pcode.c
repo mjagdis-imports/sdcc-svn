@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-
 	pcode.c - post code generation
-	Written By -  Scott Dattalo scott@dattalo.com
+
+	Copyright (C) 2000, Scott Dattalo scott@dattalo.com
 
 	This program is free software; you can redistribute it and/or modify it
 	under the terms of the GNU General Public License as published by the

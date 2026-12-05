@@ -48,7 +48,7 @@ __far const void *to_far(const void *p)
 
 const void *from_far(__far const void *p)
 {
-	return p;
+	return (const void *)p;
 }
 
 __far const char *objaddr_to_far(void)

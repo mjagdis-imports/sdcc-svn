@@ -30,6 +30,9 @@
 #include <string.h>
 
 
+symbol *designatedAlternative (symbol *sflds, initList *iloop, initList **ilist, symbol **after);
+bool fieldHasIval (symbol *field);
+
 extern symbol *interrupts[256];
 void pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, void *p);
 extern int noAlloc;
@@ -787,21 +790,15 @@ pic16_printIvalArray (symbol * sym, sym_link * type, initList * ilist,
 /*-----------------------------------------------------------------*/
 /* pic16_printIvalBitFields - generate initializer for bitfields   */
 /*-----------------------------------------------------------------*/
-static void
+static unsigned int
 pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
 {
   symbol *lsym = *sym;
   initList *lilist = *ilist;
-  unsigned long ival = 0;
+  unsigned long long ival = 0;
   unsigned size = 0;
-  int bit_start = 0;
-  unsigned i;
-
-
-#if DEBUG_PRINTIVAL
-  fprintf(stderr, "%s\n",__FUNCTION__);
-#endif
-
+  unsigned int bit_start = 0;
+  unsigned int bytes_written = 0;
 
   while (lsym && IS_BITFIELD (lsym->type))
     {
@@ -815,7 +812,7 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
       else if (!SPEC_BUNNAMED (lsym->etype))
         {
           /* not an unnamed bit-field structure member */
-          value *val = list2val (lilist, TRUE);
+          value *val = list2val (lilist, true);
 
           if (size)
             {
@@ -837,11 +834,16 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
         }
     }
 
-  for (i = 0; i < size; i++)
-    pic16_emitDB (BYTE_IN_LONG (ival, i), ptype, p);
+  for (unsigned int i = 0; i < size; i++)
+    {
+      pic16_emitDB (BYTE_IN_LONG (ival, i), ptype, p);
+      bytes_written++;
+    }
 
   *sym = lsym;
   *ilist = lilist;
+
+  return bytes_written;
 }
 
 
@@ -849,11 +851,12 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
 /* printIvalStruct - generates initial value for structures        */
 /*-----------------------------------------------------------------*/
 static void
-pic16_printIvalStruct (symbol * sym, sym_link * type,
-                 initList * ilist, char ptype, void *p)
+pic16_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, char ptype, void *p)
 {
   symbol *sflds;
   initList *iloop = NULL;
+  unsigned int written = 0;     /* bytes emitted = offset of the next byte */
+  unsigned int skip_holes = 0;
 
 
 #if DEBUG_PRINTIVAL
@@ -866,83 +869,89 @@ pic16_printIvalStruct (symbol * sym, sym_link * type,
     {
       if (ilist->type != INIT_DEEP)
         {
-          werrorfl (sym->fileDef, sym->lineDef, E_INIT_STRUCT, sym->name);
+          if (SPEC_CONSTEXPR (type))
+            pic16_printIvalStruct (sym, type, ilist->init.node->opval.val->sym->ival, ptype, p);
+          else
+            werrorfl (sym->fileDef, sym->lineDef, E_INIT_STRUCT, sym->name);
           return;
         }
 
       iloop = ilist->init.deep;
     }
 
+    {
+      // Hack to avoid the hack below (the one that fixed bug #2643) breaking zero-length bit-fields as first member of a struct (bug #3542).
+      //FIXME: shouldn't this be a while ?
+      if (IS_BITFIELD (sflds->type) && !SPEC_BLEN (sflds->etype))
+        sflds = sflds->next;
+
   while (sflds)
     {
-//      fprintf(stderr, "%s:%d sflds: %p\tiloop = %p\n", __FILE__, __LINE__, sflds, iloop);
-      if (IS_BITFIELD (sflds->type))
+      unsigned int oldoffset = sflds->offset;
+      initList *desigilist = NULL;
+      symbol *after = NULL;
+      symbol *desig = designatedAlternative (sflds, iloop, &desigilist, &after);
+
+      if (desig)
         {
-          pic16_printIvalBitFields (&sflds, &iloop, ptype, p);
+              // A designator picked an alternative of this anonymous union
+              // other than the first one, so emit the union through that
+              // member: the bytes before it get no initializer, and the ones
+              // after it are left to the padding below.
+          for ( ; written < (unsigned int) desig->offset; written++)
+            pic16_emitDB (0, ptype, p);
+
+          pic16_printIval (sym, desig->type, desigilist, ptype, p);
+          written += getSize (desig->type);
+          for ( ; sflds != after; sflds = sflds->next)
+            if (fieldHasIval (sflds))
+              iloop = iloop ? iloop->next : NULL;
+        }
+      else if (IS_BITFIELD (sflds->type))
+        {
+          written += pic16_printIvalBitFields (&sflds, &iloop, ptype, p);
         }
       else
         {
           pic16_printIval (sym, sflds->type, iloop, ptype, p);
+          written += getSize (sflds->type);
           sflds = sflds->next;
           iloop = iloop ? iloop->next : NULL;
         }
+
+          // Handle members from anonymous unions. The offset test is the hack
+          // that fixed bug #2643; anonunionalias additionally catches an
+          // alternative that is a struct larger than the one written above,
+          // whose later members carry offsets of their own. A promoted member
+          // has an initializer of its own only when a designator named it,
+          // which the branch above dealt with, so consume its slot here
+          // rather than counting on a hole turning up at the end.
+      while (sflds && (sflds->anonunionalias || sflds->offset == oldoffset))
+        {
+          if (!sflds->anonunionalias)
+            skip_holes++;
+          else if (fieldHasIval (sflds))
+            iloop = iloop ? iloop->next : NULL;
+          sflds = sflds->next;
+        }
+
+          // A skipped alternative can be bigger than the one written above,
+          // so pad up to the next field - or to the end of the struct - and
+          // keep the following members at their own offsets.
+        unsigned int nextoffset = sflds ? (unsigned int) sflds->offset : (unsigned int) getSize (type);
+        for ( ; written < nextoffset; written++)
+          pic16_emitDB (0, ptype, p);
+      }
+
+  while (skip_holes && iloop && iloop->type == INIT_HOLE)
+    {
+      skip_holes--;
+          iloop = iloop ? iloop->next : NULL;
+        }
     }
+
   if (iloop)
     werrorfl (sym->fileDef, sym->lineDef, W_EXCESS_INITIALIZERS, "struct", sym->name);
-}
-
-/*-----------------------------------------------------------------*/
-/* printIvalUnion - generates initial value for unions             */
-/*-----------------------------------------------------------------*/
-static void
-pic16_printIvalUnion (symbol * sym, sym_link * type,
-                 initList * ilist, char ptype, void *p)
-{
-  //symbol *sflds;
-  initList *iloop = NULL;
-  unsigned int size;
-  symbol *sflds = NULL;
-
-#if DEBUG_PRINTIVAL
-  fprintf(stderr, "%s\n",__FUNCTION__);
-#endif
-
-  assert (type);
-
-  sflds = SPEC_STRUCT (type)->fields;
-
-  if (ilist) {
-    if (ilist->type != INIT_DEEP) {
-      werrorfl (sym->fileDef, sym->lineDef, E_INIT_STRUCT, sym->name);
-      return;
-    }
-
-    iloop = ilist->init.deep;
-  }
-
-  size = SPEC_STRUCT(type)->size;
-  sflds = SPEC_STRUCT(type)->fields;
-
-  /* skip past holes, print value */
-  while (iloop && iloop->type == INIT_HOLE)
-    {
-      iloop = iloop->next;
-      sflds = sflds->next;
-    }
-  pic16_printIval (sym, sflds->type, iloop, ptype, p);
-
-  /* if the first field is not the longest, fill with 0s */
-  while (size > getSize (sflds->type)) {
-      pic16_emitDB(0, ptype, p);
-      size--;
-  } // while
-}
-
-static int
-pic16_isUnion( symbol *sym, sym_link *type )
-{
-  if (type && SPEC_STRUCT(type)->type == UNION) return 1;
-  return 0;
 }
 
 /*--------------------------------------------------------------------------*/
@@ -1147,14 +1156,12 @@ pic16_printIvalPtr (symbol * sym, sym_link * type, initList * ilist, char ptype,
     }
 }
 
-
-
 /*-----------------------------------------------------------------*/
-/* pic16_printIval - generates code for initial value                    */
+/* pic16_printIval - generates code for initial value              */
 /*-----------------------------------------------------------------*/
-void pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, void *p)
+void
+pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, void *p)
 {
-//  sym_link *itype;
 
   if (!p)
     return;
@@ -1165,9 +1172,10 @@ void pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptyp
                 IS_STRUCT(type), IS_ARRAY(type), IS_PTR(type), IS_SPEC(type));
 #endif
 
-  /* Handle designated initializers */
+  /* Handle designated initializers; members promoted out of an anonymous
+     union take no initializer of their own (pic16_printIvalStruct) */
   if (ilist)
-    ilist = reorderIlist (type, ilist);
+    ilist = reorderIlistIval (type, ilist);
 
   /* If this is a hole, substitute an appropriate initializer. */
   if (ilist && ilist->type == INIT_HOLE)
@@ -1187,21 +1195,13 @@ void pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptyp
   /* if structure then */
   if (IS_STRUCT (type))
     {
-      if (pic16_isUnion(sym, type))
-        {
-          //fprintf(stderr,"%s union\n",__FUNCTION__);
-          pic16_printIvalUnion (sym, type, ilist, ptype, p);
-        } else {
-          //fprintf(stderr,"%s struct\n",__FUNCTION__);
-          pic16_printIvalStruct (sym, type, ilist, ptype, p);
-        }
+      pic16_printIvalStruct (sym, type, ilist, ptype, p);
       return;
     }
 
   /* if this is an array */
   if (IS_ARRAY (type))
     {
-//      fprintf(stderr,"%s array\n",__FUNCTION__);
       pic16_printIvalArray (sym, type, ilist, ptype, p);
       return;
     }
@@ -1246,7 +1246,6 @@ void pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptyp
       pic16_printIvalPtr (sym, type, ilist, ptype, p);
       return;
     }
-
 
   /* if type is SPECIFIER */
   if (IS_SPEC (type))
@@ -1566,7 +1565,7 @@ pic16initialComments (FILE * afile)
     fprintf (afile, "; PIC16 port for the Microchip 16-bit core micros\n");
     if (pic16_options.xinst) {
         fprintf (afile, "; * Extended Instruction Set\n");
-    } // if
+    }
 
     if (pic16_mplab_comp) {
         fprintf(afile, "; * MPLAB/MPASM/MPASMWIN/MPLINK compatibility mode enabled\n");
@@ -1714,7 +1713,6 @@ pic16emitOverlay (struct dbuf_s *aBuf)
           if (IS_FUNC (sym->type))
             continue;
 
-
           /* if is has an absolute address then generate
              an equate for this no need to allocate space */
           if (SPEC_ABSA (sym->etype))
@@ -1770,14 +1768,14 @@ emitStatistics(FILE *asmFile)
 /* glue - the final glue that hold the whole thing together        */
 /*-----------------------------------------------------------------*/
 void
-pic16glue ()
+pic16glue (void)
 {
-  FILE *asmFile;
-  struct dbuf_s ovrBuf;
   struct dbuf_s vBuf;
+  struct dbuf_s ovrBuf;
+  FILE *asmFile;
 
-    dbuf_init(&ovrBuf, 4096);
-    dbuf_init(&vBuf, 4096);
+  dbuf_init (&vBuf, 4096);
+  dbuf_init(&ovrBuf, 4096);
 
     mainf = newSymbol ("main", 0);
     mainf->block = 0;

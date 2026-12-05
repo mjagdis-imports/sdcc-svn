@@ -5877,6 +5877,12 @@ compatibleInnerQualifiers (sym_link *target, sym_link *source)
       source = source->next;
     }
 
+  /* Address-space containment permits direct pointer conversions, but not
+     changes to the representation of a pointer reached through indirection. */
+  if (IS_PTR (target) && IS_PTR (source) &&
+      !IS_FUNCPTR (target) && !IS_FUNCPTR (source) && DCL_TYPE (target) != DCL_TYPE (source))
+    return false;
+
   if (IS_FUNC (target) && IS_FUNC (source))
     {
       value *targetArg, *sourceArg;
