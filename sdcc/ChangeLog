@@ -1,3 +1,9 @@
+2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/memset.c,
+	  device/lib/strpbrk.c:
+	  Make PIC16 use shared memset and strpbrk.
+
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCicode.c (geniCodeCast): Compare float operands with zero

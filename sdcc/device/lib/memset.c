@@ -39,14 +39,12 @@ void *memset (void *s, unsigned char c, size_t n)
 void *memset (void *s, int c, size_t n)
 #endif
 {
-  register size_t sz = n;
-  if (sz != 0)
+  register unsigned char *ret = s;
+
+  while (n--)
     {
-      register char *dst = s;
-      register char data = (char)c;
-      do {
-        *dst++ = data;
-      } while (--sz);
+      *(unsigned char *)ret = c;
+      ++ret;
     }
 
   return s;
