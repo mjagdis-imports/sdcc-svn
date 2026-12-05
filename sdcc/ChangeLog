@@ -1,3 +1,8 @@
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/Makefile.in:
+	  Kill test-host2 target - it is buggy and apparently unused.
+
 2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/lib/memset.c,
