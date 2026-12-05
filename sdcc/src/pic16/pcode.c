@@ -7008,7 +7008,7 @@ static void pic16_FixRegisterBanking(pBlock *pb)
                 if(pic16_options.opt_banksel>0) {
                   char op1[128], op2[128];
 
-                    if(prevreg) {
+                    if(prevreg && pcprev && !PCI(pcprev)->is2MemOp) {
                       strncpy(op1, pic16_get_op_from_instruction(PCI(pc)), sizeof(op1) - 1);
                       op1[sizeof(op1) - 1] = '\0';
 

@@ -14,8 +14,6 @@ struct object_t
 
 void testBug(void)
 {
-#ifndef __SDCC // Enable when the bug gets fixed!
 	(intptr_t)(&(((struct object_t*)0)->field2));
-#endif
 }
 

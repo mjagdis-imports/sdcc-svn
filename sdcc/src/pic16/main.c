@@ -30,21 +30,109 @@
 #include "main.h"
 #include "ralloc.h"
 #include "device.h"
+//#include "gen.h"
 #include "glue.h"
 #include "pcode.h"
 #include "SDCCargs.h"
-#include "dbuf_string.h"
 
+extern set *dataDirsSet;
+extern set *includeDirsSet;
+extern set *libFilesSet;
+
+/* Also defined in gen.h, but the #include is commented out */
+/* for an unknowned reason. - EEP */
+void pic16_emitDebuggerSymbol (const char *);
+
+extern void pic16_emitConfigRegs (FILE *of);
+extern void pic16_emitIDRegs (FILE *of);
+
+#define REP_UDATA         "--preplace-udata-with="
+
+#define STACK_MODEL       "--pstack-model="
+#define OPT_BANKSEL       "--obanksel="
+
+#define ALT_ASM           "--asm="
+#define ALT_LINK          "--link="
+
+#define IVT_LOC           "--ivt-loc="
+#define NO_DEFLIBS        "--nodefaultlibs"
+#define MPLAB_COMPAT      "--mplab-comp"
+
+#define USE_CRT           "--use-crt="
+
+#define OFMSG_LRSUPPORT   "--flr-support"
+
+#define NO_OPTIMIZE_GOTO  "--no-optimize-goto"
+#define OPTIMIZE_CMP      "--optimize-cmp"
+#define OPTIMIZE_DF       "--optimize-df"
+
+char *alt_asm = NULL;
+char *alt_link = NULL;
+
+int pic16_mplab_comp = 0;
+extern int pic16_debug_verbose;
+extern int pic16_ralloc_debug;
+extern int pic16_pcode_verbose;
+
+int pic16_enable_peeps = 0;
+
+pic16_sectioninfo_t pic16_sectioninfo;
+int has_xinst_config = 0;
+
+
+pic16_options_t pic16_options;
+pic16_config_options_t *pic16_config_options;
+
+
+#define ISOPT(str)  !strncmp(argv[ *i ], str, strlen(str) )
 
 static char _defaultRules[] =
 {
 #include "peeph.rul"
 };
 
+OPTION pic16_optionsTable[]= {
+    /* code generation options */
+    { 0, STACK_MODEL,           NULL, "use stack model 'small' (default) or 'large'"},
+#if XINST
+    { 'y', "--extended",        &pic16_options.xinst, "enable Extended Instruction Set/Literal Offset Addressing mode"},
+#endif
+    { 0, "--pno-banksel",       &pic16_options.no_banksel, "do not generate BANKSEL assembler directives"},
+
+    /* optimization options */
+    { 0, OPT_BANKSEL,           &pic16_options.opt_banksel, "set banksel optimization level (default=0 no)", CLAT_INTEGER },
+    { 0, "--denable-peeps",     &pic16_enable_peeps, "explicit enable of peepholes"},
+    { 0, NO_OPTIMIZE_GOTO,      NULL, "do NOT use (conditional) BRA instead of GOTO"},
+    { 0, OPTIMIZE_CMP,          NULL, "try to optimize some compares"},
+    { 0, OPTIMIZE_DF,           NULL, "thoroughly analyze data flow (memory and time intensive!)"},
+
+    /* assembling options */
+    { 0, ALT_ASM,               &alt_asm, "Use alternative assembler", CLAT_STRING},
+    { 0, MPLAB_COMPAT,          &pic16_mplab_comp, "enable compatibility mode for MPLAB utilities (MPASM/MPLINK)"},
+
+    /* linking options */
+    { 0, ALT_LINK,              &alt_link, "Use alternative linker", CLAT_STRING },
+    { 0, REP_UDATA,             &pic16_sectioninfo.at_udata, "Place udata variables at another section: udata_acs, udata_ovr, udata_shr", CLAT_STRING },
+    { 0, IVT_LOC,               NULL, "Set address of interrupt vector table."},
+    { 0, NO_DEFLIBS,            &pic16_options.nodefaultlibs,   "do not link default libraries when linking"},
+    { 0, USE_CRT,               NULL, "use <crt-o> run-time initialization module"},
+    { 0, "--no-crt",            &pic16_options.no_crt, "do not link any default run-time initialization module"},
+
+    /* debugging options */
+    { 0, "--debug-xtra",        &pic16_debug_verbose, "show more debug info in assembly output"},
+    { 0, "--debug-ralloc",      &pic16_ralloc_debug, "dump register allocator debug file *.d"},
+    { 0, "--pcode-verbose",     &pic16_pcode_verbose, "dump pcode related info"},
+    { 0, "--calltree",          &pic16_options.dumpcalltree, "dump call tree in .calltree file"},
+    { 0, "--gstack",            &pic16_options.gstack, "trace stack pointer push/pop to overflow"},
+    { 0, "--no-warn-non-free",  &pic16_options.no_warn_non_free, "suppress warning on absent --use-non-free option" },
+    { 0, NULL,                  NULL, NULL}
+};
+
 /* list of key words used by pic16 */
 static char *_pic16_keywords[] =
 {
   "at",
+  //"bit",
   "code",
   "critical",
   "register",
@@ -69,37 +157,11 @@ static char *_pic16_keywords[] =
   "prodhp",
   "fsr0lp",
   "fixed16x16",
-
-//  "bit",
-//  "idata",
-//  "sbit",
-//  "xdata",
-//  "_xdata",
-//  "_idata",
   NULL
 };
 
-
-pic16_sectioninfo_t pic16_sectioninfo;
-int has_xinst_config = 0;
-
 static int regParmFlg = 0;  /* determine if we can register a parameter */
 static struct sym_link *regParmFuncType;
-
-pic16_options_t pic16_options;
-pic16_config_options_t *pic16_config_options;
-
-extern set *includeDirsSet;
-extern set *dataDirsSet;
-extern set *libFilesSet;
-
-/* Also defined in gen.h, but the #include is commented out */
-/* for an unknowned reason. - EEP */
-void pic16_emitDebuggerSymbol (const char *);
-
-extern void pic16_emitConfigRegs (FILE *of);
-extern void pic16_emitIDRegs (FILE *of);
-
 
 static void
 _pic16_init (void)
@@ -597,75 +659,6 @@ _process_pragma (const char *s)
   return process_pragma_tbl(pragma_tbl, s);
 }
 
-#define REP_UDATA         "--preplace-udata-with="
-
-#define STACK_MODEL       "--pstack-model="
-#define OPT_BANKSEL       "--obanksel="
-
-#define ALT_ASM           "--asm="
-#define ALT_LINK          "--link="
-
-#define IVT_LOC           "--ivt-loc="
-#define NO_DEFLIBS        "--nodefaultlibs"
-#define MPLAB_COMPAT      "--mplab-comp"
-
-#define USE_CRT           "--use-crt="
-
-#define OFMSG_LRSUPPORT   "--flr-support"
-
-#define NO_OPTIMIZE_GOTO  "--no-optimize-goto"
-#define OPTIMIZE_CMP      "--optimize-cmp"
-#define OPTIMIZE_DF       "--optimize-df"
-
-char *alt_asm = NULL;
-char *alt_link = NULL;
-
-int pic16_mplab_comp = 0;
-extern int pic16_debug_verbose;
-extern int pic16_ralloc_debug;
-extern int pic16_pcode_verbose;
-
-int pic16_enable_peeps = 0;
-
-OPTION pic16_optionsTable[]= {
-    /* code generation options */
-    { 0, STACK_MODEL,           NULL, "use stack model 'small' (default) or 'large'"},
-#if XINST
-    { 'y', "--extended",        &pic16_options.xinst, "enable Extended Instruction Set/Literal Offset Addressing mode"},
-#endif
-    { 0, "--pno-banksel",       &pic16_options.no_banksel, "do not generate BANKSEL assembler directives"},
-
-    /* optimization options */
-    { 0, OPT_BANKSEL,           &pic16_options.opt_banksel, "set banksel optimization level (default=0 no)", CLAT_INTEGER },
-    { 0, "--denable-peeps",     &pic16_enable_peeps, "explicit enable of peepholes"},
-    { 0, NO_OPTIMIZE_GOTO,      NULL, "do NOT use (conditional) BRA instead of GOTO"},
-    { 0, OPTIMIZE_CMP,          NULL, "try to optimize some compares"},
-    { 0, OPTIMIZE_DF,           NULL, "thoroughly analyze data flow (memory and time intensive!)"},
-
-    /* assembling options */
-    { 0, ALT_ASM,               &alt_asm, "Use alternative assembler", CLAT_STRING},
-    { 0, MPLAB_COMPAT,          &pic16_mplab_comp, "enable compatibility mode for MPLAB utilities (MPASM/MPLINK)"},
-
-    /* linking options */
-    { 0, ALT_LINK,              &alt_link, "Use alternative linker", CLAT_STRING },
-    { 0, REP_UDATA,             &pic16_sectioninfo.at_udata, "Place udata variables at another section: udata_acs, udata_ovr, udata_shr", CLAT_STRING },
-    { 0, IVT_LOC,               NULL, "Set address of interrupt vector table."},
-    { 0, NO_DEFLIBS,            &pic16_options.nodefaultlibs,   "do not link default libraries when linking"},
-    { 0, USE_CRT,               NULL, "use <crt-o> run-time initialization module"},
-    { 0, "--no-crt",            &pic16_options.no_crt, "do not link any default run-time initialization module"},
-
-    /* debugging options */
-    { 0, "--debug-xtra",        &pic16_debug_verbose, "show more debug info in assembly output"},
-    { 0, "--debug-ralloc",      &pic16_ralloc_debug, "dump register allocator debug file *.d"},
-    { 0, "--pcode-verbose",     &pic16_pcode_verbose, "dump pcode related info"},
-    { 0, "--calltree",          &pic16_options.dumpcalltree, "dump call tree in .calltree file"},
-    { 0, "--gstack",            &pic16_options.gstack, "trace stack pointer push/pop to overflow"},
-    { 0, "--no-warn-non-free",  &pic16_options.no_warn_non_free, "suppress warning on absent --use-non-free option" },
-    { 0, NULL,                  NULL, NULL}
-};
-
-
-#define ISOPT(str)  !strncmp(argv[ *i ], str, strlen(str) )
 
 static bool
 _pic16_parseOptions (int *pargc, char **argv, int *i)
@@ -769,10 +762,12 @@ _pic16_linkEdit (void)
 
   shash_add (&linkValues, "linker", pic16_linkCmd[0]);
 
+  /* LIBRARY SEARCH DIRS */
   mergeSets (&tSet, libPathsSet);
   mergeSets (&tSet, libDirsSet);
 
   shash_add (&linkValues, "incdirs", joinStrSet (processStrSet(tSet, "-I", NULL, shell_escape)));
+
   shash_add (&linkValues, "lflags", joinStrSet (linkOptionsSet));
 
   {
@@ -821,7 +816,6 @@ _pic16_linkEdit (void)
           struct dbuf_s dbuf;
 
           dbuf_init (&dbuf, 128);
-
           dbuf_append (&dbuf, "libio", sizeof ("libio") - 1);
           dbuf_append_str (&dbuf, pic16->name[1]);
           dbuf_append (&dbuf, ".lib", sizeof (".lib") - 1);
@@ -1320,7 +1314,6 @@ PORT pic16_port =
     4,      /* float */
     0,      /* _BitInt (in bits) */
   },
-
     /* generic pointer tags */
   {
     0x00,   /* far */
@@ -1328,7 +1321,6 @@ PORT pic16_port =
     0x00,   /* xstack */
     0x00    /* code */
   },
-
   {
     "XSEG    (XDATA)",      // xstack
     "STACK   (DATA)",       // istack
@@ -1413,8 +1405,8 @@ PORT pic16_port =
   _hasNativeMulFor,
   hasExtBitOp,      /* hasExtBitOp */
   oclsExpense,      /* oclsExpense */
-  FALSE,
-  TRUE,             /* little endian */
+  false,
+  true,             /* little endian */
   0,                /* leave lt */
   0,                /* leave gt */
   1,                /* transform <= to ! > */
@@ -1422,7 +1414,7 @@ PORT pic16_port =
   1,                /* transform != to !(a == b) */
   0,                /* leave == */
   FALSE,            /* No array initializer support. */
-  0,                //cseCostEstimation,            /* !!!no CSE cost estimation yet */
+  0,                /* no CSE cost estimation yet */
   "",               // no builtin functions
   GPOINTER,         /* treat unqualified pointers as "generic" pointers */
   true,
@@ -1432,3 +1424,4 @@ PORT pic16_port =
   0,                /* Number of registers handled in the tree-decomposition-based register allocator in SDCCralloc.hpp */
   PORT_MAGIC
 };
+

@@ -1128,7 +1128,7 @@ escapeValueInRange (escapeValue escape, unsigned long limit)
   return escape.value;
 }
 
-const uint32_t *utf_32_from_utf_8 (size_t *utf_32_len, const char *utf_8, size_t utf_8_len)
+uint32_t *utf_32_from_utf_8 (size_t *utf_32_len, const char *utf_8, size_t utf_8_len)
 {
   size_t allocated = 0;
   uint32_t *utf_32 = 0;
@@ -1190,7 +1190,8 @@ const uint16_t *utf_16_from_utf_32 (size_t *utf_16_len, const uint32_t *utf_32, 
 
       codepoint = *utf_32;
 
-      if (codepoint < 0xd7ff || codepoint >= 0xe000 && codepoint <= 0xffff) // Code in basic multilingual plane.
+      /* Numeric escapes denote code units, including surrogate values. */
+      if (codepoint <= 0xffff)
         {
           utf_16[(*utf_16_len)++] = codepoint;
           continue;
@@ -1207,24 +1208,41 @@ const uint16_t *utf_16_from_utf_32 (size_t *utf_16_len, const uint32_t *utf_32, 
   return (utf_16);
 }
 
-/*!
-  /fn const char *copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
+/* Append unescaped UTF-8 source bytes. For UTF-16 and UTF-32 literals,
+   decode them into the intermediate buffer of 32-bit elements. */
+static void
+appendStr (struct dbuf_s *dbuf, const char *src, size_t size, bool wide)
+{
+  if (wide)
+    {
+      size_t count;
+      uint32_t *characters = utf_32_from_utf_8 (&count, src, size);
+      dbuf_append (dbuf, characters, count * sizeof (*characters));
+      free (characters);
+    }
+  else
+    dbuf_append (dbuf, src, size);
+}
 
+/*!
   Copies source string to a dynamically allocated buffer interpreting
   escape sequences and special characters
 
-  /param src  Buffer containing the source string with escape sequences
-  /param size Pointer to location where the resulting buffer length is written
-  /return Dynamically allocated resulting buffer
+  /param src  UTF-8 source text with escape sequences
+  /param size Output pointer for the number of destination elements,
+              including the terminator, or NULL to omit the count
+  /param limit Maximum numeric escape value, or zero for unrestricted decoding
+  /param wide Decode into uint32_t elements if true, or bytes if false
+  /return Dynamically allocated buffer owned by the caller
 */
 
-const char *
-copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
+const void *
+copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit, bool wide)
 {
   const char *begin = NULL;
   struct dbuf_s dbuf;
 
-  dbuf_init(&dbuf, 128);
+  dbuf_init (&dbuf, 128);
 
   while (*src)
     {
@@ -1233,7 +1251,7 @@ copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
           if (begin)
             {
               /* copy what we have until now */
-              dbuf_append (&dbuf, begin, src - begin);
+              appendStr (&dbuf, begin, src - begin, wide);
               begin = NULL;
             }
           ++src;
@@ -1242,7 +1260,7 @@ copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
         {
           if (begin)
             {
-              dbuf_append (&dbuf, begin, src - begin);
+              appendStr (&dbuf, begin, src - begin, wide);
               begin = NULL;
             }
           ++src;
@@ -1252,7 +1270,14 @@ copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
 
           // Encode one utf-32 character to utf-8. If outside of current UTF-8 standard range (UTF-8 up to 4 bytes),
           // emit a warning, and encode according to 1993 UTF-8 standard s(UTF-8 up to 6 bytes).
-          if (universal)
+          if (wide)
+            {
+              if (universal && c >= 0x110000)
+                werror (W_UNICODE_RANGE);
+              uint32_t character = c;
+              dbuf_append (&dbuf, &character, sizeof (character));
+            }
+          else if (universal)
             {
               char s[7] = "\0\0\0\0\0\0";
               if (c < 0x80)
@@ -1314,25 +1339,41 @@ copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit)
   if (begin)
     {
       /* copy what we have until now */
-      dbuf_append (&dbuf, begin, src - begin);
+      appendStr (&dbuf, begin, src - begin, wide);
       begin = NULL;
     }
 
-  if (size)
+  if (wide)
     {
-      /* include null terminator character
-         appended by dbuf_detach_c_str() */
-      *size = dbuf_get_length (&dbuf) + 1;
+      uint32_t terminator = 0;
+      dbuf_append (&dbuf, &terminator, sizeof (terminator));
+      if (size)
+        *size = dbuf_get_length (&dbuf) / sizeof (terminator);
+      return dbuf_detach (&dbuf);
     }
 
+  if (size)
+    *size = dbuf_get_length (&dbuf) + 1; /* Include the byte terminator. */
+
   return dbuf_detach_c_str (&dbuf);
+}
+
+/* Decode UTF-8 source text and escapes for a UTF-16 or UTF-32 literal.
+   The output contains Unicode code points and raw numeric-escape code-unit
+   values, followed by a zero terminator. Numeric escapes are checked against
+   limit and can represent values outside Unicode. The caller converts the
+   result to UTF-16 when needed. Release the allocated buffer with dbuf_free. */
+const uint32_t *
+copyStrTo32 (const char *src, size_t *size, unsigned long limit)
+{
+  return copyStrWithEscapeLimit (src, size, limit, true);
 }
 
 /* Non-literal users, including inline assembly, retain unrestricted escapes. */
 const char *
 copyStr (const char *src, size_t *size)
 {
-  return copyStrWithEscapeLimit (src, size, 0);
+  return copyStrWithEscapeLimit (src, size, 0, false);
 }
 
 static char prefix[256] = "";

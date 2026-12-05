@@ -91,6 +91,11 @@ void srand(unsigned int seed);
 void __xdata *calloc (size_t nmemb, size_t size);
 void __xdata *malloc (size_t size);
 void __xdata *realloc (void *ptr, size_t size);
+#elif defined(__SDCC_pic16) || defined(__SDCC_pic14)
+#define calloc(nmemb,size)    _calloc((size_t)(nmemb) * (size_t)(size))
+void __data *_calloc (size_t size);
+void __data *malloc (size_t size);
+void __data *realloc (void __data *ptr, size_t size);
 #else
 void *calloc (size_t nmemb, size_t size);
 void *malloc (size_t size);
@@ -134,6 +139,7 @@ long int labs(long int j);
 #if __STDC_VERSION__ >= 199901L
 long long int llabs(long long int j);
 #endif
+
 /* C2y Integer arithmetic functions */
 #if __STDC_VERSION__ > 202311L
 unsigned int uabs(int j);
@@ -141,21 +147,25 @@ unsigned long int ulabs(unsigned long int j);
 unsigned long long int ullabs(long long int j);
 #endif
 
+/* Integer division functions (ISO C 7.22.6) */
 typedef struct
 {
 	int quot;
 	int rem;
 } div_t;
+
 typedef struct
 {
 	long int quot;
 	long int rem;
 } ldiv_t;
+
 typedef struct
 {
 	long long int quot;
 	long long int rem;
 } lldiv_t;
+
 #if !defined(__SDCC_ds390) || defined(__SDCC_MODEL_FLAT24) // DS390 struct return is supported only in flat24.
 div_t div(int numer, int denom);
 ldiv_t ldiv(long int numer, long int denom);

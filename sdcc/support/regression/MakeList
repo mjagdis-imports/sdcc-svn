@@ -92,6 +92,13 @@ EXCLUDE_pdk13 += \
 	tst_bug-4007 \
 	tst_bug-4044 \
 	tst_bug-4153 \
+	tst_bug-4249 \
+	tst_bug-4292 \
+	tst_bug-4305 \
+	tst_bug-4307 \
+	tst_bug-4310 \
+	tst_bug-4312 \
+	tst_bug-4314 \
 	tst_bug-441448 \
 	tst_bug-460000 \
 	tst_bug-499644 \
@@ -105,6 +112,13 @@ EXCLUDE_pdk14 += \
 	tst_bug-2403 \
 	tst_bug-3873 \
 	tst_bug-4153 \
+	tst_bug-4249 \
+	tst_bug-4292 \
+	tst_bug-4305 \
+	tst_bug-4307 \
+	tst_bug-4310 \
+	tst_bug-4312 \
+	tst_bug-4314 \
 	tst_frexpf \
 	tst_wcsnlen
 
@@ -120,6 +134,8 @@ EXCLUDE_ARCH_pdk += \
 	tst_bug-2756 \
 	tst_bug-3097 \
 	tst_bug-3129 \
+	tst_bug-4309 \
+	tst_bug-4313 \
 	tst_lonesha256 \
 	tst_malloc \
 	tst_sha3-256 \

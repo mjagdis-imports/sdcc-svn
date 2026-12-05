@@ -18,7 +18,7 @@ LIB		= pic16.lib
 SDAR		= @GPLIB@
 
 ASFLAGS = -DHAVE_CONFIG -I$(srcdir) -I$(INCDIR)/pic16 \
-	-I$(top_srcdir)/device/non-free/include/pic16 
+	-I$(top_srcdir)/device/non-free/include/pic16 -p18f452
 #-p18f1718
 
 PORT_SDCC = $(COMMON_SDCC) \
@@ -50,6 +50,7 @@ PORT_SDCC = $(COMMON_SDCC) \
   eeprom16_write \
   eeprom8_write \
   gptrload \
+  stack \
   _mulschar \
   _muluchar
 
