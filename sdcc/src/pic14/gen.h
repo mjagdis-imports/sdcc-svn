@@ -1,8 +1,8 @@
 /*-------------------------------------------------------------------------
-  SDCCgen51.h - header file for code generation for 8051
+  gen.h - header file for code generation for PIC14
 
              Written By -  Sandeep Dutta . sandeep.dutta@usa.net (1998)
-             PIC port   - T. Scott Dattalo scott@dattalo.com (2000)
+             PIC14 port   - T. Scott Dattalo scott@dattalo.com (2000)
 
    This program is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the

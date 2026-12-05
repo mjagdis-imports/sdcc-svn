@@ -985,13 +985,13 @@ printIvalType (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
 /* return the number of bytes written                              */
 /*-----------------------------------------------------------------*/
 static unsigned int
-printIvalBitFields (symbol *root, symbol ** sym, initList ** ilist, struct dbuf_s *oBuf)
+printIvalBitFields (symbol *root, symbol **sym, initList **ilist, struct dbuf_s *oBuf)
 {
   symbol *lsym = *sym;
   initList *lilist = *ilist;
   unsigned long long ival = 0;
   unsigned size = 0;
-  unsigned bit_start = 0;
+  unsigned int bit_start = 0;
   unsigned int bytes_written = 0;
 
   while (lsym && IS_BITFIELD (lsym->type))
@@ -1044,7 +1044,7 @@ printIvalBitFields (symbol *root, symbol ** sym, initList ** ilist, struct dbuf_
         }
     }
 
-  for (unsigned int i = 0; i < size ; i++)
+  for (unsigned int i = 0; i < size; i++)
     {
       if (TARGET_PDK_LIKE && !TARGET_IS_PDK16)
         dbuf_tprintf (oBuf, "\tret !constbyte\n", (unsigned)(((unsigned long long)ival >> i * 8) & 0xff));
@@ -1056,7 +1056,7 @@ printIvalBitFields (symbol *root, symbol ** sym, initList ** ilist, struct dbuf_
   *sym = lsym;
   *ilist = lilist;
 
-  return (bytes_written);
+  return bytes_written;
 }
 
 /*-----------------------------------------------------------------*/
@@ -1072,7 +1072,7 @@ printIvalPad (struct dbuf_s *oBuf)
 /* fieldHasIval - does this member consume an entry of the         */
 /*                initializer list?  Unnamed bitfields do not.     */
 /*-----------------------------------------------------------------*/
-static bool
+bool
 fieldHasIval (symbol *field)
 {
   return !(IS_BITFIELD (field->type) && SPEC_BUNNAMED (field->etype));
@@ -1087,7 +1087,7 @@ fieldHasIval (symbol *field)
 /*   starting at SFLDS has one, return that member, its            */
 /*   initializer, and the field the union ends before.             */
 /*-----------------------------------------------------------------*/
-static symbol *
+symbol *
 designatedAlternative (symbol *sflds, initList *iloop, initList **ilist, symbol **after)
 {
   symbol *f, *desig = NULL;
@@ -1133,6 +1133,7 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
 {
   symbol *sflds;
   initList *iloop = NULL;
+  unsigned int written = 0;     /* bytes emitted = offset of the next byte */
   unsigned int skip_holes = 0;
 
   sflds = SPEC_STRUCT (type)->fields;
@@ -1192,8 +1193,6 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
       if (IS_BITFIELD (sflds->type) && !SPEC_BLEN (sflds->etype))
         sflds = sflds->next;
 
-      unsigned int written = 0;     /* bytes emitted = offset of the next byte */
-
       while (sflds)
         {
           unsigned int oldoffset = sflds->offset;
@@ -1209,6 +1208,7 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
               // after it are left to the padding below.
               for ( ; written < (unsigned int) desig->offset; written++)
                 printIvalPad (oBuf);
+
               printIval (sym, desig->type, desigilist, oBuf, 1);
               written += getSize (desig->type);
               for ( ; sflds != after; sflds = sflds->next)

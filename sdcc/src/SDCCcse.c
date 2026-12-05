@@ -1124,7 +1124,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
         !IS_OP_VOLATILE (IC_LEFT (ic)))
         {
           ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           IC_RESULT (ic) = operandFromOperand (IC_RESULT (ic));
           IC_RESULT (ic)->isaddr = 0;
@@ -1587,7 +1587,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
               addiCodeToeBBlock (ebp, newic, ic->next);
             }
           ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           SET_RESULT_RIGHT (ic);
           return;
@@ -2016,7 +2016,7 @@ boolCast (iCode * ic, set * cseSet)
   iCode *dic = NULL;
 
   /* Only casts to booleans are optimized away. */
-  if (ic->op != CAST || !IS_BOOL ( operandType (IC_RESULT (ic))))
+  if (ic->op != CAST || !IS_BOOL (operandType (IC_RESULT (ic))))
     return 0;
 
   /* Find the definition for the right hand side. */
@@ -2050,6 +2050,13 @@ boolCast (iCode * ic, set * cseSet)
   ic->op = '=';
 
   return 0;
+}
+
+/* Adapt isOperandEqual to the callback type used by isinSetWith. */
+static int
+isOperandEqualForSet (void *left, void *right)
+{
+  return isOperandEqual (left, right);
 }
 
 /*-----------------------------------------------------------------*/
@@ -2086,13 +2093,10 @@ deleteGetPointers (set ** cseSet, set ** pss, operand * op, eBBlock * ebb)
         {
           if (IS_ARITHMETIC_OP (cdp->diCode) || POINTER_GET(cdp->diCode))
             {
-              if (isinSetWith (compItems, (void*)IC_LEFT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual) ||
-                  isinSetWith (compItems, (void*)IC_RIGHT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual))
+              if (isinSetWith (compItems, IC_LEFT (cdp->diCode), isOperandEqualForSet) ||
+                  isinSetWith (compItems, IC_RIGHT (cdp->diCode), isOperandEqualForSet))
                 {
-                  if (!isinSetWith (compItems, (void*)IC_RESULT (cdp->diCode),
-                                    (insetwithFunc)isOperandEqual))
+                  if (!isinSetWith (compItems, IC_RESULT (cdp->diCode), isOperandEqualForSet))
                     {
                       addSet (&compItems, IC_RESULT (cdp->diCode));
                       changes++;

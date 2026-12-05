@@ -2390,12 +2390,6 @@ setupDPTR(operand *op, int offset, char * rematOfs, bool savea)
   if (rematOfs && !rematOfs[0])
     rematOfs = NULL;
 
-  /* force offset to signed 16-bit range */
-  offset &= 0xffff;
-  if (offset & 0x8000)
-    offset = 0x10000 - offset;
-  //    offset = offset - 0x10000;
-
   if (!op)
     {
       emitcode ("ERROR", "    %s: op is null", __func__);
@@ -2784,7 +2778,8 @@ static asmop * aopForSym (const iCode * ic, symbol * sym)
 /**************************************************************************
  * aopForRemat - rematerializes an object
  *************************************************************************/
-static asmop * aopForRemat (symbol * sym)
+static asmop *
+aopForRemat (symbol * sym)
 {
   iCode *ic = sym->rematiCode;
   asmop *aop = NULL;
@@ -2930,7 +2925,7 @@ operandsEqu (operand *op1, operand *op2)
  * m6502_sameRegs - two asmops have the same registers
  *************************************************************************/
 bool
-m6502_sameRegs (asmop * aop1, asmop * aop2)
+m6502_sameRegs (asmop *aop1, asmop *aop2)
 {
   int i;
 
@@ -3253,6 +3248,7 @@ void
 m6502_freeAsmop (operand * op, asmop * aaop)
 {
   asmop *aop;
+
   emitComment (TRACE_AOP, "%s", __func__);
 
   if (!op)
@@ -4214,7 +4210,8 @@ saveRegisters (iCode *lic)
 /**************************************************************************
  * unsaveRegisters - pop the pushed registers
  *************************************************************************/
-static void unsaveRegisters (iCode *ic)
+static void
+unsaveRegisters (iCode *ic)
 {
   int i;
   bool savea = false;
@@ -4867,7 +4864,7 @@ genFunction (iCode * ic)
   if(ric)
     {
       symbol *p1 = NULL, *p2 = NULL;
-
+  emitComment (ALWAYS, "Stack space usage: %d bytes.", sym->stack);
       p1 = OP_SYMBOL (IC_RESULT (ric));
       recvSize += p1 ? getSize (p1->type) : 0;
       iCode *ric2 = (ric->next && ric->next->op == RECEIVE) ? ric->next : NULL;
@@ -6544,7 +6541,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
       m6502_loadRegFromConst(m6502_reg_y, yoff);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
       m6502_AccRsh (bstr, false);
-      m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - blen));
+      m6502_emitOp ("and", IMMDFMT, (unsigned char) ( 0xff >> (8 - blen)));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
 	{
@@ -6578,7 +6575,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
     {
       m6502_loadRegFromConst(m6502_reg_y, yoff + offset);
       m6502_emitOp ("lda", INDFMT_IY, ptr_str);
-      m6502_emitOp ("and", IMMDFMT, ((unsigned char) - 1) >> (8 - rlen));
+      m6502_emitOp ("and", IMMDFMT, (unsigned char) (0xff >> (8 - rlen)));
       m6502_useReg(m6502_reg_a);
       if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
 	{
@@ -6929,11 +6926,6 @@ genPointerGet (iCode * ic, iCode * ifx)
   decodePointerOffset (right, &litOffset, &rematOffset);
 
   m6502_printIC (ic);
-
-  /* force offset to signed 16-bit range */
-  litOffset &= 0xffff;
-  if (litOffset & 0x8000)
-    litOffset = 0x10000 - litOffset;
 
   emitComment (TRACEGEN|VVDBG, "  %s src: %s size=%d loff=%d rmoff=%s",
 		     __func__, aopName(AOP(left)), size, litOffset, rematOffset );
