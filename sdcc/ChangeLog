@@ -2,6 +2,10 @@
 
 	* src/pic16/glue.c:
 	  pic16 inline function handling fix for bug #4122, patch by zeynelsagcan.
+	* src/SDCCast.c,
+	  Fix bug #4233, patch by zeynelsagcan.
+	* support/regression/tests/bug-4233.c:
+	  Test for bug #4233.
 
 2026-12-06 Gabriele Gorla <gorlik@yahoo.com>
 
