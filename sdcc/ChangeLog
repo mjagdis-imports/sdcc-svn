@@ -57,6 +57,8 @@
 	* sdas/as8051/i51mch.c,
 	  support/regression/tests/acall_ajmp.c:
 	  Fix bug #4322, patch by Matt Mower.
+	* support/regression/tests/bug-3172.c.in:
+	  Disable test for HuC6280.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
