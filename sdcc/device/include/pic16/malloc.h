@@ -64,8 +64,9 @@ typedef union {
   } bits;
 } _malloc_rec;
 
-
-extern char _MALLOC_SPEC *heap;
+/* this is an external pointer to HEAP. It should be defined in
+ * the user's program, or it can be a symbol created by linker */
+extern void _MALLOC_SPEC *heap;
 
 /* initialize heap, should be called before any call to malloc/realloc/calloc */
 void _initHeap(void _MALLOC_SPEC *dHeap, size_t heapsize);

@@ -29,8 +29,6 @@
 #include <stdlib.h>
 #include <malloc.h>
 
-extern unsigned char _MALLOC_SPEC *heap;
-
 void _MALLOC_SPEC *realloc(void _MALLOC_SPEC *mblock, size_t len)
 {
   _malloc_rec _MALLOC_SPEC *pHeap;			/* pointer to block header */
