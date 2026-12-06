@@ -16,6 +16,13 @@
 	  device/lib/pic16/memmisc.c,
 	  support/regression/tests/malloc.c:
 	  Make PIC malloc follow the standard.
+	* device/lib/mcs51-common/crtxpop.s,
+	  device/lib/mcs51-common/crtxpush.s,
+	  device/lib/mcs51-common/crtxstack.s,
+	  device/lib/mcs51-medium/_mullong.s,
+	  device/lib/mcs51-small-xstack-auto/setjmp.c,
+	  doc/sdccman.lyx:
+	  Fix bug #4321, patch by Matt Mower.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
