@@ -1,3 +1,24 @@
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* .version: Bump the compiler version to 4.6.7.
+	* doc/sdccman.lyx: Document removal of the legacy function-pointer
+	  type spelling in 4.6.7.
+	* src/SDCC.y (function_abstract_declarator):
+	  Construct bare abstract function types for typeof and typeof_unqual
+	  (bugs #3916, #3917). Preserve parameter scope and variadic information.
+	  Remove the legacy qualifier-only function-pointer support.
+	* support/regression/tests/typeof.c:
+	  Test function types, qualification, reentrancy and parameter order.
+	* support/regression/tests/bug-716242.c:
+	  Remove the two compile-only cases requiring the legacy syntax.
+	  Explain their removal and refer to bug #3916.
+	* support/valdiag/tests/bug-3916.c:
+	  Test function qualification, variadic types, valid address-space
+	  parameters and malformed parameter types. Limit extension tests
+	  to supported compilers and ports, and C23-only tests to C23 mode.
+	* support/valdiag/tests/_Optional-draft-2026-04-17.c:
+	  Enable affected examples and update diagnostic expectations.
+
 2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/pic16/glue.c:

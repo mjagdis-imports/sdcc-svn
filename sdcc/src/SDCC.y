@@ -1985,20 +1985,35 @@ array_abstract_declarator
    ;
 
 function_abstract_declarator
-   : '(' ')'                        { $$ = NULL;}
+   : '(' ')'
+     {
+       $$ = newLink (DECLARATOR);
+       DCL_TYPE ($$) = FUNCTION;
+       if (!options.std_c23)
+         FUNC_NOPROTOTYPE ($$) = true;
+     }
    | direct_abstract_declarator '(' ')' {
      // $1 must be a pointer to a function
      sym_link *p=newLink(DECLARATOR);
      DCL_TYPE(p) = FUNCTION;
-     if (!$1) {
-       // ((void (code *) ()) 0) ()
-       $1=newLink(DECLARATOR);
-       DCL_TYPE($1)=CPOINTER;
-       $$ = $1;
-     }
      $1->next=p;
    }
-   | '(' parameter_type_list ')'    { $$ = NULL;}
+   | '('
+        {
+          NestLevel += LEVEL_UNIT;
+          STACK_PUSH (blockNum, currBlockno);
+          btree_add_child (currBlockno, ++blockNo);
+          currBlockno = blockNo;
+        }
+     parameter_type_list ')'
+     {
+       $$ = newLink (DECLARATOR);
+       DCL_TYPE ($$) = FUNCTION;
+       FUNC_HASVARARGS ($$) = !$3 || IS_VARG ($3);
+       FUNC_ARGS ($$) = $3;
+       NestLevel -= LEVEL_UNIT;
+       currBlockno = STACK_POP (blockNum);
+     }
    | direct_abstract_declarator '('
         {
           NestLevel += LEVEL_UNIT;
@@ -2011,19 +2026,12 @@ function_abstract_declarator
           sym_link *p = newLink(DECLARATOR), *q;
           DCL_TYPE(p) = FUNCTION;
 
-          FUNC_HASVARARGS(p) = IS_VARG($4);
+          FUNC_HASVARARGS(p) = !$4 || IS_VARG($4);
           FUNC_ARGS(p) = $4;
 
           /* nest level was incremented to take care of the parms  */
           NestLevel -= LEVEL_UNIT;
           currBlockno = STACK_POP(blockNum);
-          if (!$1)
-            {
-              /* ((void (code *) (void)) 0) () */
-              $1 = newLink(DECLARATOR);
-              DCL_TYPE($1) = CPOINTER;
-              $$ = $1;
-            }
           for (q = $1; q && q->next; q = q->next);
           q->next = p;
         }

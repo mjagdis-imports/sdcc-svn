@@ -3330,6 +3330,53 @@ In 4.6.6,
  support for the %B conversion modifier (an SDCC extension for passing 8 bit parameters to be used together with the parameter promotion omission extension) in formatted output functions was dropped.
 \end_layout
 
+\begin_layout Itemize
+In 4.6.7, the undocumented function-pointer type spelling 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+void (__code *)(void)
+\end_layout
+
+\end_inset
+
+ is no longer accepted.
+ Use the standard C spelling 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+void (*)(void)
+\end_layout
+
+\end_inset
+
+ instead.
+ The same change applies to the corresponding forms with an empty parameter list,
+ including uses in casts and operands of 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+typeof
+\end_layout
+
+\end_inset
+
+ and 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+typeof_unqual
+\end_layout
+
+\end_inset
+
+.
+\end_layout
+
 \begin_layout Section
 System Requirements
 \end_layout
