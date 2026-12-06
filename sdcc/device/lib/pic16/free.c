@@ -28,8 +28,6 @@
 
 #include <malloc.h>
 
-extern char _MALLOC_SPEC *heap;
-
 void free(void _MALLOC_SPEC *buf)
 {
   /* mark block as deallocated */
