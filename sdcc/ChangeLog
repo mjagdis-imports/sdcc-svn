@@ -1,3 +1,16 @@
+2026-10-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y: Diagnose invalid parameter storage classes through typedef
+	  types. Clear the invalid constexpr marker to prevent crashes when the
+	  parameter is used (bug #4118).
+	* support/valdiag/valdiag.py: Support diagnostic-number expectations,
+	  collect multiple diagnostics on one line, and report compiler
+	  segmentation faults as test failures.
+	* support/valdiag/tests/bug-4118.c: Test invalid named, unnamed and
+	  typedef parameters, requiring the parameter storage-class error.
+	* support/regression/tests/bug-4118.c: Test valid parameter values and
+	  local and file-scope constexpr objects.
+
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* support/valdiag/tests/bug-3358.c:

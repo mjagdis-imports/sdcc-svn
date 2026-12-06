@@ -330,6 +330,14 @@ def parseInputfile(inputfilename):
                         testcases[testname][linenumber]=[]
                     testcases[testname][linenumber].append(testtype)
 
+        # DIAG(SDCC, 316) additionally requires a particular diagnostic code.
+        # Keep ERROR/WARNING annotations to check its severity as well.
+        for condition, code in re.findall(r"/\*\s*DIAG\(([^,]+),\s*(\d+)\)\s*\*/", line):
+            if evalQualifier(condition):
+                if linenumber not in testcases[testname]:
+                    testcases[testname][linenumber] = []
+                testcases[testname][linenumber].append(("DIAG", int(code)))
+
         linenumber = linenumber + 1
 
     inputfile.close()
@@ -337,6 +345,7 @@ def parseInputfile(inputfilename):
 
 def parseResults(output):
     results = {}
+    codes = {}
     for line in output:
         try:
             print(line.rstrip())
@@ -344,7 +353,7 @@ def parseResults(output):
             print(line.encode())
 
         if line.count("SIGSEG"):
-            results[0] = ["FAULT", line.strip()]
+            results[0] = {"FAULT": [line.strip()]}
             continue
 
         # look for something of the form:
@@ -370,10 +379,13 @@ def parseResults(output):
                ignore = 1
         if not ignore:
             if not linenumber in results:
-                results[linenumber] = { msgtype: msg[2].strip() }
+                results[linenumber] = { msgtype: [msg[2].strip()] }
             else:
-                results[linenumber][msgtype] = msg[2].strip()
-    return results
+                results[linenumber].setdefault(msgtype, []).append(msg[2].strip())
+            match = re.search(r"\b(?:error|warning)\s+(\d+):", msg[2], re.IGNORECASE)
+            if match:
+                codes.setdefault(linenumber, set()).add(int(match.group(1)))
+    return results, codes
 
 def showUsage():
     print("Usage: test testmode cfile [objectfile]")
@@ -455,7 +467,7 @@ for testname in list(testcases.keys()):
       stdoutdata = str(stdoutdata,"utf-8") # convert to str type first
     output = stdoutdata.splitlines(True)
 
-    results = parseResults(output)
+    results, codes = parseResults(output)
 
     if len(testcases[testname])==0:
         testcount = testcount + 1 #implicit test for no errors
@@ -466,7 +478,11 @@ for testname in list(testcases.keys()):
         testcount = testcount + 1
         if checkline in results:
             for wanted in testcases[testname][checkline]:
-                if wanted != "IGNORE" and not wanted in results[checkline]:
+                if isinstance(wanted, tuple):
+                    if wanted[1] not in codes.get(checkline, set()):
+                        print(f"--- FAIL: expected diagnostic {wanted[1]} at {inputfilename}:{checkline}")
+                        failurecount = failurecount + 1
+                elif wanted != "IGNORE" and not wanted in results[checkline]:
                     print(f"--- FAIL: expected {wanted} at {inputfilename}:{checkline}, got {list(results[checkline].keys())}")
                     failurecount = failurecount + 1
             if "IGNORE" in testcases[testname][checkline]:
