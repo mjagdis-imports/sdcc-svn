@@ -2,8 +2,6 @@
    memmisc.c - heap handling functions
 
    Copyright (C) 2005, Vangelis Rokas <vrokas at otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -29,14 +27,14 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 #include <string.h>
 
-_malloc_rec __data *_malloc_heap = NULL;
+_malloc_rec _MALLOC_SPEC *_malloc_heap = NULL;
 
-void _initHeap (void __data *ptr, size_t size)
+void _initHeap (void _MALLOC_SPEC *ptr, size_t size)
 {
-    _malloc_rec __data *head;
+    _malloc_rec _MALLOC_SPEC *head;
     size_t used_size = 0;
     size_t block_size;
 
@@ -121,5 +119,5 @@ void __data *_allocateHeap (void __data *ptr, size_t size)
             block_size = 0;
         }
     }
-    return ((void __data *)NULL);
+    return ((void _MALLOC_SPEC *)NULL);
 }

@@ -28,7 +28,7 @@
 
 #include <malloc.h>
 
-void _initHeap(unsigned char _MALLOC_SPEC *dheap, unsigned int heapsize)
+void _initHeap(void _MALLOC_SPEC *dheap, unsigned int heapsize)
 {
   _malloc_rec _MALLOC_SPEC *pHeap;
   unsigned int hsize=0;

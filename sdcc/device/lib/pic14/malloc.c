@@ -31,7 +31,7 @@
 
 #include <pic14_malloc.h>
 
-void __data *malloc (size_t size)
+void _MALLOC_SPEC *malloc (size_t size)
 {
     return _allocateHeap (NULL, size);
 }

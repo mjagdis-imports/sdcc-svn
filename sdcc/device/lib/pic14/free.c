@@ -29,11 +29,11 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 
-void free (void __data *ptr)
+void free(void _MALLOC_SPEC *buf)
 {
   /* mark block as deallocated */
-  if (ptr)
-    PTR2REC(ptr)->bits.alloc = 0;
+  if (buf)
+    PTR2REC(buf)->bits.alloc = 0;
 }

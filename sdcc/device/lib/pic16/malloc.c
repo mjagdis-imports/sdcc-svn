@@ -32,7 +32,7 @@
  * the user's program, or it can be a symbol created by linker */
 extern unsigned char _MALLOC_SPEC *heap;
 
-unsigned char _MALLOC_SPEC *malloc(unsigned char len)
+void _MALLOC_SPEC *malloc(size_t len)
 {
   _malloc_rec _MALLOC_SPEC *pHeap;			/* pointer to block header */
   _malloc_rec _MALLOC_SPEC *temp;

@@ -33,8 +33,8 @@
  * WARNING: This file is only for internal use of the PIC14 C library.
  */
 
-#ifndef __PIC14_MALLOC_H__
-#define __PIC14_MALLOC_H__
+#ifndef __MALLOC_H__
+#define __MALLOC_H__
 
 #include <stdlib.h>
 
@@ -52,18 +52,19 @@ typedef union {
   } bits;
 } _malloc_rec;
 
-#define PTR2REC(p)    ((_malloc_rec __data *)((unsigned int)(p) - 1))
-#define REC2PTR(r)    ((void __data *)((unsigned int)(r) + 1))
-#define NEXTREC(r)    ((_malloc_rec __data *)((unsigned int)(r) + (r)->bits.count))
+#define PTR2REC(p)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(p) - 1))
+#define REC2PTR(r)    ((void _MALLOC_SPEC *)((unsigned int)(r) + 1))
+#define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(r) + (r)->bits.count))
 
 /* this is an external pointer to HEAP. It should be defined in
  * the user's program, or it can be a symbol created by linker */
-extern _malloc_rec __data *_malloc_heap;
+extern _malloc_rec _MALLOC_SPEC *_malloc_heap;
 
 /* initialize heap, should be called before any call to malloc/realloc/calloc */
-void _initHeap (void __data *ptr, size_t size);
+void _initHeap(void _MALLOC_SPEC *dHeap, size_t heapsize);
 
 /* (re)allocate the specified block with the specified size */
-void __data *_allocateHeap (void __data *ptr, size_t size);
+void _MALLOC_SPEC *_allocateHeap (void _MALLOC_SPEC *ptr, size_t size);
 
-#endif /* __PIC14_MALLOC_H__ */
+#endif
+

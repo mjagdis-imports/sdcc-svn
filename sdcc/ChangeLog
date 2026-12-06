@@ -1,3 +1,17 @@
+2026-12-06 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/memmisc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/memmisc.c,
+	  support/regression/tests/malloc.c:
+	  Make PIC malloc follow the standard.
+
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCClabel.c (labelIfx): Clear the condition's operand use
