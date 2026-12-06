@@ -97,14 +97,10 @@ End
 \use_formatted_ref 0
 \use_minted 0
 \use_lineno 0
-\customcolor lyxbackgroundcolor 000000
-\customcolor lyxboxbgcolor 000000
-\customcolor lyxfontcolor 000000
-\customcolor lyxnotefontcolor 000000
-\backgroundcolor lyxbackgroundcolor
-\fontcolor lyxfontcolor
-\notefontcolor lyxnotefontcolor
-\boxbgcolor lyxboxbgcolor
+\backgroundcolor none
+\fontcolor none
+\notefontcolor lightgray
+\boxbgcolor red
 \table_border_color default
 \table_odd_row_color default
 \table_even_row_color default

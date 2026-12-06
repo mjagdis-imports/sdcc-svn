@@ -6,6 +6,8 @@
 	  device/lib/printf_large.c,
 	  doc/sdccman.lyx:
 	  Drop support for %B modifier for formatted I/O functions, since it conflicts with C23 %B specifier that we will want to support in the future.
+	* doc/sdccman.lyx:
+	  Fix bug #4268.
 
 2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
 
