@@ -33,6 +33,8 @@
 	  Add _MALLOC_SPEC qualifier to relevant ports.
 	* device/include/ctype.h:
 	  Remove duplicate lines.
+	* support/regression/MakeList:
+	  Add large return tests to the PIC14 exclusion list.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

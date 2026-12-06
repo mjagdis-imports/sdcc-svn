@@ -482,6 +482,11 @@ EXCLUDE_nostructret = \
 	tst_gcc-torture-execute-990525-2 \
 	tst_gcc-torture-execute-pr39120
 
+EXCLUDE_uc6502-stack-auto += ${EXCLUDE_nolarge_return}
+EXCLUDE_ARCH_hc08 += ${EXCLUDE_nolarge_return}
+EXCLUDE_pic14 += ${EXCLUDE_nolarge_return}
+
+
 # Target does not support long long
 EXCLUDE_nolonglong = \
 	tst_gcc-torture-execute-20060110-1 \
@@ -489,23 +494,8 @@ EXCLUDE_nolonglong = \
 	tst_gcc-torture-execute-921029-1 \
 	tst_gcc-torture-execute-950704-1
 
-EXCLUDE_uc6502-stack-auto += ${EXCLUDE_nolarge_return}
-EXCLUDE_ARCH_hc08 += ${EXCLUDE_nolarge_return}
+EXCLUDE_pic14 += ${EXCLUDE_nolonglong}
 
-# mcs51, hc08, s08 and pdk have restrictions on function pointers wrt. reentrancy
-EXCLUDE_ARCH_mos6502 += \
-	tst_bug-2663
-EXCLUDE_ARCH_hc08 += \
-	tst_bug-2663
-EXCLUDE_ARCH_pdk += \
-	tst_bug-2663 \
-	tst_bug-2767
-EXCLUDE_ds390 += \
-	tst_bug-2663
-
-# reentrancy
-EXCLUDE_ARCH_pdk += \
-	gte_call-trap-1
 
 # target does not support __sfr
 EXCLUDE_nosfr = \
@@ -525,9 +515,23 @@ EXCLUDE_tlcs90 += ${EXCLUDE_nosfr}
 EXCLUDE_nocritical = \
 	tst_critical
 
-EXCLUDE_ARCH_pdk += $(EXCLUDE_nocritical)
+EXCLUDE_ARCH_pdk += ${EXCLUDE_nocritical}
 
-EXCLUDE_pic14 += $(EXCLUDE_nolonglong)
+
+# mcs51, hc08, s08 and pdk have restrictions on function pointers wrt. reentrancy
+EXCLUDE_ARCH_mos6502 += \
+	tst_bug-2663
+EXCLUDE_ARCH_hc08 += \
+	tst_bug-2663
+EXCLUDE_ARCH_pdk += \
+	tst_bug-2663 \
+	tst_bug-2767
+EXCLUDE_ds390 += \
+	tst_bug-2663
+
+# reentrancy
+EXCLUDE_ARCH_pdk += \
+	gte_call-trap-1
 
 ###################################################
 # Host Tests
