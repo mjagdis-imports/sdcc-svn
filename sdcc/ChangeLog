@@ -1,3 +1,11 @@
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCClabel.c (labelIfx): Clear the condition's operand use
+	  when simplifying a hidden jump-to-jump (bug #4316).
+	* src/SDCCgenconstprop.cc (optimizeNarrowOpNet): Remove obsolete
+	  MCS51 model comments from the use lookup assertion.
+	* support/regression/tests/bug-4316.c: Add regression test.
+
 2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/Makefile.in:
