@@ -19,6 +19,18 @@
 	  device/lib/pic16/memchr.c,
 	  support/regression/tests/gcc-torture-execute-memchr-1.c:
 	  Make __SDCC_BROKEN_STRING_FUNCTIONS consistent across all ports.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/aligned_alloc.c,
+	  device/lib/calloc.c,
+	  device/lib/free.c,
+	  device/lib/pic16/realloc.c,
+	  device/lib/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Add _MALLOC_SPEC qualifier to relevant ports.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

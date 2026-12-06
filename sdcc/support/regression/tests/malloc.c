@@ -9,12 +9,12 @@
 #include <testfwk.h>
 
 #if defined(__SDCC_pic16)
-__xdata char heap[100];
+_MALLOC_SPEC char heap[100];
 #endif
 
 void mallocfree(void)
 {
-	char *a, *b, *c;
+	char _MALLOC_SPEC *a, *b, *c;
 	char d[25];
 
 	LOG (("mallocfree()\n"));
@@ -129,8 +129,8 @@ void mallocfree(void)
 void
 testMalloc (void)
 {
-  void __xdata *p1, *p2, *p3;
-  char *p;
+  void _MALLOC_SPEC *p1, *p2, *p3;
+  char _MALLOC_SPEC *p;
   unsigned char i;
 
 

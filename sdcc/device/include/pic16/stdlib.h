@@ -2,7 +2,9 @@
    stdlib.h - General utilities (ISO C 11 7.22)
 
    Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-   Ported to PIC16 port by Vangelis Rokas, 2004 <vrokas AT otenet.gr>
+   Copyright (C) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
+   Copyright (C) 2016, Philipp Klaus Krause, pkk@spth.de
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -32,7 +34,7 @@
 
 #pragma library c
 
-#include <stdint.h>
+//#include <stdint.h>
 
 #if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_ds400) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) && !defined(__SDCC_huc6280) && !defined(__SDCC_pic14) && !defined(__SDCC_pic16) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15)
 #define __reentrant
@@ -50,6 +52,14 @@
 
 #ifndef NULL
 # define NULL (void *)0
+#endif
+
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define _MALLOC_SPEC	__xdata
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _MALLOC_SPEC	__data
+#else
+#define _MALLOC_SPEC
 #endif
 
 #define RAND_MAX 32767
@@ -86,35 +96,6 @@ extern void __itoa(int, char *, unsigned char);
 extern void __ultoa(unsigned long, char *, unsigned char);
 extern void __ltoa(long, char *, unsigned char);
 
-/* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
-int rand(void);
-void srand(unsigned int seed);
-
-/* Memory management functions (ISO C11 7.22.3) */
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void __xdata *calloc (size_t nmemb, size_t size);
-void __xdata *malloc (size_t size);
-void __xdata *realloc (void *ptr, size_t size);
-#elif defined(__SDCC_pic16) || defined(__SDCC_pic14)
-#define calloc(nmemb,size)    _calloc((size_t)(nmemb) * (size_t)(size))
-void __data *_calloc (size_t size);
-void __data *malloc (size_t size);
-void __data *realloc (void __data *ptr, size_t size);
-#else
-void *calloc (size_t nmemb, size_t size);
-void *malloc (size_t size);
-void *realloc (void *ptr, size_t size);
-
-#endif
-
-void free (void __data * ptr);
-size_t memfree (void);
-size_t memfreemax (void);
-
-/* Searching and sorting utilities (ISO C11 7.22.5) */
-extern void *bsearch(const void *key, const void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
-extern void qsort(void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
-
 /* convert an unsigned/signed integer to ASCII string */
 void uitoa (unsigned int, __data char *, unsigned char);
 void itoa (int, __data char*, unsigned char);
@@ -128,6 +109,34 @@ extern char x_ftoa (float, __data char *, unsigned char, unsigned char);
 
 /* George M. Gallant's version of ftoa() */
 extern void g_ftoa (__data char *, float, char);
+
+/* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
+int rand(void);
+void srand(unsigned int seed);
+
+/* Memory management functions (ISO C11 7.22.3) */
+
+void _MALLOC_SPEC *_calloc1 (size_t size);
+void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
+void _MALLOC_SPEC *malloc (size_t size);
+void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
+
+#if __STDC_VERSION__ >= 201112L
+inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
+{
+  (void)alignment;
+  return malloc(size);
+}
+#endif
+
+extern void free (void _MALLOC_SPEC *ptr);
+
+size_t memfree (void);
+size_t memfreemax (void);
+
+/* Searching and sorting utilities (ISO C11 7.22.5) */
+extern void *bsearch(const void *key, const void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
+extern void qsort(void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
 
 /* Integer arithmetic functions (ISO C11 7.22.6) */
 #if defined(__SDCC_z80) || defined(__SDCC_z180) || defined(__SDCC_r2k) || defined(__SDCC_r2ka) || defined(__SDCC_r3ka) || defined(__SDCC_r4k) || defined(__SDCC_r5k) || defined(__SDCC_r6k) || defined(__SDCC_tlcs90) || defined (__SDCC_ez80) || defined (__SDCC_z80n) || defined(__SDCC_r800)
@@ -160,24 +169,19 @@ typedef struct
 	long int rem;
 } ldiv_t;
 
-#if __STDC_VERSION__ >= 199901L
+//#if __STDC_VERSION__ >= 199901L
 typedef struct
 {
 	long long int quot;
 	long long int rem;
 } lldiv_t;
 
+#if !defined(__SDCC_ds390) || defined(__SDCC_MODEL_FLAT24) // DS390 struct return is supported only in flat24.
+div_t div (int numer, int denom);
+ldiv_t ldiv(long int numer, long int denom);
+#if !(defined(SDCC_MOS) && defined(__SDCC_STACK_AUTO)) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // size of struct return is limited to <= 8
 lldiv_t lldiv(long long int numer, long long int denom);
 #endif
-
-div_t div (int numer, int denom);
-ldiv_t ldiv (long numer, long denom);
-
-/* C2y Integer arithmetic functions */
-#if __STDC_VERSION__ > 202311L
-unsigned int uabs(int j);
-unsigned long int ulabs(unsigned long int j);
-unsigned long long int ullabs(long long int j);
 #endif
 
 /* C99 Multibyte/wide character conversion functions (ISO C11 7.22.7) */

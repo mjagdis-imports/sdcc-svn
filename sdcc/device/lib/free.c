@@ -47,7 +47,7 @@ struct header
 
 extern header_t *HEAPSPACE __sdcc_heap_free;
 
-void free(void *ptr)
+void free(void _MALLOC_SPEC *ptr)
 {
 	header_t *h, *next_free, *prev_free, *p = ptr;
 	header_t *HEAPSPACE *f;

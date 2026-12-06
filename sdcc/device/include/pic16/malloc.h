@@ -103,22 +103,6 @@ void _initHeap(unsigned char _MALLOC_SPEC *dHeap, unsigned int heapsize);
 _malloc_rec _MALLOC_SPEC *_mergeHeapBlock(_malloc_rec _MALLOC_SPEC *sBlock, unsigned char bSize);
 
 
-/* allocate a memory block */
-unsigned char _MALLOC_SPEC *malloc(unsigned char len);
-
-
-/* same as malloc, but clear memory */
-unsigned char _MALLOC_SPEC *calloc(unsigned char len);
-
-
-/* expand or reduce a memory block, if mblock is NULL, then same as malloc */
-unsigned char _MALLOC_SPEC *realloc(unsigned char _MALLOC_SPEC *mblock, unsigned char len);
-
-
-/* free a memory block */
-void free(unsigned char _MALLOC_SPEC *);
-
-
 /* returns the size of all the unallocated memory */
 unsigned int memfree(void);
 

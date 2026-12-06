@@ -10,7 +10,7 @@
 
 #if __STDC_VERSION__ >= 201112L
 #if !defined(__APPLE__)
-void *(*volatile f)(size_t, size_t) __reentrant = &aligned_alloc;
+void _MALLOC_SPEC *(*volatile f)(size_t, size_t) __reentrant = &aligned_alloc;
 #endif
 #endif
 
@@ -18,7 +18,7 @@ void testBug(void)
 {
 #if __STDC_VERSION__ >= 201112L
 #if !defined(__APPLE__)
-	int *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
+	int _MALLOC_SPEC *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
 	buffer[0] = 23;
 	buffer[1] = 42;
 	ASSERT (buffer[0] == 23);
