@@ -481,7 +481,6 @@ _print_format (pfn_outputchar pfn, void* pvoid, const char *format, va_list ap)
       prefix_sign     = 0;
       prefix_space    = 0;
       signed_argument = 0;
-      char_argument   = 0;
       long_argument   = 0;
       float_argument  = 0;
       radix           = 0;
@@ -544,10 +543,6 @@ get_conversion_spec:
       case ' ':
         prefix_space = 1;
         goto get_conversion_spec;
-      case 'B': /* byte */
-        char_argument = 1;
-        goto get_conversion_spec;
-//      case '#': /* not supported */
       case 'H': /* short */
       case 'J': /* intmax_t */
       case 'T': /* ptrdiff_t */
@@ -558,10 +553,7 @@ get_conversion_spec:
         goto get_conversion_spec;
 
       case 'C':
-        if( char_argument )
-          c = va_arg(ap,char);
-        else
-          c = va_arg(ap,int);
+        c = va_arg(ap,int);
         OUTPUT_CHAR( c, p );
         break;
 

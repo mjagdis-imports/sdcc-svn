@@ -2,6 +2,10 @@
 
 	* support/regression/Makefile.in:
 	  Kill test-host2 target - it is buggy and apparently unused.
+	* .version,
+	  device/lib/printf_large.c,
+	  doc/sdccman.lyx:
+	  Drop support for %B modifier for formatted I/O functions, since it conflicts with C23 %B specifier that we will want to support in the future.
 
 2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
 

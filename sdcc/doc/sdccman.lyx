@@ -3329,6 +3329,11 @@ In 4.6.4,
  The assembler no longer accepts .hc08
 \end_layout
 
+\begin_layout Itemize
+In 4.6.6,
+ support for the %B conversion modifier (an SDCC extension for passing 8 bit parameters to be used together with the parameter promotion omission extension) in formatted output functions was dropped.
+\end_layout
+
 \begin_layout Section
 System Requirements
 \end_layout
