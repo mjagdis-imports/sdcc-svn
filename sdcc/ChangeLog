@@ -31,6 +31,8 @@
 	  support/regression/tests/bug-2855.c,
 	  support/regression/tests/malloc.c:
 	  Add _MALLOC_SPEC qualifier to relevant ports.
+	* device/include/ctype.h:
+	  Remove duplicate lines.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
