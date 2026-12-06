@@ -54,6 +54,9 @@
 	  device/lib/mcs51-small-xstack-auto/setjmp.c,
 	  doc/sdccman.lyx:
 	  Fix bug #4321, patch by Matt Mower.
+	* sdas/as8051/i51mch.c,
+	  support/regression/tests/acall_ajmp.c:
+	  Fix bug #4322, patch by Matt Mower.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
