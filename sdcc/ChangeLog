@@ -8,6 +8,17 @@
 	* device/lib/memset.c,
 	  device/lib/strpbrk.c:
 	  Make PIC16 use shared memset and strpbrk.
+	* device/include/pic16/string.h,
+	  device/include/string.h,
+	  device/lib/memccpy.c,
+	  device/lib/memchr.c,
+	  device/lib/memrchr.c,
+	  device/lib/memset.c,
+	  device/lib/memset_explicit.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/memchr.c,
+	  support/regression/tests/gcc-torture-execute-memchr-1.c:
+	  Make __SDCC_BROKEN_STRING_FUNCTIONS consistent across all ports.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

@@ -2,9 +2,8 @@
    stdlib.h - General utilities (ISO C 11 7.22)
 
    Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-   Copyright (c) 2016, Philipp Klaus Krause, pkk@spth.de
-
-   Modifications for PIC14 by
+   Copyright (C) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
+   Copyright (C) 2016, Philipp Klaus Krause, pkk@spth.de
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -53,11 +52,35 @@
 #define NULL (void *)0
 #endif
 
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define _MALLOC_SPEC	__xdata
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _MALLOC_SPEC	__data
+#else
+#define _MALLOC_SPEC
+#endif
+
 #define RAND_MAX 32767
 
 #define MB_CUR_MAX 4
 
+#if __STDC_VERSION__ >= 202311L
+typedef _Bool once_flag;
+#define ONCE_FLAG_INIT ((_Bool)0)
+void call_once(once_flag flag[static 1], void (*func)(void));
+#endif
+
 /* Numeric conversion functions (ISO C11 7.22.1) */
+#if __STDC_VERSION__ >= 199901L
+extern float atof (const char nptr[static 1]);
+extern int atoi (const char nptr[static 1]);
+extern long int atol (const char nptr[static 1]);
+extern long int strtol(const char nptr[restrict static 1], char **restrict endptr, int base);
+extern unsigned long int strtoul(const char nptr[restrict static 1], char **restrict endptr, int base);
+//extern long long int atoll (const char nptr[static 1]);
+//extern long long int strtoll(const char nptr[restrict static 1], char **restrict endptr, int base);
+//extern unsigned long long int strtoull(const char nptr[restrict static 1], char **restrict endptr, int base);
+#else
 extern float atof (const char *nptr);
 extern int atoi (const char *nptr);
 extern long int atol (const char *nptr);
@@ -66,6 +89,7 @@ extern long long int atoll (const char *nptr);
 #endif
 extern long int strtol(const char *nptr, char **endptr, int base);
 extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
+#endif
 
 /* SDCC extensions */
 extern void __uitoa(unsigned int, char *, unsigned char);
@@ -102,43 +126,21 @@ void srand(unsigned int seed);
 
 /* Memory management functions (ISO C11 7.22.3) */
 
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void __xdata *calloc (size_t nmemb, size_t size);
-void __xdata *malloc (size_t size);
-void __xdata *realloc (void *ptr, size_t size);
-
-#elif defined(__SDCC_pic16) || defined(__SDCC_pic14)
-#define calloc(nmemb,size)    _calloc((size_t)(nmemb) * (size_t)(size))
-void __data *_calloc (size_t size);
-void __data *malloc (size_t size);
-void __data *realloc (void __data *ptr, size_t size);
+void _MALLOC_SPEC *_calloc1 (size_t size);
+void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
+void _MALLOC_SPEC *malloc (size_t size);
+void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
 
 #if __STDC_VERSION__ >= 201112L
-#if 0 // Won't compile on pic14 TODO: Fix this!
-inline void *aligned_alloc(size_t alignment, size_t size)
-{
-  (void)alignment;
-  return malloc(size);
-}
-#endif
-#endif
-
-#else
-void *calloc (size_t nmemb, size_t size);
-void *malloc (size_t size);
-void *realloc (void *ptr, size_t size);
-
-#endif
-
-#if __STDC_VERSION__ >= 201112L
-inline void *aligned_alloc(size_t alignment, size_t size)
+inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 {
   (void)alignment;
   return malloc(size);
 }
 #endif
 
-void free (void __data * ptr);
+extern void free (void _MALLOC_SPEC *ptr);
+
 size_t memfree (void);
 size_t memfreemax (void);
 
@@ -174,6 +176,11 @@ size_t mbstowcs(wchar_t *restrict pwcs, const char *restrict s, size_t n);
 size_t wcstombs(char *restrict s, const wchar_t *restrict pwcs, size_t n);
 #endif
 
+/* C23 Alignment of memory */
+#if __STDC_VERSION__ >= 202311L
+size_t memalignment(const void *p);
+#endif
+
 /* Bounds-checking interfaces from annex K of the C11 standard. */
 #if defined (__STDC_WANT_LIB_EXT1__) && __STDC_WANT_LIB_EXT1__
 
@@ -191,5 +198,5 @@ typedef void (*constraint_handler_t)(const char *restrict msg, void *restrict pt
 
 #endif
 
-#endif	/* __SDCC_STDLIB_H */
+#endif
 
