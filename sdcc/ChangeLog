@@ -1,5 +1,11 @@
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* support/valdiag/tests/bug-3358.c:
+	  Test adjustment of an unnamed function parameter declared without
+	  a typedef to the corresponding pointer type (bug #3358).
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* .version: Bump the compiler version to 4.6.7.
 	* doc/sdccman.lyx: Document removal of the legacy function-pointer
 	  type spelling in 4.6.7.
