@@ -29,7 +29,7 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 
 void _MALLOC_SPEC *malloc (size_t size)
 {

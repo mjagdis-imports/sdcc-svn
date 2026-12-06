@@ -29,7 +29,8 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <stdlib.h>
+#include <malloc.h>
 
 void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size)
 {

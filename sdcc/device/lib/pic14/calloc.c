@@ -29,12 +29,12 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 #include <string.h>
 
-void __data *_calloc (size_t size)
+void _MALLOC_SPEC *_calloc (size_t size)
 {
-    void __data *result;
+    void _MALLOC_SPEC *result;
 
     result = _allocateHeap (NULL, size);
 

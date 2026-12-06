@@ -59,6 +59,10 @@
 	  Fix bug #4322, patch by Matt Mower.
 	* support/regression/tests/bug-3172.c.in:
 	  Disable test for HuC6280.
+	* device/lib/pic14/calloc.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c:
+	  Fix pic14 malloc include files.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
