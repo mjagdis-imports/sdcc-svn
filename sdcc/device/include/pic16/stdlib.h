@@ -110,14 +110,10 @@ extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
 extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
 
 /* helper functions: convert a float to ASCII string */
-extern char x_ftoa (float, __data char *, unsigned char, unsigned char);
+extern char x_ftoa (float, _STRING_SPEC char *, unsigned char, unsigned char);
 
 /* George M. Gallant's version of ftoa() */
-extern void g_ftoa (__data char *, float, char);
-
-void _MALLOC_SPEC *_calloc1 (size_t size);
-size_t memfree (void);
-size_t memfreemax (void);
+extern void g_ftoa (_STRING_SPEC char *, float, char);
 
 /* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
 int rand(void);
@@ -127,6 +123,11 @@ void srand(unsigned int seed);
 void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
 void _MALLOC_SPEC *malloc (size_t size);
 void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
+
+/* SDCC extensions */
+void _MALLOC_SPEC *__calloc (size_t size);
+size_t memfree (void);
+size_t memfreemax (void);
 
 #if __STDC_VERSION__ >= 201112L
 inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)

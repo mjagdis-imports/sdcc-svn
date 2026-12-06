@@ -26,13 +26,6 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-/*
- * Structure of memory block header:
- * bit 7 (MSB): allocated flag
- * bits 0-6: pointer to next block (max length: 126)
- *
- */
-
 #ifndef __MALLOC_H__
 #define __MALLOC_H__
 
@@ -57,7 +50,12 @@
 #define ALLOC_FLAG		0x80
 #define HEADER_SIZE		1
 
-/* memory block header, max size 127 bytes, 126 usable */
+/*
+ * Structure of memory block header:
+ * bit 7 (MSB): allocated flag
+ * bits 0-6: pointer to next block (max length: 126)
+ *
+ */
 typedef union {
   unsigned char datum;
   struct {
@@ -66,6 +64,8 @@ typedef union {
   } bits;
 } _malloc_rec;
 
+
+extern char _MALLOC_SPEC *heap;
 
 /* initialize heap, should be called before any call to malloc/realloc/calloc */
 void _initHeap(void _MALLOC_SPEC *dHeap, size_t heapsize);

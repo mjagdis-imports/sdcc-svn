@@ -97,9 +97,6 @@ extern unsigned long int strtoul(const char nptr[restrict static 1], char **rest
 extern float atof (const char *nptr);
 extern int atoi (const char *nptr);
 extern long int atol (const char *nptr);
-#ifdef __SDCC_LONGLONG
-extern long long int atoll (const char *nptr);
-#endif
 extern long int strtol(const char *nptr, char **endptr, int base);
 extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
 #endif
@@ -109,10 +106,6 @@ extern void __uitoa(unsigned int, _STRING_SPEC char *, unsigned char);
 extern void __itoa(int, _STRING_SPEC char *, unsigned char);
 extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
 extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
-
-void _MALLOC_SPEC *_calloc1 (size_t size);
-size_t memfree (void);
-size_t memfreemax (void);
 
 #if defined(__SDCC_pic14)
 
@@ -146,6 +139,11 @@ void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
 void _MALLOC_SPEC *malloc (size_t size);
 void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
 
+/* SDCC extensions */
+void _MALLOC_SPEC *_calloc1 (size_t size);
+size_t memfree (void);
+size_t memfreemax (void);
+
 #if __STDC_VERSION__ >= 201112L
 inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 {
@@ -155,6 +153,21 @@ inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 #endif
 
 extern void free (void _MALLOC_SPEC *ptr);
+
+#if __STDC_VERSION__ >= 202311L
+inline void free_sized(void _MALLOC_SPEC *ptr, size_t size)
+{
+  (void)size;
+  free (ptr);
+}
+
+inline void free_aligned_sized(void _MALLOC_SPEC *ptr, size_t alignment, size_t size)
+{
+  (void)alignment;
+  (void)size;
+  free (ptr);
+}
+#endif
 
 /* Searching and sorting utilities (ISO C11 7.22.5) */
 extern void *bsearch(const void *key, const void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
@@ -167,6 +180,9 @@ int abs(int j) __preserves_regs(b, c, iyl, iyh);
 int abs(int j);
 #endif
 long int labs(long int j);
+#if __STDC_VERSION__ >= 199901L
+//long long int llabs(long long int j);
+#endif
 
 /* C2y Integer arithmetic functions */
 #if __STDC_VERSION__ > 202311L

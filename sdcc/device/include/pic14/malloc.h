@@ -43,7 +43,12 @@
 
 #define ALLOC_FLAG      0x80
 
-/* memory block header, max size 127 bytes, 126 usable */
+/*
+ * Structure of memory block header:
+ * bit 7 (MSB): allocated flag
+ * bits 0-6: pointer to next block (max length: 126)
+ *
+ */
 typedef union {
   unsigned char datum;
   struct {

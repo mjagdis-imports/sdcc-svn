@@ -63,6 +63,12 @@
 	  device/lib/pic14/malloc.c,
 	  device/lib/pic14/realloc.c:
 	  Fix pic14 malloc include files.
+	* device/include/pic14/malloc.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/lib/Makefile.in:
+	  More PIC malloc cleanups.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
