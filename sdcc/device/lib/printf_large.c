@@ -438,7 +438,6 @@ _print_format (pfn_outputchar pfn, void* pvoid, const char *format, va_list ap)
   _Bool   prefix_sign;
   _Bool   prefix_space;
   _Bool   signed_argument;
-  _Bool   char_argument;
   _Bool   long_argument;
   _Bool   float_argument;
 #ifdef __SDCC_STACK_AUTO
@@ -720,15 +719,7 @@ get_conversion_spec:
         unsigned char MEM_SPACE_BUF_PP *pstore = &store[5];
 
         // store value in byte[0] (LSB) ... byte[3] (MSB)
-        if (char_argument)
-        {
-          value.l = va_arg(ap, char);
-          if (!signed_argument)
-          {
-            value.l &= 0xFF;
-          }
-        }
-        else if (long_argument)
+        if (long_argument)
         {
           value.l = va_arg(ap, long);
         }
