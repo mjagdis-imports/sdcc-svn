@@ -408,9 +408,9 @@ vfprintf (FILE * stream, const char *fmt, va_list ap)
               if (radix)
                 {
                   if (nosign)
-                    ultoa (val, buffer + 1, radix);
+                    __ultoa (val, buffer + 1, radix);
                   else
-                    ltoa (val, buffer + 1, radix);
+                    __ltoa (val, buffer + 1, radix);
 #ifdef SIGN_MODIFIERS
                   if (printsign && (*str != '-'))
                     {

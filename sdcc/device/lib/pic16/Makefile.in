@@ -96,7 +96,6 @@ PORT_LIBC = \
   ldiv \
   llabs \
   lldiv \
-  ltoa \
   malloc \
   mblen \
   mbrlen \

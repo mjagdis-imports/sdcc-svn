@@ -60,6 +60,21 @@
 #define _MALLOC_SPEC
 #endif
 
+// FIXME: understand if we need both _MALLOC_SPEC and HEAPSPACE
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define HEAPSPACE __xdata
+#elif defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15)
+#define HEAPSPACE __near
+#else
+#define HEAPSPACE
+#endif
+
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _STRING_SPEC	__data
+#else
+#define _STRING_SPEC
+#endif
+
 #define RAND_MAX 32767
 
 #define MB_CUR_MAX 4
@@ -92,10 +107,10 @@ extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
 #endif
 
 /* SDCC extensions */
-extern void __uitoa(unsigned int, char *, unsigned char);
-extern void __itoa(int, char *, unsigned char);
-extern void __ultoa(unsigned long, char *, unsigned char);
-extern void __ltoa(long, char *, unsigned char);
+extern void __uitoa(unsigned int, _STRING_SPEC char *, unsigned char);
+extern void __itoa(int, _STRING_SPEC char *, unsigned char);
+extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
+extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
 
 #if defined(__SDCC_pic14)
 

@@ -35,6 +35,14 @@
 	  Remove duplicate lines.
 	* support/regression/MakeList:
 	  Add large return tests to the PIC14 exclusion list.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/__itoa.c,
+	  device/lib/__ltoa.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/vfprintf.c:
+	  Make PIC16 use the shared itoa and ltoa.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

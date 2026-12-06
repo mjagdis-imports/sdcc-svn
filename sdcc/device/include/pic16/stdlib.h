@@ -34,8 +34,6 @@
 
 #pragma library c
 
-//#include <stdint.h>
-
 #if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_ds400) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) && !defined(__SDCC_huc6280) && !defined(__SDCC_pic14) && !defined(__SDCC_pic16) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15)
 #define __reentrant
 #endif
@@ -60,6 +58,21 @@
 #define _MALLOC_SPEC	__data
 #else
 #define _MALLOC_SPEC
+#endif
+
+// FIXME: understand if we need both _MALLOC_SPEC and HEAPSPACE
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define HEAPSPACE __xdata
+#elif defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15)
+#define HEAPSPACE __near
+#else
+#define HEAPSPACE
+#endif
+
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _STRING_SPEC	__data
+#else
+#define _STRING_SPEC
 #endif
 
 #define RAND_MAX 32767
@@ -91,18 +104,10 @@ extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
 #endif
 
 /* SDCC extensions */
-extern void __uitoa(unsigned int, char *, unsigned char);
-extern void __itoa(int, char *, unsigned char);
-extern void __ultoa(unsigned long, char *, unsigned char);
-extern void __ltoa(long, char *, unsigned char);
-
-/* convert an unsigned/signed integer to ASCII string */
-void uitoa (unsigned int, __data char *, unsigned char);
-void itoa (int, __data char*, unsigned char);
-
-/* convert an unsigned/signed long integer to ASCII string */
-void ultoa (unsigned long, __data char *, unsigned char);
-void ltoa (long, __data char*, unsigned char);
+extern void __uitoa(unsigned int, _STRING_SPEC char *, unsigned char);
+extern void __itoa(int, _STRING_SPEC char *, unsigned char);
+extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
+extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
 
 /* helper functions: convert a float to ASCII string */
 extern char x_ftoa (float, __data char *, unsigned char, unsigned char);
@@ -110,13 +115,15 @@ extern char x_ftoa (float, __data char *, unsigned char, unsigned char);
 /* George M. Gallant's version of ftoa() */
 extern void g_ftoa (__data char *, float, char);
 
+void _MALLOC_SPEC *_calloc1 (size_t size);
+size_t memfree (void);
+size_t memfreemax (void);
+
 /* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
 int rand(void);
 void srand(unsigned int seed);
 
 /* Memory management functions (ISO C11 7.22.3) */
-
-void _MALLOC_SPEC *_calloc1 (size_t size);
 void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
 void _MALLOC_SPEC *malloc (size_t size);
 void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
@@ -131,8 +138,20 @@ inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 
 extern void free (void _MALLOC_SPEC *ptr);
 
-size_t memfree (void);
-size_t memfreemax (void);
+#if __STDC_VERSION__ >= 202311L
+inline void free_sized(void _MALLOC_SPEC *ptr, size_t size)
+{
+  (void)size;
+  free (ptr);
+}
+
+inline void free_aligned_sized(void _MALLOC_SPEC *ptr, size_t alignment, size_t size)
+{
+  (void)alignment;
+  (void)size;
+  free (ptr);
+}
+#endif
 
 /* Searching and sorting utilities (ISO C11 7.22.5) */
 extern void *bsearch(const void *key, const void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *) __reentrant);
@@ -169,7 +188,6 @@ typedef struct
 	long int rem;
 } ldiv_t;
 
-//#if __STDC_VERSION__ >= 199901L
 typedef struct
 {
 	long long int quot;
