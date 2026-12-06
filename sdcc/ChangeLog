@@ -1,3 +1,8 @@
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pic16/glue.c:
+	  pic16 inline function handling fix for bug #4122, patch by zeynelsagcan.
+
 2026-12-06 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/include/pic14/stdlib.h,
