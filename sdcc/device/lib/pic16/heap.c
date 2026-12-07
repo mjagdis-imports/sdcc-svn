@@ -30,63 +30,65 @@
 #include <malloc.h>
 #include <string.h>
 
-_malloc_rec _MALLOC_SPEC *_malloc_heap = NULL;
+_malloc_rec _MALLOC_SPEC *__sdcc_heap = NULL;
 
-void _initHeap (void _MALLOC_SPEC *ptr, size_t size)
+unsigned char __sdcc_heapinit(void _MALLOC_SPEC *ptr, size_t heapsize)
 {
-    _malloc_rec _MALLOC_SPEC *head;
-    size_t used_size = 0;
-    size_t block_size;
-
-    if (ptr == NULL || size == 0)
+  _malloc_rec _MALLOC_SPEC *head;
+  size_t used_size = 0;
+  size_t block_size;
+  
+  if (ptr == NULL || heapsize == 0 || heapsize > MAX_HEAP_SIZE)
     {
-        _malloc_heap = NULL;
-        return;
+      __sdcc_heap = NULL;
+      return false;
     }
 
-    _malloc_heap = (_malloc_rec __data *)ptr;
-    head = _malloc_heap;
-    /* we need one byte as the end of block list marker */
-    size--;
+  __sdcc_heap = (_malloc_rec _MALLOC_SPEC *)ptr;
+  head = __sdcc_heap;
+  /* we need one byte as the end of block list marker */
+  heapsize--;
+   
+  while (used_size < heapsize)
+    {
+      /* a guess of the next block size */
+      block_size = (heapsize - used_size); /* thus: block_size > 0 */
+      if (block_size > MAX_BLOCK_SIZE)
+        block_size = MAX_BLOCK_SIZE;
+      
+      /* now we can create the block */
+      head->datum = block_size;
+      head = NEXTREC(head);
 
-    while (used_size < size) {
-        /* a guess of the next block size */
-        block_size = (size - used_size); /* thus: block_size > 0 */
-        if (block_size > MAX_BLOCK_SIZE)
-	    block_size = MAX_BLOCK_SIZE;
- 
-        /* now we can create the block */
-        head->datum = block_size;
-        head = NEXTREC(head);
- 
-        used_size += block_size;
+      used_size += block_size;
     }
 
     /* mark end of block list */
     head->datum = 0;
+    return true;
 }
 
 /* try to allocate a block from the heap of at least size bytes,
  * merging adjacent blocks if necessary.
  * if ptr is not NULL, it may be included into the merged blocks.
  */
-void __data *_allocateHeap (void __data *ptr, size_t size)
+void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size)
 {
-    _malloc_rec __data *current_head, *next_head, *realloc_head;
+    _malloc_rec _MALLOC_SPEC *current_head, *next_head, *realloc_head;
     size_t block_size;
-
-    if (_malloc_heap == NULL)
-        return ((void __data *)NULL);
-
+  
+    if (__sdcc_heap == NULL)
+        return ((void _MALLOC_SPEC *)NULL);
+  
     if (size >= MAX_BLOCK_SIZE)
-        return ((void __data *)NULL);
+        return ((void _MALLOC_SPEC *)NULL);
 
     if (ptr)
         realloc_head = PTR2REC(ptr);
     else
         realloc_head = NULL;
-
-    current_head = next_head = _malloc_heap;
+            
+    current_head = next_head = __sdcc_heap;
     block_size = 0;
     size++;
     while (next_head->datum != 0)
@@ -102,13 +104,13 @@ void __data *_allocateHeap (void __data *ptr, size_t size)
                     memmove (REC2PTR(current_head), ptr, realloc_head->bits.count - 1);
                     if (next_head != realloc_head)
                         realloc_head->bits.alloc = 0;
-                }
+        }
                 current_head->datum = ALLOC_FLAG + size;
                 if (block_size > size)
                 {
                     next_head = NEXTREC(current_head);
                     next_head->datum = block_size - size;
-                }
+    }
                 return REC2PTR(current_head);
             }
             next_head = NEXTREC(next_head);
