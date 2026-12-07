@@ -2,8 +2,6 @@
    malloc.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -29,10 +27,11 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
+#include <stdlib.h>
 #include <malloc.h>
 
 void _MALLOC_SPEC *malloc (size_t size)
 {
-    return _allocateHeap (NULL, size);
+    return __sdcc_alloc (NULL, size);
 }
 

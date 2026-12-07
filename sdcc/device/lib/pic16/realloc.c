@@ -2,6 +2,7 @@
    realloc.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -29,54 +30,52 @@
 #include <stdlib.h>
 #include <malloc.h>
 
-void _MALLOC_SPEC *realloc(void _MALLOC_SPEC *mblock, size_t len)
+void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size)
 {
-  _malloc_rec _MALLOC_SPEC *pHeap;			/* pointer to block header */
-  _malloc_rec _MALLOC_SPEC *temp;
-  unsigned char bLen;			/* size of block  */
-
-  if(len >= MAX_BLOCK_SIZE)
-    return ((unsigned char _MALLOC_SPEC *)0);
-
-  /* if mblock is NULL, then same as malloc */
-  if(!mblock)
-    return (malloc(len));
+    _malloc_rec _MALLOC_SPEC *current_head, *next_head;
+    size_t current_size;
 
   /* if len is 0 */
-  if(len == 0) {
-    free(mblock);
+  if(size == 0) {
+    free(ptr);
     return ((unsigned char _MALLOC_SPEC *)0);
   }
-  
-  pHeap = (_malloc_rec _MALLOC_SPEC *)((unsigned int)mblock - 1);
-  bLen = pHeap->bits.count;
 
-  /* block too small for len bytes + 1 byte header <===> bLen < len + 1 <===> blen <= len */
-  if (bLen <= len) {
-    /* so, new segment has size bigger than the old one, we can return a
-     * valid pointer only when after the block there is an empty block that
-     * can be merged to produce a new block of the requested size, otherwise
-     * we return NULL */
-    temp = _mergeHeapBlock(pHeap, len);
-
-    if(!temp) {
-      /* no could not find a valid block, return NULL */
-      return ((unsigned char _MALLOC_SPEC *)0);
+    if (ptr)
+    {
+        current_head = PTR2REC(ptr);
+        current_size = current_head->bits.count - 1;
+        /* not changing the size */
+        if (size == current_size)
+            return ptr;
+        /* reduce the size of the block */
+        if (size < current_size)
+        {
+            current_head->bits.count = size + 1;
+            next_head = NEXTREC(current_head);
+            next_head->datum = current_size - size;
+            return ptr;
+  }
+        /* increase the size of the block */
+        next_head = NEXTREC(current_head);
+        while (next_head->bits.alloc == 0 && next_head->bits.count > 0)
+        {
+            current_size += next_head->bits.count;
+            if (size <= current_size)
+            {
+                current_head->bits.count = size + 1;
+                if (size < current_size)
+                {
+                    next_head = NEXTREC(current_head);
+                    next_head->datum = current_size - size;
     }
-
-    //pHeap = temp; /* temp == pHeap */
-    bLen = pHeap->bits.count;
+                return ptr;
+  }
+            next_head = NEXTREC(next_head);
+        }
   }
 
-  len++; /* increase to also count the header */
-  
-  if(bLen > len) {
-    /* new segment is smaller than the old one (or the merged one), that's easy! */
-    pHeap->bits.count = len;
-    temp = (_malloc_rec _MALLOC_SPEC *)((unsigned int)pHeap + len);
-    temp->bits.alloc = 0;
-    temp->bits.count = bLen - len;
-  }
-
-  return (mblock);
+    /* reallocation needed */
+    return __sdcc_alloc (ptr, size);
 }
+

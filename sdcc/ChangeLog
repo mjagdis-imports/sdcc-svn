@@ -155,6 +155,20 @@
 	  device/lib/pic16/Makefile.in,
 	  device/lib/pic16/vfprintf.c:
 	  Make PIC16 use the shared itoa and ltoa.
+	* device/include/pic14/malloc.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/calloc.c,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/idata.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Unify PIC malloc implementation.
 
 2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

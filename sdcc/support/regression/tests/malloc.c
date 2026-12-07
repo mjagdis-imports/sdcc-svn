@@ -137,7 +137,7 @@ testMalloc (void)
 
 
 #if defined(__SDCC_pic14) || defined(__SDCC_pic16)
-  _initHeap (heap, sizeof heap);
+  __sdcc_heapinit(heap, sizeof heap);
 #endif
 
 #ifndef PORT_HOST
