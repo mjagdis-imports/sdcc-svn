@@ -305,6 +305,9 @@ def parseInputfile(inputfilename):
 
     # Find the test cases and tests in this file
     for line in inputfile.readlines():
+        if line.lstrip().startswith("//"):
+            linenumber += 1
+            continue
 
         # See if a new testcase is being defined
         p = line.find("TEST")
@@ -316,7 +319,7 @@ def parseInputfile(inputfilename):
         # See if a new test is being defined
         for testtype in ["ERROR", "WARNING", "IGNORE"]:
             p = line.find(testtype);
-            if p>=0 and not line.startswith('//'):
+            if p>=0:
                 # Found a test definition
                 qualifier = line[p+len(testtype):].strip()
                 p = qualifier.find("*/")
@@ -333,7 +336,7 @@ def parseInputfile(inputfilename):
         # DIAG(SDCC, 316) additionally requires a particular diagnostic code.
         # Keep ERROR/WARNING annotations to check its severity as well.
         for condition, code in re.findall(r"/\*\s*DIAG\(([^,]+),\s*(\d+)\)\s*\*/", line):
-            if evalQualifier(condition):
+            if testname and evalQualifier(condition):
                 if linenumber not in testcases[testname]:
                     testcases[testname][linenumber] = []
                 testcases[testname][linenumber].append(("DIAG", int(code)))

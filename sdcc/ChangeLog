@@ -1,10 +1,18 @@
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/valdiag/valdiag.py (parseInputfile): Ignore line-comment
+	  examples and DIAG annotations outside a test case.
+	* support/valdiag/tests/bug-4118.c: Add a diagnostic annotation
+	  in a comment before the first test case in an existing file to
+	  verify the fix.
+
 2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/asconaead128.c.in,
 	  support/regression/tests/asconhash256.c.in:
 	  Enable Ascon tests for z80, where they now pass.
 
-2026-10-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCC.y: Diagnose invalid parameter storage classes through typedef
 	  types. Clear the invalid constexpr marker to prevent crashes when the

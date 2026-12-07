@@ -1,4 +1,5 @@
 /* Invalid constexpr parameters must diagnose and recover without a crash. */
+// The annotation /* DIAG(SDCC, 198) */ checks the diagnostic number.
 #ifdef __SDCC
 #pragma std_c23
 #endif
