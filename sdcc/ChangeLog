@@ -116,6 +116,8 @@
 	  device/lib/pic14/regular/Makefile.in
 	  device/lib/pic14/enhanced/Makefile.in
 	  Rename memmisc.c to heap.c for PIC14 and PIC16.
+	* support/regression/tests/bug-3675.c:
+	  Enable test for ds390.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
