@@ -82,6 +82,9 @@
 	  device/include/pic16/stdlib.h,
 	  device/lib/Makefile.in:
 	  More PIC malloc cleanups.
+	* device/lib/z80-common/_divuint.s,
+	  device/lib/z80-common/_divuchar.s:
+	  Fix bug #4300.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
