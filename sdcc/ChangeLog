@@ -1,3 +1,9 @@
+2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/asconaead128.c.in,
+	  support/regression/tests/asconhash256.c.in:
+	  Enable Ascon tests for z80, where they now pass.
+
 2026-10-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCC.y: Diagnose invalid parameter storage classes through typedef
