@@ -126,6 +126,8 @@
 	  Enable tests for mos6502.
 	* device/include/math.h:
 	  Fix mos6502 regression.
+	* support/regression/MakeList:
+	  Disable tests due to lack of memory.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

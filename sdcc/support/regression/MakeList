@@ -81,7 +81,6 @@ EXCLUDE_pdk13 += \
 	tst_bug-3563 \
 	tst_bug-3564 \
 	tst_bug-3567 \
-	tst_bug-3606 \
 	tst_bug-3717 \
 	tst_bug-3728 \
 	tst_bug-3729 \
@@ -134,6 +133,7 @@ EXCLUDE_ARCH_pdk += \
 	tst_bug-2756 \
 	tst_bug-3097 \
 	tst_bug-3129 \
+	tst_bug-3606 \
 	tst_bug-4309 \
 	tst_bug-4313 \
 	tst_lonesha256 \
@@ -145,10 +145,15 @@ EXCLUDE_ARCH_pdk += \
 EXCLUDE_mcs51-small += \
 	tst_bug-2208 \
 	tst_bug-2756 \
+	tst_bug-3606 \
 	tst_bug-3873
 
 EXCLUDE_mcs51-small-stack-auto += \
+	tst_bug-3606 \
 	tst_bug-2208
+
+EXCLUDE_mcs51-medium += \
+	tst_bug-3606
 
 EXCLUDE_ARCH_mos6502 += \
 	tst_bug-3129
@@ -160,6 +165,7 @@ EXCLUDE_ds390 += \
 	tst_bug-3129
 
 EXCLUDE_ARCH_pic += \
+	tst_bug-3606 \
 	tst_sieve
 
 ###############################################
