@@ -121,6 +121,9 @@
 	* support/regression/tests/bug-3003.c,
 	  support/regression/tests/bug-3165.c:
 	  Enable tests for PIC.
+	* support/regression/tests/bug-3606.c,
+	  support/regression/tests/memory.c.in:
+	  Enable tests for mos6502.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
