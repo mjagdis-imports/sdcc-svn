@@ -1908,7 +1908,13 @@ operandFromAst (ast * tree, int lvl, bool convert_sym_to_ptr)
   switch (tree->type)
     {
     case EX_OP:
-      return ast2iCode (tree, lvl + 1);
+      {
+        operand *op = ast2iCode (tree, lvl + 1);
+        /* Conditional aggregate values have an allocated backing object. */
+        if (op && IS_TRUE_SYMOP (op) && IS_STRUCT (operandType (op)))
+          return operandFromSymbol (OP_SYMBOL (op), convert_sym_to_ptr);
+        return op;
+      }
       break;
 
     case EX_VALUE:
@@ -3494,6 +3500,41 @@ geniCodeConditional (ast * tree, int lvl)
   operand *result = newiTempOperand (tree->ftype, 0);
   operand *opTrue, *opFalse;
 
+  if (IS_STRUCT (tree->ftype))
+    {
+      /* Aggregate iTemps hold addresses, not aggregate values. Copy the
+         selected value into an automatic object, as for aggregate calls. */
+      symbol *sym = newSymbol (genSymName (tree->level), 1);
+      sym->type = copyLinkChain (tree->ftype);
+      sym->etype = getSpec (sym->type);
+      SPEC_SCLS (sym->etype) = S_AUTO;
+      SPEC_OCLS (sym->etype) = NULL;
+      SPEC_EXTR (sym->etype) = 0;
+      SPEC_STAT (sym->etype) = 0;
+      SPEC_CONST (sym->etype) = 0;
+      SPEC_VOLATILE (sym->etype) = 0;
+      sym->addrtaken = 1;
+      addSym (SymbolTab, sym, sym->name, sym->level, sym->block, false);
+      int stack = allocVariables (sym);
+      currFunc->stack += options.useXstack ? 0 : stack;
+      currFunc->xstack += options.useXstack ? stack : 0;
+
+      ast *trueCopy = newNode ('=', newAst_VALUE (symbolVal (sym)), astTrue);
+      ast *falseCopy = newNode ('=', newAst_VALUE (symbolVal (sym)), astFalse);
+      trueCopy->filename = falseCopy->filename = tree->filename;
+      trueCopy->lineno = falseCopy->lineno = tree->lineno;
+
+      ic = newiCodeCondition (geniCodeRValue (cond, false), NULL, falseLabel);
+      ADDTOCHAIN (ic);
+      ast2iCode (rewriteStructAssignment (trueCopy), lvl + 1);
+      geniCodeGoto (exitLabel);
+      geniCodeLabel (falseLabel);
+      ast2iCode (rewriteStructAssignment (falseCopy), lvl + 1);
+      geniCodeLabel (exitLabel);
+
+      return operandFromSymbol (sym, false);
+    }
+
   ic = newiCodeCondition (geniCodeRValue (cond, false), NULL, falseLabel);
   ADDTOCHAIN (ic);
 
@@ -3676,7 +3717,7 @@ geniCodeSEParms (ast *parms, int lvl, sym_link *ftype)
   if (parms->type == EX_OP && parms->opval.op == '[' && IS_STRUCT (parms->ftype)) // Do not dereference pointer to struct.
     parms->opval.op = '+';
 
-  parms->opval.oprnd = geniCodeRValue (ast2iCode (parms, lvl + 1), false);
+  parms->opval.oprnd = geniCodeRValue (operandFromAst (parms, lvl, true), false);
   if (IFFUNC_ISDYNAMICC (ftype)) // Dynamic C passes first param both in register and on stack. Need an iTemp to avoid duplication (and double read of volatile, etc).
     {
       iCode *ic = newiCode ('=', NULL, parms->opval.oprnd);

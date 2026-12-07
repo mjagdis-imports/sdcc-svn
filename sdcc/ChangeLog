@@ -1,3 +1,16 @@
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c, src/SDCCast.h:
+	  Give structure and union conditional results automatic backing
+	  storage and copy only the selected operand (bug #4131).
+	  Preserve the distinction between aggregate objects and addresses
+	  when generating returns and function arguments.
+	* support/regression/tests/bug-4131.c:
+	  Test returns, assignments, members, arguments, nested conditionals
+	  and side effects with small and larger structures and unions.
+	  Keep one-byte structure return checks on PDK14, PDK15 and MCS51
+	  small; omit the larger aggregates on those targets.
+
 2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4144.c:
