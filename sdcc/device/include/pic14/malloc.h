@@ -2,8 +2,6 @@
    malloc.h - dynamic memory allocation header
 
    Copyright (C) 2004, Vangelis Rokas <vrokas AT otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -28,10 +26,6 @@
    not however invalidate any other reasons why the executable file
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
-
-/*
- * WARNING: This file is only for internal use of the PIC14 C library.
- */
 
 #ifndef __MALLOC_H__
 #define __MALLOC_H__
@@ -61,15 +55,10 @@ typedef union {
 #define REC2PTR(r)    ((void _MALLOC_SPEC *)((unsigned int)(r) + 1))
 #define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(r) + (r)->bits.count))
 
-/* this is an external pointer to HEAP. It should be defined in
- * the user's program, or it can be a symbol created by linker */
-extern _malloc_rec _MALLOC_SPEC *_malloc_heap;
-
-/* initialize heap, should be called before any call to malloc/realloc/calloc */
-void _initHeap(void _MALLOC_SPEC *dHeap, size_t heapsize);
+extern _malloc_rec _MALLOC_SPEC *__sdcc_heap;
 
 /* (re)allocate the specified block with the specified size */
-void _MALLOC_SPEC *_allocateHeap (void _MALLOC_SPEC *ptr, size_t size);
+void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size);
 
 #endif
 

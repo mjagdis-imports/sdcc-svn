@@ -85,6 +85,16 @@
 	* device/lib/z80-common/_divuint.s,
 	  device/lib/z80-common/_divuchar.s:
 	  Fix bug #4300.
+	* device/include/math.h,
+	  device/include/stdarg.h,
+	  device/include/stdint.h,
+	  device/include/stdlib.h,
+	  device/include/pic14/math.h,
+	  device/include/pic14/stdarg.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/pic16/string.h:
+	  Make PIC14 and PIC16 use common headers.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

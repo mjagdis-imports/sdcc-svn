@@ -1,10 +1,11 @@
 /*-------------------------------------------------------------------------
    stdlib.h - General utilities (ISO C 11 7.22)
 
-   Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-   Copyright (C) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
-   Copyright (C) 2016, Philipp Klaus Krause, pkk@spth.de
-   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
+   Copyright (c) 1998, Sandeep Dutta, sandeep.dutta@usa.net
+   Copyright (c) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
+   Copyright (c) 2016, Philipp Klaus Krause, pkk@spth.de
+   Copyright (c) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
+   Copyright (c) 2026, Gabriele Gorla
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -140,9 +141,13 @@ void _MALLOC_SPEC *malloc (size_t size);
 void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
 
 /* SDCC extensions */
-void _MALLOC_SPEC *_calloc1 (size_t size);
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+/* initialize heap, should be called before any call to malloc/realloc/calloc */
+unsigned char __sdcc_heapinit(void _MALLOC_SPEC *ptr, size_t heapsize);
+void _MALLOC_SPEC *__calloc (size_t size);
 size_t memfree (void);
 size_t memfreemax (void);
+#endif
 
 #if __STDC_VERSION__ >= 201112L
 inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
