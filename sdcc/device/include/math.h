@@ -67,7 +67,7 @@ union float_long
 #define _FLOAT_FUNC_REENTRANT
 #elif (defined(__SDCC_mos6502) || defined(__SDCC_mos65c02) || defined(__SDCC_huc6280) || defined(__SDCC_s08) || defined(__SDCC_hc08)) && !defined(__SDCC_STACK_AUTO)
 #define _FLOAT_FUNC_REENTRANT
-//#define _FLOAT_NON_REENTRANT
+#define _FLOAT_NON_REENTRANT
 // put the parameters in ZP for MOS6502 and HC08
 #undef _NEAR
 #define _NEAR __data

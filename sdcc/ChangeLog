@@ -124,6 +124,8 @@
 	* support/regression/tests/bug-3606.c,
 	  support/regression/tests/memory.c.in:
 	  Enable tests for mos6502.
+	* device/include/math.h:
+	  Fix mos6502 regression.
 
 2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
