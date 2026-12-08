@@ -1,3 +1,8 @@
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/linksrc/lkrloc3.c:
+	  Fix remaining K&C-style use in sdas.
+
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
