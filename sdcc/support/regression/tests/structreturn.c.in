@@ -7,7 +7,7 @@
 #include <testfwk.h>
 
 #if !defined( __SDCC_pdk13) && !defined( __SDCC_pdk14) // Lack of memory
-#if !defined(SDCC_MOS) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // struct return of size >8 not supported
+#if !defined(SDCC_MOS) // struct return of size >8 not supported
 struct s
 {
 	{type} a;
@@ -64,7 +64,7 @@ int h2(void)
 void testRet (void)
 {
 #if !defined( __SDCC_pdk13) && !defined( __SDCC_pdk14) // Lack of memory
-#if !defined(SDCC_MOS) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // struct return of size >8 not supported
+#if !defined(SDCC_MOS) // struct return of size >8 not supported
 	ASSERT (g1() == 3);
 	ASSERT (g2() == 3);
 	ASSERT (h1() == 2);

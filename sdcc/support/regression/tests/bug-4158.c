@@ -7,7 +7,7 @@
 
 #include <testfwk.h>
 
-#if !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(SDCC_MOS) // struct return not yet supported
+#if !defined(SDCC_MOS) // struct return not yet supported
 struct s
 {
   unsigned char a, b;
@@ -46,7 +46,7 @@ thrice (unsigned char c, unsigned char x)
 void
 testBug (void)
 {
-#if !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(SDCC_MOS) // struct return not yet supported
+#if !defined(SDCC_MOS) // struct return not yet supported
   struct s r;
 
   r = twice (1, 0x10);

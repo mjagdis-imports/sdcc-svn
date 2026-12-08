@@ -1,3 +1,29 @@
+2026-12-08 Lishin <lishin1008@gmail.com>
+
+	* src/hc08/gen.c:
+	  Support struct and union returns larger than 8 bytes on HC08 and S08,
+	  including calls through function pointers (feature request #879).
+	* device/include/inttypes.h,
+	  device/include/stdlib.h,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/imaxdiv.c,
+	  device/lib/lldiv.c,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in:
+	  Enable lldiv and imaxdiv on HC08 and S08.
+	* support/regression/MakeList,
+	  support/regression/tests/bug-4158.c,
+	  support/regression/tests/div.c,
+	  support/regression/tests/dynamiccstructret.c.in,
+	  support/regression/tests/funptrsstructreturn.c.in,
+	  support/regression/tests/gcc-torture-execute-struct-ret-1.c,
+	  support/regression/tests/largeoddstruct.c.in,
+	  support/regression/tests/structreturn-large.c,
+	  support/regression/tests/structreturn.c.in:
+	  Enable struct return tests on HC08 and S08. Add coverage for large
+	  returns, including a call with a 16-bit register argument followed
+	  by a 9-byte struct argument.
+
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* device/lib/pic16/free.c:

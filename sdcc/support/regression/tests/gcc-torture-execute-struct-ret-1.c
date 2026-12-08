@@ -36,8 +36,8 @@ X X1 = {"abcdefghijklmnopqrstuvwxyzABCDEF", 'G'};
 X X2 = {"123",'9'};
 X X3 = {"return-return-return",'R'};
 
-/* ds390 needs __reentrant for this indirect call with many arguments. */
-#if defined(__SDCC_ds390)
+/* ds390, hc08 and s08 need __reentrant for this indirect call with many arguments. */
+#if defined(__SDCC_ds390) || defined(__SDCC_hc08) || defined(__SDCC_s08)
 #define STRUCT_RET_REENTRANT __reentrant
 #else
 #define STRUCT_RET_REENTRANT
