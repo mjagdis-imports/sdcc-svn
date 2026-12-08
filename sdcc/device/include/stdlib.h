@@ -142,16 +142,16 @@ inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 }
 #endif
 
-extern void free (void _MALLOC_SPEC *ptr);
+extern void free (void *ptr);
 
 #if __STDC_VERSION__ >= 202311L
-inline void free_sized(void _MALLOC_SPEC *ptr, size_t size)
+inline void free_sized(void *ptr, size_t size)
 {
   (void)size;
   free (ptr);
 }
 
-inline void free_aligned_sized(void _MALLOC_SPEC *ptr, size_t alignment, size_t size)
+inline void free_aligned_sized(void *ptr, size_t alignment, size_t size)
 {
   (void)alignment;
   (void)size;

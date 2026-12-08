@@ -27,7 +27,7 @@ void testBug(void)
   __sdcc_heapinit(heap, sizeof heap);
 #endif
 
-        int _MALLOC_SPEC *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
+        int *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
 
 	buffer[0] = 23;
 	buffer[1] = 42;

@@ -1,3 +1,11 @@
+2026-12-07 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/stdlib.h,
+	  device/lib/free.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Make free() take generic pointers.
+
 2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCicode.c, src/SDCCast.h:
