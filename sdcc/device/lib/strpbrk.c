@@ -33,18 +33,14 @@
 char *
 strpbrk (const char *string, const char *control ) 
 {
-	const char *ret = NULL;
-	register char ch;
+  register char ch;
 
-	while (ch = *control)
-	{
-		const char * p = strchr(string, ch);
-		if (p != NULL && (ret == NULL || p < ret))
-		{
-			ret = p;
-		}
-		control++;
-	}
+  while(ch = *string)
+    {
+      if (strchr (control, ch))
+        return (char *)string;
+      string++;
+    }
 
-	return (char *)ret;
+  return NULL;
 }

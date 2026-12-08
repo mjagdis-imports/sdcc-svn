@@ -1,5 +1,8 @@
 /* Return-context conversion of constexpr integer initialisers to float. */
 #include <testfwk.h>
+
+#include <limits.h>
+
 #ifdef __SDCC
 #pragma std_c23
 #elif __STDC_VERSION__ < 202311L
@@ -41,8 +44,12 @@ negativeChar(void)
 static float
 negativeBitInt(void)
 {
+#if BITINT_MAXWIDTH >= 17 // Some compilers advertise C23 support, but lack the mandatory support for _BitInt(17) (e.g. SDCC 4.6.0 for pic14/pic16, GCC 15.2.0 for ppc64)
   constexpr float value = (_BitInt(17))-5;
   return value;
+#else
+  return -5.0f;
+#endif
 }
 
 static float

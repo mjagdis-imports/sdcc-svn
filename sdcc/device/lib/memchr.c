@@ -31,7 +31,7 @@
 #undef memchr /* Avoid conflict with C23 macro */
 
 void *
-memchr (const void *s, int c, size_t n)
+memchr (const void *s, STD_STRING_TYPE c, size_t n)
 {
   unsigned char *p = (unsigned char *)s;
   unsigned char *end = p + n;

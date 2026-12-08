@@ -30,7 +30,7 @@
 #include <string.h>
 
 void *
-memrchr (cont void *s, char c, size_t count)
+memrchr (cont void *s, STD_STRING_TYPE c, size_t count)
 {
   if (!count)
     return NULL;

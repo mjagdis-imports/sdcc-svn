@@ -55,7 +55,7 @@ extern header_t *HEAPSPACE __sdcc_heap_free;
 void __sdcc_heap_init(void);
 
 #if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void HEAPSPACE *realloc(void *ptr, size_t size)
+void HEAPSPACE *realloc(void HEAPSPACE *ptr, size_t size)
 #else
 void *realloc(void *ptr, size_t size)
 #endif

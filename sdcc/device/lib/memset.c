@@ -33,20 +33,14 @@
 
 #undef memset /* Avoid conflict with builtin memset() in Z80 and some related ports */
 
-#ifdef __SDCC_BROKEN_STRING_FUNCTIONS
-void *memset (void *s, unsigned char c, size_t n)
-#else
-void *memset (void *s, int c, size_t n)
-#endif
+void *memset (void *s, STD_STRING_TYPE c, size_t n)
 {
-  register size_t sz = n;
-  if (sz != 0)
+  register unsigned char *ret = s;
+
+  while (n--)
     {
-      register char *dst = s;
-      register char data = (char)c;
-      do {
-        *dst++ = data;
-      } while (--sz);
+      *(unsigned char *)ret = c;
+      ++ret;
     }
 
   return s;

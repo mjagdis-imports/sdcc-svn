@@ -2,8 +2,6 @@
    realloc.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -29,12 +27,19 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <stdlib.h>
+#include <malloc.h>
 
-void __data *realloc (void __data *ptr, size_t size)
+void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size)
 {
-    _malloc_rec __data *current_head, *next_head;
+    _malloc_rec _MALLOC_SPEC *current_head, *next_head;
     size_t current_size;
+
+  /* if len is 0 */
+  if(size == 0) {
+    free(ptr);
+    return ((unsigned char _MALLOC_SPEC *)0);
+  }
 
     if (ptr)
     {
@@ -71,6 +76,6 @@ void __data *realloc (void __data *ptr, size_t size)
     }
 
     /* reallocation needed */
-    return _allocateHeap (ptr, size);
+    return __sdcc_alloc (ptr, size);
 }
 

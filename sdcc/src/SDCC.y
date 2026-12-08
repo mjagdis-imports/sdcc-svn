@@ -1852,9 +1852,14 @@ parameter_declaration
    : declaration_specifiers declarator
         {
           symbol *loop;
+          sym_link *spec = getSpec ($1);
 
-          if (IS_SPEC ($1) && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC ($1))
-            werror (E_STORAGE_CLASS_FOR_PARAMETER, $2->name);
+          if (spec && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC (spec))
+            {
+              werror (E_STORAGE_CLASS_FOR_PARAMETER, $2->name);
+              /* An invalid parameter has no constexpr initialiser. */
+              SPEC_CONSTEXPR (spec) = 0;
+            }
           pointerTypes ($2->type, $1);
           if (IS_SPEC ($2->etype))
             SPEC_NEEDSPAR($2->etype) = 0;
@@ -1870,10 +1875,12 @@ parameter_declaration
         {
           /* go to the end of the list */
           sym_link *p;
+          sym_link *spec = getSpec ($1);
 
-          if (IS_SPEC ($1) && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC ($1))
+          if (spec && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC (spec))
             {
               werror (E_STORAGE_CLASS_FOR_PARAMETER, "type name");
+              SPEC_CONSTEXPR (spec) = 0;
             }
           pointerTypes ($2,$1);
           for (p = $2; p && p->next; p = p->next)
@@ -1894,12 +1901,17 @@ parameter_declaration
         }
    | declaration_specifiers  /* analogous to type_name */
         {
+          sym_link *spec = getSpec ($1);
+
           if (IS_VOID ($1) &&
             (SPEC_EXTR ($1) || SPEC_STAT ($1) || SPEC_SCLS ($1) == S_AUTO || SPEC_SCLS ($1) == S_REGISTER || // No storage class specifier allowed with void
             SPEC_CONST ($1) || SPEC_RESTRICT ($1) || SPEC_VOLATILE ($1) || SPEC_ATOMIC ($1))) // No qualifier allowed with void
             werror (E_VOID_SHALL_BE_LONELY);
-          else if (IS_SPEC ($1) && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC ($1))
-            werror (E_STORAGE_CLASS_FOR_PARAMETER, "type name");
+          else if (spec && !IS_VALID_PARAMETER_STORAGE_CLASS_SPEC (spec))
+            {
+              werror (E_STORAGE_CLASS_FOR_PARAMETER, "type name");
+              SPEC_CONSTEXPR (spec) = 0;
+            }
 
           $$ = newValue ();
           $$->type = $1;
@@ -1985,20 +1997,35 @@ array_abstract_declarator
    ;
 
 function_abstract_declarator
-   : '(' ')'                        { $$ = NULL;}
+   : '(' ')'
+     {
+       $$ = newLink (DECLARATOR);
+       DCL_TYPE ($$) = FUNCTION;
+       if (!options.std_c23)
+         FUNC_NOPROTOTYPE ($$) = true;
+     }
    | direct_abstract_declarator '(' ')' {
      // $1 must be a pointer to a function
      sym_link *p=newLink(DECLARATOR);
      DCL_TYPE(p) = FUNCTION;
-     if (!$1) {
-       // ((void (code *) ()) 0) ()
-       $1=newLink(DECLARATOR);
-       DCL_TYPE($1)=CPOINTER;
-       $$ = $1;
-     }
      $1->next=p;
    }
-   | '(' parameter_type_list ')'    { $$ = NULL;}
+   | '('
+        {
+          NestLevel += LEVEL_UNIT;
+          STACK_PUSH (blockNum, currBlockno);
+          btree_add_child (currBlockno, ++blockNo);
+          currBlockno = blockNo;
+        }
+     parameter_type_list ')'
+     {
+       $$ = newLink (DECLARATOR);
+       DCL_TYPE ($$) = FUNCTION;
+       FUNC_HASVARARGS ($$) = !$3 || IS_VARG ($3);
+       FUNC_ARGS ($$) = $3;
+       NestLevel -= LEVEL_UNIT;
+       currBlockno = STACK_POP (blockNum);
+     }
    | direct_abstract_declarator '('
         {
           NestLevel += LEVEL_UNIT;
@@ -2011,19 +2038,12 @@ function_abstract_declarator
           sym_link *p = newLink(DECLARATOR), *q;
           DCL_TYPE(p) = FUNCTION;
 
-          FUNC_HASVARARGS(p) = IS_VARG($4);
+          FUNC_HASVARARGS(p) = !$4 || IS_VARG($4);
           FUNC_ARGS(p) = $4;
 
           /* nest level was incremented to take care of the parms  */
           NestLevel -= LEVEL_UNIT;
           currBlockno = STACK_POP(blockNum);
-          if (!$1)
-            {
-              /* ((void (code *) (void)) 0) () */
-              $1 = newLink(DECLARATOR);
-              DCL_TYPE($1) = CPOINTER;
-              $$ = $1;
-            }
           for (q = $1; q && q->next; q = q->next);
           q->next = p;
         }

@@ -132,7 +132,16 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                 printTypeChain( sym->type, stderr );
                 fprintf(stderr, "\n");
 #endif
-
+                /* A non-static inline function whose address is used
+                 * may require an external definition. */
+                if (IS_FUNC (sym->type) &&
+                    IFFUNC_ISINLINE (sym->type) &&
+                    !IS_STATIC (sym->etype) &&
+                    !IS_EXTERN (sym->etype) &&
+                    sym->used)
+                  {
+                    checkAddSym (&externs, sym);
+                  }
                 /* if extern then add to externs */
                 if (IS_EXTERN (sym->etype)) {
                         /* reduce overhead while linking by not declaring

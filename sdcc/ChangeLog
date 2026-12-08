@@ -1,3 +1,254 @@
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/pic16/free.c:
+	  Make pic16 free definition match stdlib.h free declaration to make pic16 lib build.
+	* support/regression/tests/bug-2855.c:
+	  Make test work for host again.
+	* support/regression/tests/bug-4315.c:
+	  Partially disable a test for pdk14, due to lack of memory.
+	* configure.ac,
+	  configure:
+	  Check for needed Boost Interval Container Library at configuration time.
+
+2026-12-07 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/stdlib.h,
+	  device/lib/free.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Make free() take generic pointers.
+
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c, src/SDCCast.h:
+	  Give structure and union conditional results automatic backing
+	  storage and copy only the selected operand (bug #4131).
+	  Preserve the distinction between aggregate objects and addresses
+	  when generating returns and function arguments.
+	* support/regression/tests/bug-4131.c:
+	  Test returns, assignments, members, arguments, nested conditionals
+	  and side effects with small and larger structures and unions.
+	  Keep one-byte structure return checks on PDK14, PDK15 and MCS51
+	  small; omit the larger aggregates on those targets.
+
+2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4144.c:
+	  Handle compilers with incomplete (_BitInt) C23 support.
+
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/valdiag/valdiag.py (parseInputfile): Ignore line-comment
+	  examples and DIAG annotations outside a test case.
+	* support/valdiag/tests/bug-4118.c: Add a diagnostic annotation
+	  in a comment before the first test case in an existing file to
+	  verify the fix.
+
+2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/asconaead128.c.in,
+	  support/regression/tests/asconhash256.c.in:
+	  Enable Ascon tests for z80, where they now pass.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y: Diagnose invalid parameter storage classes through typedef
+	  types. Clear the invalid constexpr marker to prevent crashes when the
+	  parameter is used (bug #4118).
+	* support/valdiag/valdiag.py: Support diagnostic-number expectations,
+	  collect multiple diagnostics on one line, and report compiler
+	  segmentation faults as test failures.
+	* support/valdiag/tests/bug-4118.c: Test invalid named, unnamed and
+	  typedef parameters, requiring the parameter storage-class error.
+	* support/regression/tests/bug-4118.c: Test valid parameter values and
+	  local and file-scope constexpr objects.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/valdiag/tests/bug-3358.c:
+	  Test adjustment of an unnamed function parameter declared without
+	  a typedef to the corresponding pointer type (bug #3358).
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* .version: Bump the compiler version to 4.6.7.
+	* doc/sdccman.lyx: Document removal of the legacy function-pointer
+	  type spelling in 4.6.7.
+	* src/SDCC.y (function_abstract_declarator):
+	  Construct bare abstract function types for typeof and typeof_unqual
+	  (bugs #3916, #3917). Preserve parameter scope and variadic information.
+	  Remove the legacy qualifier-only function-pointer support.
+	* support/regression/tests/typeof.c:
+	  Test function types, qualification, reentrancy and parameter order.
+	* support/regression/tests/bug-716242.c:
+	  Remove the two compile-only cases requiring the legacy syntax.
+	  Explain their removal and refer to bug #3916.
+	* support/valdiag/tests/bug-3916.c:
+	  Test function qualification, variadic types, valid address-space
+	  parameters and malformed parameter types. Limit extension tests
+	  to supported compilers and ports, and C23-only tests to C23 mode.
+	* support/valdiag/tests/_Optional-draft-2026-04-17.c:
+	  Enable affected examples and update diagnostic expectations.
+
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pic16/glue.c:
+	  pic16 inline function handling fix for bug #4122, patch by zeynelsagcan.
+	* src/SDCCast.c,
+	  Fix bug #4233, patch by zeynelsagcan.
+	* support/regression/tests/bug-4233.c:
+	  Test for bug #4233.
+
+2026-12-06 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/memmisc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/memmisc.c,
+	  support/regression/tests/malloc.c:
+	  Make PIC malloc follow the standard.
+	* device/lib/mcs51-common/crtxpop.s,
+	  device/lib/mcs51-common/crtxpush.s,
+	  device/lib/mcs51-common/crtxstack.s,
+	  device/lib/mcs51-medium/_mullong.s,
+	  device/lib/mcs51-small-xstack-auto/setjmp.c,
+	  doc/sdccman.lyx:
+	  Fix bug #4321, patch by Matt Mower.
+	* sdas/as8051/i51mch.c,
+	  support/regression/tests/acall_ajmp.c:
+	  Fix bug #4322, patch by Matt Mower.
+	* support/regression/tests/bug-3172.c.in:
+	  Disable test for HuC6280.
+	* device/lib/pic14/calloc.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c:
+	  Fix pic14 malloc include files.
+	* device/include/pic14/malloc.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/lib/Makefile.in:
+	  More PIC malloc cleanups.
+	* device/lib/z80-common/_divuint.s,
+	  device/lib/z80-common/_divuchar.s:
+	  Fix bug #4300.
+	* device/include/math.h,
+	  device/include/stdarg.h,
+	  device/include/stdint.h,
+	  device/include/stdlib.h,
+	  device/include/pic14/math.h,
+	  device/include/pic14/stdarg.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/pic16/string.h:
+	  Make PIC14 and PIC16 use common headers.
+	* device/include/pic14/malloc.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/calloc.c,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/idata.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Unify PIC malloc implementation.
+	* device/lib/pic14/memmisc.c
+	  device/lib/pic16/memmisc.c
+	  device/lib/pic14/heap.c
+	  device/lib/pic16/heap.c
+	  device/lib/pic14/regular/Makefile.in
+	  device/lib/pic14/enhanced/Makefile.in
+	  Rename memmisc.c to heap.c for PIC14 and PIC16.
+	* support/regression/tests/bug-3675.c:
+	  Enable test for ds390.
+	* support/regression/tests/bug-3003.c,
+	  support/regression/tests/bug-3165.c:
+	  Enable tests for PIC.
+	* support/regression/tests/bug-3606.c,
+	  support/regression/tests/memory.c.in:
+	  Enable tests for mos6502.
+	* device/include/math.h:
+	  Fix mos6502 regression.
+	* support/regression/MakeList:
+	  Disable tests due to lack of memory.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCClabel.c (labelIfx): Clear the condition's operand use
+	  when simplifying a hidden jump-to-jump (bug #4316).
+	* src/SDCCgenconstprop.cc (optimizeNarrowOpNet): Remove obsolete
+	  MCS51 model comments from the use lookup assertion.
+	* support/regression/tests/bug-4316.c: Add regression test.
+
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/Makefile.in:
+	  Kill test-host2 target - it is buggy and apparently unused.
+	* .version,
+	  device/lib/printf_large.c,
+	  doc/sdccman.lyx:
+	  Drop support for %B modifier for formatted I/O functions, since it conflicts with C23 %B specifier that we will want to support in the future.
+	* doc/sdccman.lyx:
+	  Fix bug #4268.
+
+2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/memset.c,
+	  device/lib/strpbrk.c:
+	  Make PIC16 use shared memset and strpbrk.
+	* device/include/pic16/string.h,
+	  device/include/string.h,
+	  device/lib/memccpy.c,
+	  device/lib/memchr.c,
+	  device/lib/memrchr.c,
+	  device/lib/memset.c,
+	  device/lib/memset_explicit.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/memchr.c,
+	  support/regression/tests/gcc-torture-execute-memchr-1.c:
+	  Make __SDCC_BROKEN_STRING_FUNCTIONS consistent across all ports.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/aligned_alloc.c,
+	  device/lib/calloc.c,
+	  device/lib/free.c,
+	  device/lib/pic16/realloc.c,
+	  device/lib/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Add _MALLOC_SPEC qualifier to relevant ports.
+	* device/include/ctype.h:
+	  Remove duplicate lines.
+	* support/regression/MakeList:
+	  Add large return tests to the PIC14 exclusion list.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/__itoa.c,
+	  device/lib/__ltoa.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/vfprintf.c:
+	  Make PIC16 use the shared itoa and ltoa.
+
+2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (geniCodeCast): Compare float operands with zero
+	  when converting to _Bool or to a _Bool bit-field (bug #4315).
+	* support/regression/tests/bug-4315.c (testFloatToBool,
+	  testFloatToBitField, testOtherConversions): Test explicit and
+	  implicit conversions, including assignments to bit-fields.
+
 2026-12-05 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCcse.c:
