@@ -39,7 +39,7 @@
  radix  ->  Base of value (e.g.: 2 for binary, 10 for decimal, 16 for hex)
 ---------------------------------------------------------------------------*/
 
-void __uitoa(unsigned int value, char* string, unsigned char radix)
+void __uitoa(unsigned int value, _STRING_SPEC char* string, unsigned char radix)
 {
   signed char index = 0, i = 0;
 
@@ -65,7 +65,7 @@ void __uitoa(unsigned int value, char* string, unsigned char radix)
   }
 }
 
-void __itoa(int value, char* string, unsigned char radix)
+void __itoa(int value, _STRING_SPEC char* string, unsigned char radix)
 {
   if (value < 0 && radix == 10) {
     *string++ = '-';

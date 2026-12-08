@@ -2,8 +2,6 @@
    free.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -29,11 +27,11 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 
-void free (void __data *ptr)
+void free(void _MALLOC_SPEC *buf)
 {
   /* mark block as deallocated */
-  if (ptr)
-    PTR2REC(ptr)->bits.alloc = 0;
+  if (buf)
+    PTR2REC(buf)->bits.alloc = 0;
 }

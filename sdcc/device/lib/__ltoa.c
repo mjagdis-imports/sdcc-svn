@@ -55,7 +55,8 @@
 # define MEMSPACE_BUFFER
 #endif
 
-void __ultoa(unsigned long value, char* str, unsigned char radix)
+
+void __ultoa(unsigned long value, _STRING_SPEC char* str, unsigned char radix)
 {
   char MEMSPACE_BUFFER buffer[NUMBER_OF_DIGITS];  /* no space for '\0' */
   unsigned char index = NUMBER_OF_DIGITS;
@@ -75,7 +76,7 @@ void __ultoa(unsigned long value, char* str, unsigned char radix)
   *str = 0;  /* string terminator */
 }
 
-void __ltoa(long value, char* str, unsigned char radix)
+void __ltoa(long value, _STRING_SPEC char* str, unsigned char radix)
 {
   if (value < 0 && radix == 10) {
     *str++ = '-';

@@ -1,8 +1,12 @@
 /*-------------------------------------------------------------------------
    stdlib.h - General utilities (ISO C 11 7.22)
 
-   Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (c) 1998, Sandeep Dutta, sandeep.dutta@usa.net
+   Copyright (c) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
+   Copyright (c) 2016, Philipp Klaus Krause, pkk@spth.de
+   Copyright (c) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
    Copyright (c) 2016-2025, Philipp Klaus Krause, pkk@spth.de, philipp@colecovision.eu
+   Copyright (c) 2026, Gabriele Gorla
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -48,6 +52,29 @@
 #define NULL (void *)0
 #endif
 
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define _MALLOC_SPEC	__xdata
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _MALLOC_SPEC	__data
+#else
+#define _MALLOC_SPEC
+#endif
+
+// FIXME: understand if we need both _MALLOC_SPEC and HEAPSPACE
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define HEAPSPACE __xdata
+#elif defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15)
+#define HEAPSPACE __near
+#else
+#define HEAPSPACE
+#endif
+
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _STRING_SPEC	__data
+#else
+#define _STRING_SPEC
+#endif
+
 #define RAND_MAX 32767
 
 #define MB_CUR_MAX 4
@@ -77,38 +104,45 @@ extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
 #endif
 
 /* SDCC extensions */
-extern void __uitoa(unsigned int, char *, unsigned char);
-extern void __itoa(int, char *, unsigned char);
-extern void __ultoa(unsigned long, char *, unsigned char);
-extern void __ltoa(long, char *, unsigned char);
+extern void __uitoa(unsigned int, _STRING_SPEC char *, unsigned char);
+extern void __itoa(int, _STRING_SPEC char *, unsigned char);
+extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
+extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
+
+#if defined(__SDCC_pic16)
+/* helper functions: convert a float to ASCII string */
+extern char x_ftoa (float, _STRING_SPEC char *, unsigned char, unsigned char);
+/* George M. Gallant's version of ftoa() */
+extern void g_ftoa (_STRING_SPEC char *, float, char);
+#endif
 
 /* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
 int rand(void);
 void srand(unsigned int seed);
 
 /* Memory management functions (ISO C11 7.22.3) */
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void __xdata *calloc (size_t nmemb, size_t size);
-void __xdata *malloc (size_t size);
-void __xdata *realloc (void *ptr, size_t size);
-#elif defined(__SDCC_pic16) || defined(__SDCC_pic14)
-#define calloc(nmemb,size)    _calloc((size_t)(nmemb) * (size_t)(size))
-void __data *_calloc (size_t size);
-void __data *malloc (size_t size);
-void __data *realloc (void __data *ptr, size_t size);
-#else
-void *calloc (size_t nmemb, size_t size);
-void *malloc (size_t size);
-void *realloc (void *ptr, size_t size);
+void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
+void _MALLOC_SPEC *malloc (size_t size);
+void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
+
+/* SDCC extensions */
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+/* initialize heap, should be called before any call to malloc/realloc/calloc */
+unsigned char __sdcc_heapinit(void _MALLOC_SPEC *ptr, size_t heapsize);
+void _MALLOC_SPEC *__calloc (size_t size);
+size_t memfree (void);
+size_t memfreemax (void);
 #endif
+
 #if __STDC_VERSION__ >= 201112L
-inline void *aligned_alloc(size_t alignment, size_t size)
+inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 {
   (void)alignment;
   return malloc(size);
 }
 #endif
-extern void free (void * ptr);
+
+extern void free (void *ptr);
 
 #if __STDC_VERSION__ >= 202311L
 inline void free_sized(void *ptr, size_t size)

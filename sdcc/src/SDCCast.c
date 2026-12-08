@@ -5627,13 +5627,17 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
            IS_INTEGRAL (LTYPE (tree)) && IS_PTR (RTYPE (tree))))
         tree->nullToNonoptionalChecked = true;
 
-      /* if 'from' and 'to' are the same remove the superfluous cast,
-       * this helps other optimizations */
+      /* If 'from' and 'to' are the same, remove the superfluous cast
+       * only for value nodes.  For expression nodes, the apparent type
+       * may depend on the result-type context and can change when the
+       * expression is decorated again, so the explicit cast must be kept. */
       if (!tree->values.cast.semDeref &&
-          compareTypeExact (LTYPE (tree), RTYPE (tree), -1, true) == 1)
+          compareTypeExact (LTYPE (tree), RTYPE (tree), -1, true) == 1 &&
+          IS_AST_VALUE (tree->right))
         {
-          /* mark that the explicit cast has been removed,
-           * for proper processing (no integer promotion) of explicitly typecasted variable arguments */
+          /* Mark that the explicit cast has been removed, so explicitly
+           * cast variable arguments are still protected from integer
+           * promotion where required. */
           tree->right->values.cast.removedCast = 1;
           /* Preserve explicit pointer casts that suppress null-arm warnings. */
           if (!tree->values.cast.implicitCast && IS_PTR (LTYPE (tree)))

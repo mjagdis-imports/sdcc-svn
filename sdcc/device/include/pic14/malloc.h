@@ -1,7 +1,8 @@
 /*-------------------------------------------------------------------------
-   calloc.c - dynamic memory allocation
+   malloc.h - dynamic memory allocation header
 
-   Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
+   Copyright (C) 2004, Vangelis Rokas <vrokas AT otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -26,25 +27,38 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <malloc.h>
+#ifndef __MALLOC_H__
+#define __MALLOC_H__
 
-extern unsigned char _MALLOC_SPEC *heap;
+#include <stdlib.h>
 
-unsigned char _MALLOC_SPEC *calloc(unsigned char len)
-{
-  unsigned char _MALLOC_SPEC *result, *ch;
+#define MAX_BLOCK_SIZE  80    /* limited to one bank */
+#define MAX_HEAP_SIZE   80    /* limited to one bank */
 
-    if (len >= MAX_BLOCK_SIZE) return ((unsigned char _MALLOC_SPEC *)0);
-    ch = malloc( len );
-    result = ch;
+#define ALLOC_FLAG      0x80
 
-    if (result != 0) {
-      while (len) {
-        --len;
-        *ch = 0;
-        ch++;
-      }
-    }
-  
-  return (result);
-}
+/*
+ * Structure of memory block header:
+ * bit 7 (MSB): allocated flag
+ * bits 0-6: pointer to next block (max length: 126)
+ *
+ */
+typedef union {
+  unsigned char datum;
+  struct {
+    unsigned count: 7;    /* 0: last block, else block size including this header */
+    unsigned alloc: 1;    /* 0: free, 1: allocated */
+  } bits;
+} _malloc_rec;
+
+#define PTR2REC(p)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(p) - 1))
+#define REC2PTR(r)    ((void _MALLOC_SPEC *)((unsigned int)(r) + 1))
+#define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(r) + (r)->bits.count))
+
+extern _malloc_rec _MALLOC_SPEC *__sdcc_heap;
+
+/* (re)allocate the specified block with the specified size */
+void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size);
+
+#endif
+

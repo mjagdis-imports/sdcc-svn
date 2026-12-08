@@ -3,13 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#if defined(__SDCC_pic16)
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
 #include <malloc.h>
 #endif
 #include <testfwk.h>
 
-#if defined(__SDCC_pic16)
-__xdata char heap[100];
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+_MALLOC_SPEC char heap[100];
 #endif
 
 void mallocfree(void)
@@ -115,9 +115,11 @@ void mallocfree(void)
 	free(c);
 
 	/* Check that we can allocate at least 256 bytes at once. */
+#if !defined(__SDCC_pic14) && !defined(__SDCC_pic16) // heap too small
 	a = malloc(256);
 	ASSERT(a);
 	free(a);
+#endif
 
 	/* Check for overflow in calloc() memory size calculation,  bug #2650. */
 #ifndef PORT_HOST
@@ -129,13 +131,13 @@ void mallocfree(void)
 void
 testMalloc (void)
 {
-  void __xdata *p1, *p2, *p3;
+  void *p1, *p2, *p3;
   char *p;
   unsigned char i;
 
 
-#if defined(__SDCC_pic16)
-  _initHeap (heap, sizeof heap);
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+  __sdcc_heapinit(heap, sizeof heap);
 #endif
 
 #ifndef PORT_HOST
