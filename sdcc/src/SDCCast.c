@@ -6658,6 +6658,16 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
+      if (IS_INTEGRAL (LTYPE (tree)) && !IS_BOOLEAN (LTYPE (tree)) &&
+          IS_PTR (RTYPE (tree)))
+        {
+          tree->right = newNode (CAST, newAst_LINK (copyLinkChain (LTYPE (tree))), tree->right);
+          tree->right->values.cast.implicitCast = 1;
+          tree->right->lineno = tree->right->left->lineno = tree->lineno;
+          tree->right->filename = tree->right->left->filename = tree->filename;
+          tree->right = decorateType (tree->right, RESULT_TYPE_NONE, reduceTypeAllowed);
+        }
+
       if (IS_STRUCT (LTYPE (tree)))
         tree = rewriteStructAssignment (tree);
       else

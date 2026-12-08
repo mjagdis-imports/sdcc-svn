@@ -1,5 +1,13 @@
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (decorateType): Insert an implicit cast when
+	  assigning a pointer to a non-boolean integer so the conversion
+	  is diagnosed before lowering (bug #4317).
+	* support/valdiag/tests/bug-4317.c: Check diagnostics for indirect
+	  assignments with and without an explicit cast.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCgenconstprop.cc (operator !=): Treat a change in non-nullness
 	  as a value change so consumers are revisited even when the range
 	  and known bits are unchanged.
