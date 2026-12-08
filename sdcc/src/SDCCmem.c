@@ -1243,7 +1243,10 @@ redoStackOffsets (void)
       if (IS_AGGREGATE (sym->type))
         {
           SPEC_STAK (sym->etype) = sym->stack = (xsPtr + 1);
-          xsPtr += size;
+          /* Initialiser lowering happened after the provisional allocation. */
+          xsPtr += size + sym->flexArrayLength;
+          currFunc->xstack += sym->flexArrayLength;
+          SPEC_STAK (currFunc->etype) += sym->flexArrayLength;
           continue;
         }
 

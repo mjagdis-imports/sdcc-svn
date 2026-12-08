@@ -1,5 +1,16 @@
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCbtree.cc (btree_alloc_subtree),
+	  src/SDCCsalloc.hpp (color_stack_var, color_stack_var_greedily),
+	  src/SDCCmem.c (redoStackOffsets):
+	  Include initialised flexible array members in the stack space allocated
+	  for automatic objects without changing the type size (bug #4327).
+	* src/SDCCsymt.c (newSymbol): Initialise flexArrayLength explicitly.
+	* support/regression/tests/bug-4327.c: Test automatic flexible array
+	  members initialised with element lists and strings.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCast.c (decorateType): Insert an implicit cast when
 	  assigning a pointer to a non-boolean integer so the conversion
 	  is diagnosed before lowering (bug #4317).

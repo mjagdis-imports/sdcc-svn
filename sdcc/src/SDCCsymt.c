@@ -350,6 +350,7 @@ newSymbol (const char *name, long scope)
   sym->level = scope;           /* set the level */
   sym->block = currBlockno;
   sym->seqPoint = seqPointNo;
+  sym->flexArrayLength = 0;
   sym->lineDef = lexLineno;     /* set the line number */
   sym->fileDef = lexFilename;
   sym->for_newralloc = 0;
