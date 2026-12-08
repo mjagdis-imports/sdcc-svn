@@ -1,3 +1,16 @@
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (operator !=): Treat a change in non-nullness
+	  as a value change so consumers are revisited even when the range
+	  and known bits are unchanged.
+	  (recompute_node): Process indirect pointer loads before skipping
+	  instructions with unchanged operands. A store through a character
+	  pointer can invalidate the loaded pointer's non-nullness (bug #4324).
+	  (recomputeValinfos): Remove a redundant semicolon.
+	* support/regression/tests/bug-4324.c:
+	  Check that a pointer compares equal to null after copying a null
+	  pointer's representation over it, without assuming a bit pattern.
+
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sdas/linksrc/lkrloc3.c,

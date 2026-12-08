@@ -42,7 +42,7 @@ operator != (const valinfo &v0, const valinfo &v1)
 {
   if (v0.nothing && v1.nothing)
     return (true);
-  return (v0.nothing != v1.nothing || v0.anything != v1.anything ||
+  return (v0.nothing != v1.nothing || v0.anything != v1.anything || v0.nonnull != v1.nonnull ||
     v0.min != v1.min || v0.max != v1.max ||
     v0.knownbitsmask != v1.knownbitsmask);
 }
@@ -1035,7 +1035,18 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             rightvalinfo = getTypeValinfo (operandType (right), true);
         }
 
-      if (!localchange) // Input didn't change. No need to recompute result.
+      // A store can change the result of a pointer load without changing its address operand.
+      if (ic->op == GET_VALUE_AT_ADDRESS && (localchange || IS_PTR (operandType (ic->result))))
+        {
+          if (IS_SYMOP (ic->left) && !IS_OP_VOLATILE (ic->result) &&
+              !isVolatile (operandType (ic->left)->next))
+            {
+              auto ref = ic->valinfos->referencedValues.find (ic->left->key);
+              if (ref != ic->valinfos->referencedValues.end () && ref->second.nonnull)
+                resultvalinfo.nonnull = true;
+            }
+        }
+      else if (!localchange) // Input didn't change. No need to recompute result.
         resultsym = 0;
       else if (IS_OP_VOLATILE (ic->result)) // No point trying to find out what we write to a volatile operand. At the next use, it could be anything, anyway.
         ;
@@ -1098,12 +1109,6 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             }
           resultvalinfo.max -= resultvalinfo.minsize;
         }
-      else if (ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (ic->left) &&
-               !IS_OP_VOLATILE (ic->result) &&
-               !isVolatile (operandType (ic->left)->next) &&
-               ic->valinfos->referencedValues.find (ic->left->key) != ic->valinfos->referencedValues.end () &&
-               ic->valinfos->referencedValues[ic->left->key].nonnull)
-        resultvalinfo.nonnull = true;
       else if (ic->op == '!')
         {
           resultvalinfo.nothing = leftvalinfo.nothing;
@@ -1248,7 +1253,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
     {
       delete G[i].ic->valinfos;
-      G[i].ic->valinfos = new struct valinfos;;
+      G[i].ic->valinfos = new struct valinfos;
       delete G[i].ic->resultvalinfo;
       G[i].ic->resultvalinfo = NULL;
       if (G[i].ic->left && IS_SYMOP (G[i].ic->left) && OP_SYMBOL (G[i].ic->left)->ismyparm)
