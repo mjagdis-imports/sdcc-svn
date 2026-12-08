@@ -6,6 +6,8 @@
 	  device/lib/__stdc_bit_floorull.c,
 	  support/regression/tests/bug-4147-stdbit.c:
 	  Fix bug #4147 via patch by zeynelsagcan.
+	* support/regression/MakeList:
+	  But disable the test for pdk targets, which don't have enough memory for it.
 
 2026-12-08 Gabriele Gorla <gorlik@yahoo.com>
 
