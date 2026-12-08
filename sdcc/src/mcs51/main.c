@@ -866,7 +866,7 @@ asmLineNodeFromLineNode (lineNode *ln)
   int opsize;
   const char *p;
   char inst[8];
-  mcs51opcodedata *opdat;
+  const mcs51opcodedata *opdat;
   bool op_ignore_case;
 
   p = ln->line;

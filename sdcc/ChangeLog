@@ -4,6 +4,9 @@
 	  sdas/asz80/z80mch.c,
 	  sdas/astlcs90/t90adr.c:
 	  Fix remaining K&C-style use in sdas.
+	* src/mcs51/main.c,
+	  src/mcs51/rtrack.c:
+	  mcs51 const correctness fixes.
 
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
