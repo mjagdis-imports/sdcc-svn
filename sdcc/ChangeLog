@@ -1,5 +1,15 @@
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
+	  and function element types separately, including in typedefs
+	  and pointer-to-array declarations (bug #4224).
+	* src/SDCCerr.h (E_ARRAY_INCOMPLETE_ELEMENT,
+	  E_ARRAY_FUNCTION_ELEMENT), src/SDCCerr.c (ErrTab): New diagnostics.
+	* support/valdiag/tests/bug-4224.c: Check both diagnostics and
+	  accept arrays of function pointers and other complete types.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCbtree.cc (btree_alloc_subtree),
 	  src/SDCCsalloc.hpp (color_stack_var, color_stack_var_greedily),
 	  src/SDCCmem.c (redoStackOffsets):

@@ -6246,11 +6246,28 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
           !IS_STATIC (sym->etype) && !IS_EXTERN (sym->etype))
         SPEC_EXTR (sym->etype) = 1;
 
-      /* A structure with a flexible array member cannot be an array element. */
+      /* Check every array derivation, including those nested in pointer or
+         typedef types.  There need not be an object of the array type.
+         Revisit this check if WG14 adopts a successor to N3839 that
+         relaxes the array element type constraints. */
       for (sym_link *type = sym->type; type && type->next; type = type->next)
-        if (IS_ARRAY (type) && IS_STRUCT (type->next) &&
-            SPEC_STRUCT (type->next)->b_flexArrayMember)
-          werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        {
+          if (!IS_ARRAY (type))
+            continue;
+
+          sym_link *element = type->next;
+          if (IS_FUNC (element))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_FUNCTION_ELEMENT, sym->name);
+          else if (IS_VOID (element) ||
+                   (IS_ARRAY (element) &&
+                    DCL_ARRAY_LENGTH_TYPE (element) == ARRAY_LENGTH_UNKNOWN) ||
+                   (IS_STRUCT (element) && !SPEC_STRUCT (element)->fields))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_INCOMPLETE_ELEMENT, sym->name);
+          else if (IS_STRUCT (element) && SPEC_STRUCT (element)->b_flexArrayMember)
+            werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        }
     }
 
   return sym1;

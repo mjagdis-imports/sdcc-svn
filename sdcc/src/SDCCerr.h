@@ -408,6 +408,8 @@ enum {
   E_CONSTEXPR_INTEGER          = 377, // constexpr integer requires integer constant expression
   W_NULL_TO_NONOPTIONAL        = 378, // null pointer constant converted to a pointer whose referenced type is not '_Optional'-qualified
 
+  E_ARRAY_INCOMPLETE_ELEMENT    = 379, // array element has incomplete type
+  E_ARRAY_FUNCTION_ELEMENT      = 380, // array element has function type
   // If you get a merge conflict here, some #pragma disable_warning in support/valdiag and support/regression will likely need to be adapted to the resolution. Check there!
 
   // don't touch this!
