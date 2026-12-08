@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <malloc.h>
 
-void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size)
+void _MALLOC_SPEC *realloc (void *ptr, size_t size)
 {
     _malloc_rec _MALLOC_SPEC *current_head, *next_head;
     size_t current_size;

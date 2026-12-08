@@ -123,7 +123,7 @@ void srand(unsigned int seed);
 /* Memory management functions (ISO C11 7.22.3) */
 void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
 void _MALLOC_SPEC *malloc (size_t size);
-void _MALLOC_SPEC *realloc (void _MALLOC_SPEC *ptr, size_t size);
+void _MALLOC_SPEC *realloc (void *ptr, size_t size);
 
 /* SDCC extensions */
 #if defined(__SDCC_pic14) || defined(__SDCC_pic16)

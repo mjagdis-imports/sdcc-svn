@@ -29,7 +29,7 @@
 
 #include <malloc.h>
 
-void free(void _MALLOC_SPEC *buf)
+void free(void *buf)
 {
   /* mark block as deallocated */
   if (buf)

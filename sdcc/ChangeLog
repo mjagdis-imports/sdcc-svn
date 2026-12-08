@@ -1,3 +1,14 @@
+2026-12-08 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/realloc.c,
+	  device/lib/realloc.c:
+	  Make realloc() take generic pointers.
+
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
