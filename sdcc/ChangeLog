@@ -1,3 +1,13 @@
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
+	block-scope struct/union objects without linkage before a later
+	tag definition can complete the type (bug #4220).
+	* src/SDCCmem.c (allocLocal): Remove the delayed struct/union
+	check; retain the existing incomplete-array check.
+	* support/valdiag/tests/bug-4220.c: New diagnostic tests for
+	incomplete structs and unions, including valid test cases.
+
 2026-12-08 Lishin <lishin1008@gmail.com>
 
 	* src/hc08/gen.c:

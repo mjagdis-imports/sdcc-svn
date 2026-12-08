@@ -6230,6 +6230,15 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
       /* do the pointer stuff */
       pointerTypes (sym->type, lnk);
       addDecl (sym, 0, lnk);
+
+      /* Check completeness now: a later tag definition cannot make this
+         no-linkage object declaration valid retroactively (bug #4220). */
+      if (sym->level && !sym->_isparm && !IS_EXTERN (sym->etype) &&
+          !IS_TYPEDEF (sym->etype) && IS_STRUCT (sym->type) &&
+          !SPEC_STRUCT (sym->type)->fields)
+        werrorfl (sym->fileDef, sym->lineDef,
+                  E_NO_LINKAGE_INCOMPLETE_TYPE, sym->name);
+
       /* A function declared at block scope without a storage-class
          specifier has the same linkage as if declared extern. */
       if (sym->level && IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) &&
