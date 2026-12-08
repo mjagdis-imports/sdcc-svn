@@ -1,3 +1,8 @@
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/pic16/free.c:
+	  Make pic16 free definition match stdlib.h free declaration to make pic16 lib build.
+
 2026-12-07 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/include/stdlib.h,
