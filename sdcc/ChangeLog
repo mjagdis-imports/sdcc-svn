@@ -2,6 +2,10 @@
 
 	* device/lib/pic16/free.c:
 	  Make pic16 free definition match stdlib.h free declaration to make pic16 lib build.
+	* support/regression/tests/bug-2855.c:
+	  Make test work for host again.
+	* support/regression/tests/bug-4315.c:
+	  Partially disable a test for pdk14, due to lack of memory.
 
 2026-12-07 Gabriele Gorla <gorlik@yahoo.com>
 

@@ -45,9 +45,11 @@ testFloatToBitField (void)
 void
 testOtherConversions (void)
 {
+#if !defined(__SDCC_pdk14) // Lack of memory
   volatile float x = -2.75f;
   volatile int i = 2;
 
   ASSERT ((int)x == -2);
   ASSERT ((_Bool)i == 1);
+#endif
 }
