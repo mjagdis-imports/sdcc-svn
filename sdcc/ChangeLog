@@ -1,3 +1,12 @@
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/include/stdbit.h,
+	  device/lib/common_files.mk,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/__stdc_bit_floorull.c,
+	  support/regression/tests/bug-4147-stdbit.c:
+	  Fix bug #4147 via patch by zeynelsagcan.
+
 2026-12-08 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/include/pic14/stdlib.h,
