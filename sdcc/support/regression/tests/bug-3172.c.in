@@ -25,7 +25,7 @@ receive(const char *s, ...)
 	va_list ap;
 	
 	va_start(ap, s);
-#if defined(NOPROMOTE) && (defined(__SDCC_mcs51) || defined (__SDCC_ds390) || defined (__SDCC_mos6502) || defined (__SDCC_mos65c02))
+#if defined(NOPROMOTE) && (defined(__SDCC_mcs51) || defined (__SDCC_ds390) || defined (__SDCC_mos6502) || defined (__SDCC_mos65c02) ||defined(__SDCC_huc6280) )
 	ASSERT(va_arg(ap, unsigned char) == 0x5a);
 	ASSERT(va_arg(ap, unsigned char) == 0xa5);
 #else

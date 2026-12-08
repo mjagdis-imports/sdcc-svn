@@ -32,7 +32,7 @@
 #undef memchr /* Avoid conflict with C23 macro */
 
 void *
-memchr (const void *s, char c, size_t n)
+memchr (const void *s, STD_STRING_TYPE c, size_t n)
 {
   while (n && (*(char *)s != c))
     {

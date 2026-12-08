@@ -2,8 +2,6 @@
    calloc.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
-
-   Modifications for PIC14 by
    Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
@@ -29,17 +27,18 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
-#include <pic14_malloc.h>
+#include <malloc.h>
 #include <string.h>
 
-void __data *_calloc (size_t size)
+void _MALLOC_SPEC *__calloc (size_t size)
 {
-    void __data *result;
+    void _MALLOC_SPEC *result;
 
-    result = _allocateHeap (NULL, size);
+    result = __sdcc_alloc (NULL, size);
 
     if (result != NULL)
         memset (result, 0, size);
 
     return result;
 }
+

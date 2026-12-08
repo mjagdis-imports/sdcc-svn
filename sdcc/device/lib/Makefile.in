@@ -246,11 +246,6 @@ objects-pic14:
 	$(MAKE) port-specific-objects-pic14
 	$(MAKE) clean_intermediate-pic14
 
-objects-pic16:
-	$(MAKE) build-dir
-	$(MAKE) port-specific-objects-pic16
-	$(MAKE) clean_intermediate-pic
-
 # these 3 can call the makefiles automatically
 # not currently used
 model-mcs51:
@@ -491,35 +486,15 @@ port-specific-objects:
 	  $(MAKE) -C $(PORT) PORT=$(PORT) || exit 1; \
 	fi || :
 
-port-specific-objects-pic16:
-	# BUG: ignore errors
-	if [ -f $(PORT)/Makefile ]; then \
-	  $(MAKE) -C $(PORT) || exit 0; \
-	  for i in $(PORT)/*/lib*.a; do cp -f $$i $(PORTDIR)/`basename $$i .a`.lib; done; \
-	  cp -f $(PORT)/*/crt0*.o $(PORTDIR); \
-	fi || :
-
-
 port-specific-objects-pic14:
 	$(MAKE) -C $(PORT)/regular PORT=$(PORT) MODELFLAGS="-mpic14 -p16f877"
 	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1788" 
-
-
-#	if [ -f $(PORT)/Makefile ]; then \
-#	  $(MAKE) -C $(PORT) || exit 1; \
-#          find $(PORT) -name 'lib*.a' | while read i; do \
-#            cp -f "$$i" $(PORTDIR)/`basename "$$i" .a`.lib; \
-#          done; \
-#	fi || :
 
 clean_intermediate:
 	rm -f $(PORTDIR)/*.lst $(PORTDIR)/*.sym
 
 clean_intermediate-pic14:
 	rm -f $(PORTDIR)/*/*.lst $(PORTDIR)/*/*.sym
-
-clean_intermediate-pic:
-	$(MAKE) -C $(PORT) clean-intermediate
 
 # Compiling and installing everything and running test
 # ---------------------------------------------------

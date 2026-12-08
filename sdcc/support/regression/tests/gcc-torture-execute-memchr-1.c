@@ -5,6 +5,7 @@
 #include <testfwk.h>
 
 #include <stddef.h>
+#include <string.h>
 
 #ifdef __SDCC
 #pragma disable_warning 147
@@ -15,7 +16,7 @@
    Verify that memchr() of arrays initialized with string literals
    where the nul doesn't fit in the array doesn't find the nul.  */
 
-extern void* memchr (const void*, int, size_t);
+//extern void* memchr (const void*, int, size_t);
 
 static const char c = '1';
 static const char s1[1] = "1";

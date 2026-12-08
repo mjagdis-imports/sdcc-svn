@@ -33,7 +33,17 @@
 /* it is important to declare this function extern before including
    the inline definition to give it external linkage */
 
-extern void *aligned_alloc(size_t alignment, size_t size);
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define _MALLOC_SPEC	__xdata
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _MALLOC_SPEC	__data
+#else
+#define _MALLOC_SPEC
+#endif
+
+extern void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size);
+
+#undef _MALLOC_SPEC
 
 #include <stdlib.h>
 

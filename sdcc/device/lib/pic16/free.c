@@ -2,6 +2,7 @@
    free.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -28,10 +29,9 @@
 
 #include <malloc.h>
 
-extern char _MALLOC_SPEC *heap;
-
-void free(unsigned char _MALLOC_SPEC *buf)
+void free(void *buf)
 {
   /* mark block as deallocated */
-  ((_MALLOC_SPEC _malloc_rec *)((unsigned int)buf - 1))->bits.alloc = 0;
+  if (buf)
+    PTR2REC(buf)->bits.alloc = 0;
 }

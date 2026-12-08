@@ -2,6 +2,11 @@
 
    syntax tests about function pointers at compile time
 
+   The former f4 and f6 tests used casts with the legacy type spelling
+   (void (__code *)(void)). Support for that spelling was removed when
+   fixing bug #3916; use (void (*)(void)) instead.
+   See https://sourceforge.net/p/sdcc/bugs/3916/.
+
    This also tests an implementation extension that allows the casting of void * to function pointers,
    which is not available for the stm8 large memory model.
  */
@@ -65,14 +70,6 @@ f3 ()
 /****************************/
 
 void
-f4 ()
-{
-  ((void (__code *) (void)) p) ();
-}
-
-/****************************/
-
-void
 f5 ()
 {
   int (*fp) (int) = mul2;
@@ -82,13 +79,6 @@ f5 ()
 
 /****************************/
 
-void
-f6 ()
-{
-  ((void (__code *) (void)) 0) ();
-}
-
-/****************************/
 #endif
 
 static void
