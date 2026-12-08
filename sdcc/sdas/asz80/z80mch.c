@@ -2141,9 +2141,7 @@ gixiy(int v)
  * .IL/.LIL and .IS/.SIS checks
  */
 void
-glilsis(sfx, esp)
-int sfx;
-struct expr *esp;
+glilsis(int sfx, struct expr *esp)
 {
 
 // Pokus napsat zapis parametru 16/24-bit 'jinak'...

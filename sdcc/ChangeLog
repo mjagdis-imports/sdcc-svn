@@ -1,6 +1,8 @@
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
-	* sdas/linksrc/lkrloc3.c:
+	* sdas/linksrc/lkrloc3.c,
+	  sdas/asz80/z80mch.c,
+	  sdas/astlcs90/t90adr.c:
 	  Fix remaining K&C-style use in sdas.
 
 2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
