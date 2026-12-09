@@ -71,7 +71,6 @@ static int f16(int x)
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     /* the original repro: f(0,0) used to come out as 0x4f800000 */
     ASSERT(f(0, 0) == 254UL);
     ASSERT(f(1, 1) == 255UL);
@@ -101,5 +100,4 @@ testBug (void)
 
     /* signed integer chains must stay integer */
     ASSERT(f16(0) == (int)120000);
-#endif
 }

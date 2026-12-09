@@ -4,8 +4,9 @@
 	  support/regression/tests/bug-2905.c:
 	  Peephole optimiser rules from comment in bug #2905.
 	* support/regression/tests/bug-4292.c,
-	  support/regression/MakeList:
-	  Test for bug #4292 (disabled until bug is fixed).
+	  support/regression/MakeList,
+	  src/SDCCcse.c:
+	  Fix bug #4292.
 
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
