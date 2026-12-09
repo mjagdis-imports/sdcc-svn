@@ -2142,7 +2142,6 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
   iCode *ic;
   sym_link *optype;
   sym_link *opetype = getSpec (optype = operandType (op));
-  sym_link *restype;
 
   /* one of them has size zero then error */
   if (IS_VOID (optype))
@@ -2171,6 +2170,13 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
       return op;
   }
 
+  /* Convert cast to _Bool bitfield members to casts to _Bool. */
+  if (IS_SPEC (type) && SPEC_NOUN (type) == V_BBITFIELD)
+    {
+      type = copyLinkChain (type);
+      SPEC_NOUN (type) = V_BOOL;
+    }
+
   /* if this is a literal then just change the type & return */
   if (IS_LITERAL (opetype) && op->type == VALUE && !IS_PTR (type) && !IS_PTR (optype))
     {
@@ -2185,11 +2191,6 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
   else
     ic = newiCode (CAST, operandFromLink (type), geniCodeRValue (op, false));
   IC_RESULT (ic) = newiTempOperand (type, 0);
-
-  restype = getSpec (operandType (IC_RESULT (ic)));
-  /* Convert cast to _Bool bitfield members to casts to _Bool. */
-  if (SPEC_NOUN (restype) == V_BBITFIELD)
-    SPEC_NOUN (restype) = V_BOOL;
 
   ADDTOCHAIN (ic);
   return IC_RESULT (ic);

@@ -4,6 +4,11 @@
 	  support/regression/tests/bug-3847.c,
 	  support/regression/MakeList:
 	  Fix bug #3847, via a variant of https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3847.patch.
+	* src/SDCCglue.c,
+	  src/SDCCicode.c,
+	  support/regression/tests/bool-bitfield-assign.c,
+	  support/regression/tests/bool-bitfield-init.c:
+	  Fix a bug in the initialisation of bit-fields of type _Bool, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0037.patch.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 

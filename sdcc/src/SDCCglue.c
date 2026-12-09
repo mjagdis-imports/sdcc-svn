@@ -1032,7 +1032,11 @@ printIvalBitFields (symbol *root, symbol **sym, initList **ilist, struct dbuf_s 
               werror (W_LIT_OVERFLOW);
             }
 
-          ival |= (ullFromVal (val) & (0xffffffffffffffffull >> (64 - bit_length))) << bit_start;
+          /* a bool bit-field is 1 for each value other than 0 */
+          if (SPEC_NOUN (lsym->etype) == V_BBITFIELD)
+            ival |= (floatFromVal (val) ? 1ull : 0ull) << bit_start;
+          else
+            ival |= (ullFromVal (val) & (0xffffffffffffffffull >> (64 - bit_length))) << bit_start;
           lilist = lilist ? lilist->next : NULL;
         }
       bit_start += bit_length;
