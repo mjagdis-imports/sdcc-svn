@@ -4244,15 +4244,14 @@ exit:
 int
 geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
 {
-  int min, max, cnt = 1;
-  int i, t;
+  long long min, max, cnt = 1;
   value *vch, *maxVal;
   iCode *ic;
   symbol *falseLabel;
   set *labels = NULL;
   sym_link *cetype = getSpec (operandType (cond));
   int sizeofMinCost, sizeofZeroMinCost, sizeofMaxCost;
-  int sizeofMatchJump, sizeofJumpTable;
+  long long sizeofMatchJump, sizeofJumpTable;
   int sizeIndex;
   struct dbuf_s dbuf;
 
@@ -4265,18 +4264,20 @@ geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
   /* If not all integer numbers are present the algorithm */
   /* inserts jumps to the default label for the missing numbers */
   /* and decides later whether it is worth it */
-  min = (int) ulFromVal (vch = caseVals);
+  min = (long) ullFromVal (vch = caseVals);
 
   while (vch->next)
     {
       cnt++;
       vch = vch->next;
     }
-  max = (int) ulFromVal (vch);
+  max = (long) ullFromVal (vch);
   maxVal = vch;
 
-  if (max-min < 0)
+  // Can't really handle jump tables with huge boundaries.
+  if (min < -(1 << 30) || max > (1 << 30))
     return 0;
+
   /* Exit if the range is too large to handle with a jump table. */
   if (1 + max - min > port->jumptableCost.maxCount)
     return 0;
@@ -4361,20 +4362,20 @@ geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
 
   /* Build the list of labels for the jump table. */
   vch = caseVals;
-  t = (int) ulFromVal (vch);
-  for (i = min; i <= max; i++)
+  long long t = (long) ullFromVal (vch);
+  for (long long i = min; i <= max; i++)
     {
       if (vch && t == i)
         {
           dbuf_init (&dbuf, 128);
           /* Explicit case: make a new label for it. */
-          dbuf_printf (&dbuf, "_case_%d_%d%s", tree->values.switchVals.swNum, i,
+          dbuf_printf (&dbuf, "_case_%d_%lld%s", tree->values.switchVals.swNum, i,
                        tree->values.switchVals.swSuffix ? tree->values.switchVals.swSuffix : "");
           addSet (&labels, newiTempLabel (dbuf_c_str (&dbuf)));
           dbuf_destroy (&dbuf);
           vch = vch->next;
           if (vch)
-            t = (int) ulFromVal (vch);
+            t = (long) ullFromVal (vch);
         }
       else
         {

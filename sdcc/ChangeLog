@@ -9,6 +9,11 @@
 	  support/regression/tests/bool-bitfield-assign.c,
 	  support/regression/tests/bool-bitfield-init.c:
 	  Fix a bug in the initialisation of bit-fields of type _Bool, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0037.patch.
+	* src/SDCCicode.c,
+	  support/regression/tests/switch.c.in:
+	  Fix handling of switch with large case values.
+	* support/regression/tests/switch-case-span.c:
+	  Pick test from https://github.com/mdmower/sdcc-triage/blob/main/tickets/local/0021.md.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 

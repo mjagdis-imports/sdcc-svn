@@ -141,6 +141,7 @@ EXCLUDE_ARCH_pdk += \
 	tst_malloc \
 	tst_sha3-256 \
 	tst_sieve \
+	tst_switch-case-span \
 	tst_wcsto
 
 EXCLUDE_mcs51-small += \
