@@ -4,6 +4,8 @@
 
 #include <testfwk.h>
 
+#pragma disable_warning 85
+
 #include <stdint.h>
 
 typedef uint32_t V;
@@ -14,7 +16,5 @@ uint32_t f(uint32_t a,uint32_t b){V x=a,y=b;V arr[4]={a,b,((V)((C)(U)a^(C)(U)b))
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(0u, 0xffffffffu) == 1u);
-#endif
 }

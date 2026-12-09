@@ -14,8 +14,9 @@
 	  Fix handling of switch with large case values.
 	* support/regression/tests/switch-case-span.c:
 	  Pick test from https://github.com/mdmower/sdcc-triage/blob/main/tickets/local/0021.md.
-	* support/regression/tests/bug-4310.c:
-	  Enable no-longer-failing test for bug #4310.
+	* support/regression/tests/bug-4310.c,
+	  support/regression/tests/bug-4305.c:
+	  Enable no-longer-failing tests for bug #4310, #4305.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 

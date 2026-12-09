@@ -15,3 +15,4 @@ testBug (void)
 {
     (void)f(0, 0);
 }
+
