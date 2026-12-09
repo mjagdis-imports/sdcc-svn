@@ -11,6 +11,9 @@
 	  support/regression/fwk/include/testfwk.h,
 	  support/regression/tests/bug-2997.c:
 	  Fix bug #2997, mostly via patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2997.patch.
+	* src/SDCCgenconstprop.cc,
+	  support/regression/tests/const-enum-init.c:
+	  Fix/workaround for an issue in the interaction between generalized constant propagation adn the use of enum constants as initalisers.
 
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
