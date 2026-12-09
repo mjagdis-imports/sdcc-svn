@@ -1,5 +1,12 @@
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/SDCCicode.c,
+	  support/regression/tests/bug-3847.c,
+	  support/regression/MakeList:
+	  Fix bug #3847, via a variant of https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3847.patch.
+
+2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/mcs51/peeph.def,
 	  support/regression/tests/bug-2905.c:
 	  Peephole optimiser rules from comment in bug #2905.
@@ -16,8 +23,7 @@
 	  Fix/workaround for an issue in the interaction between generalized constant propagation adn the use of enum constants as initalisers, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0032.patch
 	* src/stm8/gen.c,
 	  support/regression/tests/or-zero-byte.c:
-	  Fix an issue in stm8 codegen for stores to stack, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0047.patch.
-	  
+	  Fix an issue in stm8 codegen for stores to stack, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0047.patch.	  
 
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 

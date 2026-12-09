@@ -132,6 +132,7 @@ EXCLUDE_ARCH_pdk += \
 	tst_bug-3097 \
 	tst_bug-3129 \
 	tst_bug-3606 \
+	tst_bug-3847 \
 	tst_bug-4147-stdbit \
 	tst_bug-4292 \
 	tst_bug-4309 \
