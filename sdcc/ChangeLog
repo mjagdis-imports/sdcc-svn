@@ -7,6 +7,10 @@
 	  support/regression/MakeList,
 	  src/SDCCcse.c:
 	  Fix bug #4292.
+	* src/SDCCast.c,
+	  support/regression/fwk/include/testfwk.h,
+	  support/regression/tests/bug-2997.c:
+	  Fix bug #2997, mostly via patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2997.patch.
 
 2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
 
