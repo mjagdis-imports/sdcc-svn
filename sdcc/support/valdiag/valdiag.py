@@ -256,11 +256,6 @@ testmodes = {
     }
 }
 
-
-testmodes["z80-strict-aliasing"] = dict(testmodes["z80"],
-                                      flags="--strict-aliasing",
-                                      defined={"STRICT_ALIASING": "1"})
-
 def evalQualifier(expr):
     global macrodefs
     tokens = re.split("([^0-9A-Za-z_])", expr)

@@ -1,6 +1,7 @@
 /* Type-based aliasing in _Optional analysis (feature request #1032). */
 
 #pragma std_c23
+#pragma strictaliasing
 
 #ifdef TEST1
 /* Incompatible stored pointer types let strict aliasing retain the non-null fact. */
@@ -10,7 +11,7 @@ void different_pointer_type_cannot_alias(_Optional int **pp,
   if (!*pp)
     return;
   *fpp = nullptr;
-  **pp = 1; /* WARNING !STRICT_ALIASING */
+  **pp = 1;
 }
 #endif
 
@@ -24,7 +25,7 @@ void incompatible_pointer_cast(_Optional int **pp1, _Optional int **pp2)
     return;
   fpp = (_Optional float **)pp2;
   *fpp = nullptr;
-  **pp1 = 1; /* WARNING !STRICT_ALIASING */
+  **pp1 = 1;
 }
 #endif
 
@@ -81,7 +82,7 @@ void void_pointer_type_cannot_alias(_Optional int **pp,
   if (!*pp)
     return;
   *vpp = nullptr;
-  **pp = 1; /* WARNING !STRICT_ALIASING */
+  **pp = 1;
 }
 #endif
 
@@ -93,7 +94,7 @@ void signed_and_unsigned_pointer_types_cannot_alias(
   if (!*spp)
     return;
   *upp = nullptr;
-  **spp = 1; /* WARNING !STRICT_ALIASING */
+  **spp = 1;
 }
 #endif
 
@@ -133,7 +134,7 @@ void pointers_differ_only_in_referenced_optionality (_Optional int **pp, int **q
   if (!*pp)
     return;
   *qp = nullptr;
-  **pp = 1; /* WARNING !STRICT_ALIASING */
+  **pp = 1;
 }
 #endif
 
@@ -157,6 +158,31 @@ void incompatible_pointer_cast_in_lvalue (_Optional int **pp1, _Optional int **p
   if (!*pp1)
     return;
   *(_Optional float **)pp2 = nullptr;
-  **pp1 = 1; /* WARNING !STRICT_ALIASING */
+  **pp1 = 1;
+}
+#endif
+
+#ifdef TEST13
+#pragma save
+#pragma nostrictaliasing
+
+/* With strict aliasing disabled, the store may invalidate the null check. */
+void strict_aliasing_disabled (_Optional int **pp, _Optional float **fpp)
+{
+  if (!*pp)
+    return;
+  *fpp = nullptr;
+  **pp = 1; /* WARNING */
+}
+
+#pragma restore
+
+/* Restoring strict aliasing makes the incompatible store non-aliasing again. */
+void strict_aliasing_restored (_Optional int **pp, _Optional float **fpp)
+{
+  if (!*pp)
+    return;
+  *fpp = nullptr;
+  **pp = 1;
 }
 #endif

@@ -1,3 +1,19 @@
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.lex (doPragma, pragma_tbl), doc/sdccman.lyx:
+	  Add strictaliasing and nostrictaliasing pragmas (RFE #1050).
+	* src/SDCCmain.c (OPTION_STRICT_ALIASING):
+	  Rename --strict-aliasing to --strictaliasing before its first
+	  release. Keep the option and pragma spellings in step, following
+	  --nosidechannels and #pragma nosidechannels.
+	* support/regression/Makefile.in,
+	  support/regression/tests/feature-request-1032.c:
+	  Enable strict aliasing in the test source instead of the harness.
+	* support/valdiag/Makefile.in, support/valdiag/valdiag.py,
+	  support/valdiag/tests/feature-request-1032.c:
+	  Use the pragmas instead of a separate Z80 mode. Check that disabling
+	  strict aliasing restores the warning and pragma restore suppresses it.
+
 2026-12-10 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* support/regression/tests/bug-4291.c: remove unused parameters to fix warning

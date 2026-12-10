@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#pragma strictaliasing
+
 static int
 store_and_read (_Optional int *p, int *q)
 {
