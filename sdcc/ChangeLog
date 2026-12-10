@@ -5,8 +5,9 @@
 	  src/pdk/gen.c,
 	  src/pdk/peep.c:
 	  Fix remaining uses of TRUE and FASLE macros in pdk and f8 ports.
-	* support/regression/tests/bug-4291.c:
-	  Disable warning for unused parameter for one test.
+	* support/regression/tests/bug-4291.c,
+	  support/regression/tests/bug-4313.c:
+	  Disable warning for unused parameter for two tests.
 
 2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

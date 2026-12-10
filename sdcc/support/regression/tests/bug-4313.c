@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 
+#pragma disable_warning 85
+
 typedef float V;
 static V bound(V x){if(x>1024.0f)return 1024.0f;if(x< -1024.0f)return -1024.0f;return x==0.0f?0.0f:x;}
 static V fdiv(V a,V b){if(b>=-0.5f&&b<=0.5f)b=1.0f;return bound(a/b);}
