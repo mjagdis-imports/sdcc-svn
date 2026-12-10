@@ -1901,9 +1901,16 @@ gatherAutoInit (symbol * autoChain, ast * block, int *stack)
   ast *work;
   symbol *sym;
   int oldInitMode = inInitMode;
+  symbol *last = autoChain;
+
+  /* Newly appended compound literals are initialised recursively below.
+     Do not visit them again here, even if their constexpr initialiser is
+     retained for compile-time evaluation. */
+  while (last && last->next)
+    last = last->next;
 
   inInitMode = 1;
-  for (sym = autoChain; sym; sym = sym->next)
+  for (sym = autoChain; sym; sym = sym == last ? NULL : sym->next)
     {
       if (sym->ival)
         checkNullInitialiser (sym);

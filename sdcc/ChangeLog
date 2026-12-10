@@ -1,5 +1,15 @@
 2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (gatherAutoInit): Stop at the original end of
+	  the symbol chain. Newly appended compound literals are initialised
+	  recursively and must not be initialised again when their constexpr
+	  initialiser is retained.
+	* support/regression/tests/bug-4248.c: Test stores through scalar,
+	  struct and union literals, multiple declarations and initialisation
+	  order.
+
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCerr.c (NELEM), src/SDCCglobl.h (NELEM, STACK_FULL):
 	  Move NELEM to the common compiler header and use it in STACK_FULL.
 	* src/SDCCmain.c (LENGTH, NUM_PORTS, tryHandleUnsupportedOpt):
