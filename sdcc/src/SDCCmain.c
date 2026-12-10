@@ -102,8 +102,6 @@ static int ds390_jammed = 0;
    TODO: replace them with local buffers */
 char buffer[PATH_MAX * 2];
 
-#define LENGTH(_a)      (sizeof (_a) / sizeof (*(_a)))
-
 #define OPTION_HELP                 "--help"
 #define OPTION_OUT_FMT_IHX          "--out-fmt-ihx"
 #define OPTION_OUT_FMT_S19          "--out-fmt-s19"
@@ -405,7 +403,7 @@ static PORT *_ports[] = {
 #endif
 };
 
-#define NUM_PORTS (sizeof(_ports)/sizeof(_ports[0]))
+#define NUM_PORTS NELEM (_ports)
 
 /** Sets the port to the one given by the command line option.
     @param    The name minus the option (eg 'mcs51')
@@ -961,7 +959,7 @@ tryHandleUnsupportedOpt (char **argv, int *pi)
         {
           shortOpt = argv[*pi][1];
         }
-      for (i = 0; i < LENGTH (unsupportedOptTable); i++)
+      for (i = 0; i < NELEM (unsupportedOptTable); i++)
         {
           if (unsupportedOptTable[i].shortOpt == shortOpt ||
               (longOpt && unsupportedOptTable[i].longOpt && !strcmp (unsupportedOptTable[i].longOpt, longOpt)))

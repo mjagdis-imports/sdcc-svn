@@ -4242,7 +4242,7 @@ static void dumpCond(int cond)
 			"PCC_REG_BANK3"
 	};
 	
-	int ncond = sizeof(pcc_str) / sizeof(char *);
+	int ncond = NELEM (pcc_str);
 	int i,j;
 	
 	fprintf(stderr, "0x%04X\n",cond);

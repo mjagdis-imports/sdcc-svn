@@ -408,7 +408,7 @@ bool _mcs51_rtrackUpdate (const char *line)
                                        regs8051[DPL_IDX].rtrack.value;
                   unsigned int i;
 
-                  for (i = 0; i < sizeof (reachable) / sizeof (reachable[0]); i++)
+                  for (i = 0; i < NELEM (reachable); i++)
                     {
                       if (dptr + reachable[i].offset == value)
                         {

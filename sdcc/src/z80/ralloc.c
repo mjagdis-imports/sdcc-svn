@@ -130,8 +130,8 @@ reg_info r4k_regs[] = {
 reg_info *regsZ80;
 
 /** Number of usable registers (all but C) */
-#define Z80_MAX_REGS ((sizeof (z80_regs) / sizeof (z80_regs[0]))-1)
-#define SM83_MAX_REGS ((sizeof (sm83_regs) / sizeof (sm83_regs[0]))-1)
+#define Z80_MAX_REGS (NELEM (z80_regs) - 1)
+#define SM83_MAX_REGS (NELEM (sm83_regs) - 1)
 
 void z80SpillThis (symbol *);
 static void freeAllRegs ();

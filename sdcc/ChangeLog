@@ -1,3 +1,27 @@
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCerr.c (NELEM), src/SDCCglobl.h (NELEM, STACK_FULL):
+	  Move NELEM to the common compiler header and use it in STACK_FULL.
+	* src/SDCCmain.c (LENGTH, NUM_PORTS, tryHandleUnsupportedOpt):
+	  Remove LENGTH and use NELEM for the port and unsupported-option
+	  table counts.
+	* src/SDCCicode.c (getTableEntry),
+	  src/ds390/main.c (updateOpRW, asmLineNodeFromLineNode),
+	  src/ds390/ralloc.c (ds390_regWithIdx),
+	  src/hc08/main.c (hc08_instructionSize),
+	  src/mcs51/main.c (updateOpRW, asmLineNodeFromLineNode),
+	  src/mcs51/rtrack.c (_mcs51_rtrackUpdate),
+	  src/mos6502/gen.c (negateBranch, findBranch),
+	  src/mos6502/main.c (m6502_getOpcodeData),
+	  src/mos6502/ralloc.c (m6502_nRegs),
+	  src/pic14/pcode.c (dumpCond),
+	  src/pic14/pcodepeep.c (PCPATTERNS, ALTPATTERNS),
+	  src/pic16/pcode.c (dumpCond, dumpPicOptype),
+	  src/pic16/pcodepeep.c (PCPATTERNS, ALTPATTERNS),
+	  src/z80/ralloc.c (Z80_MAX_REGS, SM83_MAX_REGS):
+	  Replace equivalent array counts with NELEM. Preserve existing
+	  bounds that exclude the last element.
+
 2026-12-10 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/include/pic14/malloc.h,

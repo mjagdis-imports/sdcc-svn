@@ -864,7 +864,7 @@ getTableEntry (int oper)
 {
   unsigned i;
 
-  for (i = 0; i < (sizeof (codeTable) / sizeof (iCodeTable)); i++)
+  for (i = 0; i < NELEM (codeTable); i++)
     if (oper == codeTable[i].icode)
       return &codeTable[i];
 

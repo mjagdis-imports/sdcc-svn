@@ -29,8 +29,6 @@
 
 #include "SDCCerr.h"
 
-#define NELEM(x) (sizeof (x) / sizeof *(x))
-
 #define USE_STDOUT_FOR_ERRORS   0
 
 #if USE_STDOUT_FOR_ERRORS
