@@ -165,6 +165,8 @@ PORT_LIBC = \
   strmusart \
   strmputchar \
   streams \
+  tolower \
+  toupper \
   uabs \
   ulabs \
   ullabs \

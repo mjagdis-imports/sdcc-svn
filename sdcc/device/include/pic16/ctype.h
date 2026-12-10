@@ -1,8 +1,9 @@
 /*-------------------------------------------------------------------------
    ctype.h - ANSI functions forward declarations
 
-   Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-   Modified for pic16 port by Vangelis Rokas, 2004, <vrokas AT otenet.gr>
+   Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (c) 2000, Bela Torok, bela.torok@kssg.ch
+   Copyright (c) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -26,13 +27,6 @@
    not however invalidate any other reasons why the executable file
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
-/*
-   Revisions:
-   1.0 - June.1.2000 1.0 - Bela Torok / bela.torok@kssg.ch
-   order: function definitions -> macros
-   corretced macro: isalpha(c)  
-   added macros: _tolower(c), _toupper(c), tolower(c), toupper(c) toascii(c)
-*/
 
 #ifndef __STDC_VERSION_CTYPE_H__
 #define __STDC_VERSION_CTYPE_H__ __STDC_VERSION__
@@ -42,19 +36,24 @@
 
 #include <sdcc-lib.h>
 
-extern char  isblank   (unsigned char )  ;
-extern char  iscntrl   (unsigned char )  ;
-extern char  isdigit   (unsigned char )  ;
-extern char  isgraph   (unsigned char )  ;
-extern char  islower   (unsigned char )  ;
-extern char  isupper   (unsigned char )  ;
-extern char  isprint   (unsigned char )  ;
-extern char  ispunct   (unsigned char )  ;
-extern char  isspace   (unsigned char )  ;
-extern char  isxdigit  (unsigned char )  ;
+extern int isalnum (int c);
+extern int isalpha (int c);
+extern char isblank (unsigned char);
+extern char iscntrl (unsigned char);
+extern char isdigit (unsigned char);
+extern char isgraph (unsigned char);
+extern char islower (unsigned char);
+extern char isupper (unsigned char);
+extern char isprint (unsigned char);
+extern char ispunct (unsigned char);
+extern char isspace (unsigned char);
+extern char isxdigit(unsigned char);
 
-#define isalnum(c)   (isalpha(c) || isdigit(c))
-#define isalpha(c)   (isupper(c) || islower(c))
+extern int tolower (int c);
+extern int toupper (int c);
+
+//#define isalnum(c)   (isalpha(c) || isdigit(c))
+//#define isalpha(c)   (isupper(c) || islower(c))
 
 /* ANSI versions of _tolower & _toupper
 #define _tolower(c)  ((c) - ('a' - 'A'))
@@ -66,8 +65,8 @@ extern char  isxdigit  (unsigned char )  ;
 #define _tolower(c)  ((c) | ('a' - 'A'))
 #define _toupper(c)  ((c) & ~('a' - 'A'))
 
-#define tolower(c)  ((isupper(c)) ? _tolower(c) : (c))
-#define toupper(c)  ((islower(c)) ? _toupper(c) : (c))
-#define toascii(c)  ((c) & 0x7F)
+//#define tolower(c)  ((isupper(c)) ? _tolower(c) : (c))
+//#define toupper(c)  ((islower(c)) ? _toupper(c) : (c))
+//#define toascii(c)  ((c) & 0x7F)
 
 #endif

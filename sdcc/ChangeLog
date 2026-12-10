@@ -18,6 +18,9 @@
 	  device/lib/pic16/vfprintf.c,
 	  device/lib/pic16/vsprintf.c:
 	  Cleanup PIC string functions.
+	* device/include/pic16/ctype.h,
+	  device/lib/pic16/Makefile.in:
+	  Fix bug in PIC16 ctype.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 
