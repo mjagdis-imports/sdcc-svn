@@ -1,3 +1,10 @@
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  src/z80/gen.c,
+	  support/regression/tests/bug-4311.c:
+	  Fix bug #4311.
+
 2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCast.c (gatherAutoInit): Stop at the original end of

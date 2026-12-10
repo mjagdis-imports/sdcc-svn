@@ -12034,7 +12034,6 @@ genMult (iCode *ic)
   wassertl (IC_RIGHT (ic)->aop->type == AOP_LIT, "Right must be a literal.");
 
   val = (int) ulFromVal (IC_RIGHT (ic)->aop->aopu.aop_lit);
-  wassertl (val != 1, "Can't multiply by 1");
 
   // Try to use mlt.
   if ((IS_Z180 || IS_EZ80 || IS_Z80N) && ic->left->aop->size == 1 && ic->right->aop->size == 1 &&
