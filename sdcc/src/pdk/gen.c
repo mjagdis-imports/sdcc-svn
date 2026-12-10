@@ -5256,7 +5256,7 @@ genIfx (const iCode *ic)
       if (i == skip_byte)
         continue;
 
-      if (cond->aop->type == AOP_STK)
+      if (cond->aop->type == AOP_STK || cond->aop->type == AOP_CODE)
         {
           cheapMove (ASMOP_P, 0, cond->aop, i, false, true, true);
           emit2 ("or", "a, p");

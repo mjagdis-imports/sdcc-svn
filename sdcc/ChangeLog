@@ -1,3 +1,8 @@
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pdk/gen.c:
+	  Fix an issue in pdk codegen for ifx operands in OTP-ROM exposed by the fix for bug #4311 earlier today.
+
 2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCC.lex (doPragma, pragma_tbl), doc/sdccman.lyx:
