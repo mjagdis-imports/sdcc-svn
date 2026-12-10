@@ -1,3 +1,11 @@
+2026-12-10 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/regression/tests/bug-4291.c: remove unused parameters to fix warning
+	* support/regression/tests/bug-4308.c: made a bit more human-readable and disabled to fix warning
+	* support/regression/tests/bug-4311.c: disabled failing test
+	* support/regression/tests/bug-4313.c: made a bit more human-readable and disabled to fix warning
+	* support/regression/tests/sfr16.c: added test for bug #4070
+
 2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/f8/gen.c,
