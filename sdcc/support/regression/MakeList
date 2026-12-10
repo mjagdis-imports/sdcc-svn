@@ -116,6 +116,7 @@ EXCLUDE_pdk14 += \
 	tst_bug-4310 \
 	tst_bug-4312 \
 	tst_bug-4314 \
+	tst_bug-4315 \
 	tst_frexpf \
 	tst_wcsnlen
 
@@ -496,6 +497,9 @@ EXCLUDE_pic14 += ${EXCLUDE_nolarge_return}
 
 # Target does not support long long
 EXCLUDE_nolonglong = \
+	qct_0083-longlong \
+	qct_0084-ulonglong \
+	tcc_72_long_long_constant \
 	tst_gcc-torture-execute-20060110-1 \
 	tst_gcc-torture-execute-20060127-1 \
 	tst_gcc-torture-execute-921029-1 \

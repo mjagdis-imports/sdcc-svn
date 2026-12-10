@@ -23,6 +23,8 @@
 	  Fix bug in PIC16 ctype.
 	* support/regression/tests/malloc.c:
 	  Make malloc test run on PIC.
+	* support/regression/MakeList:
+	  Disable additional long long tests for PIC14.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 
