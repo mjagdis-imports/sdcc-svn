@@ -1,4 +1,4 @@
-2026-12-09 Gabriele Gorla <gorlik@yahoo.com>
+2026-12-10 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/include/pic14/malloc.h,
 	  device/include/pic16/malloc.h,
@@ -9,6 +9,15 @@
 	  device/lib/pic14/heap.c,
 	  device/lib/pic16/heap.c:
 	  Make PIC use the common heap definition.
+	* device/lib/pic14/fprintf.c,
+	  device/lib/pic14/sprintf.c,
+	  device/lib/pic14/vfprintf.c,
+	  device/lib/pic14/vsprintf.c,
+	  device/lib/pic16/fprintf.c,
+	  device/lib/pic16/sprintf.c,
+	  device/lib/pic16/vfprintf.c,
+	  device/lib/pic16/vsprintf.c:
+	  Cleanup PIC string functions.
 
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 

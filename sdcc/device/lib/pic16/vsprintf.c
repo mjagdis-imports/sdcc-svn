@@ -2,6 +2,7 @@
    vsprintf.c
 
    Copyright (C) 2005, Vangelis Rokas <vrokas AT otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,12 +31,12 @@
 #include <stdio.h>
 
 int
-vsprintf (char *ebuf, const char *fmt, va_list ap)
+vsprintf (char *str, const char *fmt, va_list ap)
 {
-  unsigned int i;
+  int i;
 
-  i = vfprintf ((FILE *) ebuf, fmt, ap);
-  ebuf[i] = '\0';
+  i = vfprintf ((FILE *) str, fmt, ap);
+  str[i] = '\0';
 
   return i;
 }

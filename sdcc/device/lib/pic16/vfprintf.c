@@ -78,6 +78,7 @@
  * ; udata size:      16 (0x0010) bytes ( 1.25%)           *
  * ; access size:     25 (0x0019) bytes                    *
  ***********************************************************/
+
 /*
  * Define this to enable support of the field width, which
  * allows to specify the minimum number of characters an
@@ -171,8 +172,9 @@ vfprintf (FILE * stream, const char *fmt, va_list ap)
   char padchar;
   const char *str1;
 #endif
+
 #ifdef PRECISION
-  unsigned char precision;
+  unsigned char precision;  // precision width in number of characters
 #endif
 #ifdef SIGN_MODIFIERS
   unsigned char printsign;
