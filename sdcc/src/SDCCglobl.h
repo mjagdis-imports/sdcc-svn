@@ -213,6 +213,7 @@ struct optimize
     bool lospre;
     bool genconstprop;
     bool allow_unsafe_read;
+    bool strict_aliasing;
     int noStdLibCall;
   };
 

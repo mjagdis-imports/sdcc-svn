@@ -16079,6 +16079,73 @@ status collapsed
 
 -
 \series bold
+strict-aliasing
+\series default
+
+\begin_inset Index idx
+range none
+pageformat default
+status open
+
+\begin_layout Plain Layout
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-strict-aliasing
+\end_layout
+
+\end_inset
+
+ Use ISO C type-based aliasing rules when tracking values read through pointers.
+ Preserving non-null information across stores can eliminate redundant null checks,
+ substantially reduce code size and avoid false positive diagnostics about
+ dereferencing a possibly null pointer.
+ Programs that violate ISO C aliasing rules may be miscompiled.
+ Suppose a program reads a pointer from allocated storage through an lvalue of type 
+\family typewriter
+_Optional int *
+\family default
+ and finds it non-null. It then stores a null pointer in the same storage through an lvalue of type 
+\family typewriter
+_Optional float *
+\family default
+. A subsequent read through an lvalue of type 
+\family typewriter
+_Optional int *
+\family default
+ violates the ISO C aliasing rules because the intervening store established 
+\family typewriter
+_Optional float *
+\family default
+ as the effective type for that read. SDCC may therefore eliminate a second null check.
+ The option is disabled by default.
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-
+\series bold
 allow-unsafe-read
 \series default
 

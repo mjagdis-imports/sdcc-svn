@@ -152,6 +152,7 @@ char buffer[PATH_MAX * 2];
 #define OPTION_MAX_ALLOCS_PER_NODE  "--max-allocs-per-node"
 #define OPTION_NO_LOSPRE            "--nolospre"
 #define OPTION_ALLOW_UNSAFE_READ    "--allow-unsafe-read"
+#define OPTION_STRICT_ALIASING      "--strict-aliasing"
 #define OPTION_DUMP_AST             "--dump-ast"
 #define OPTION_DUMP_I_CODE          "--dump-i-code"
 #define OPTION_DUMP_GRAPHS          "--dump-graphs"
@@ -245,6 +246,7 @@ static const OPTION optionsTable[] = {
   {0,   OPTION_NO_PEEP_RETURN, NULL, "Disable peephole optimization for return instructions"},
   {0,   OPTION_PEEP_FILE, &options.peep_file, "<file> use this extra peephole file", CLAT_STRING},
   {0,   OPTION_ALLOW_UNSAFE_READ, NULL, "Allow optimizations to read any memory location anytime"},
+  {0,   OPTION_STRICT_ALIASING, NULL, "Use C type-based aliasing rules in indirect value analysis"},
   {0,   OPTION_NO_SIDECHANNELS, NULL, "Disable optimizations likely to introduce side-channels"},
 
   {0,   NULL, NULL, "Internal debugging options"},
@@ -702,6 +704,7 @@ setDefaultOptions (void)
 
   // Except unsafe reads.
   optimize.allow_unsafe_read = false;
+  optimize.strict_aliasing = false;
 
   /* now for the ports */
   port->setDefaultOptions ();
@@ -1265,6 +1268,12 @@ parseCmdLine (int argc, char **argv)
           if (strcmp (argv[i], OPTION_NO_SIDECHANNELS) == 0)
             {
               optimize.nosidechannels = true;
+              continue;
+            }
+
+          if (strcmp (argv[i], OPTION_STRICT_ALIASING) == 0)
+            {
+              optimize.strict_aliasing = true;
               continue;
             }
 

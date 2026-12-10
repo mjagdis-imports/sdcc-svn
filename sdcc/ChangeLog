@@ -1,3 +1,24 @@
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCmain.c, src/SDCCglobl.h, doc/sdccman.lyx: Add and
+	  document the opt-in --strict-aliasing option (RFE #1032).
+	* src/SDCCgenconstprop.cc (accessTypeMayAlias, recompute_node,
+	  recomputeValinfos): Preserve indirect non-null facts across
+	  stores through types that cannot alias the tracked object
+	  when enabled.
+	* support/regression/Makefile.in,
+	  support/regression/tests/feature-request-1032.c:
+	  Exercise stores through all three character types on ucz80
+	  with --strict-aliasing enabled.
+	  Check that explicit memcpy and memmove calls invalidate
+	  non-null facts.
+	* support/valdiag/tests/feature-request-1032.c: Cover indirect
+	  non-null inference, including stores through all three
+	  character types.  Check casts of the write address both
+	  through a local pointer and directly in the assigned lvalue.
+	* support/valdiag/Makefile.in, support/valdiag/valdiag.py:
+	  Run the same diagnostic cases with --strict-aliasing on Z80.
+
 2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCopt.c,

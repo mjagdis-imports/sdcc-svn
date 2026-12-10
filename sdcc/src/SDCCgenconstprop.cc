@@ -825,8 +825,29 @@ static void update_referenced_value_out_edges (cfg_t &G, unsigned int i, int key
       G[*out].referencedValues[opkey] = v_false;
 }
 
+/*-----------------------------------------------------------------*/
+/* accessTypeMayAlias - can a write of accessType affect the        */
+/* tracked pointer object of objectType? Return true if either     */
+/* type is unknown or the access cannot be ruled out as an alias. */
+/*-----------------------------------------------------------------*/
+static bool
+accessTypeMayAlias (sym_link *accessType, sym_link *objectType)
+{
+  if (!accessType || !objectType || IS_CHAR (accessType) || similarTypes (accessType, objectType))
+    return true;
+  if (IS_ARRAY (accessType))
+    return accessTypeMayAlias (accessType->next, objectType);
+  if (IS_STRUCT (accessType))
+    // A structure or union access can modify a matching member.
+    for (symbol *field = SPEC_STRUCT (accessType)->fields; field; field = field->next)
+      if (accessTypeMayAlias (field->type, objectType))
+        return true;
+  return false;
+}
+
 static void
-recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, bool externchange, int end_it_quickly)
+recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, const std::map<int, sym_link *> &referencedTypes,
+                bool externchange, int end_it_quickly)
 {
   iCode *const ic = G[i].ic;
   bool change = externchange;
@@ -1004,8 +1025,21 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
           // A whole pointer store of a non-null value preserves non-nullness.
           if (!(indirectStore && ic->result && IS_PTR (operandType (ic->result)) &&
                 IS_PTR (operandType (ic->result)->next) && !rightvalinfo.anything && rightvalinfo.nonnull))
-            for (auto &entry : G[*out].referencedValues)
-              entry.second.nonnull = false;
+            {
+              sym_link *storeType = optimize.strict_aliasing && indirectStore && ic->result &&
+                                    IS_PTR (operandType (ic->result)) ? operandType (ic->result)->next : NULL;
+              // Discard non-null facts unless the write cannot alias the load.
+              for (auto &entry : G[*out].referencedValues)
+                {
+                  if (storeType)
+                    {
+                      auto type = referencedTypes.find (entry.first);
+                      if (type != referencedTypes.end () && !accessTypeMayAlias (storeType, type->second))
+                        continue;
+                    }
+                  entry.second.nonnull = false;
+                }
+            }
         }
 
       if (resultsym)
@@ -1245,6 +1279,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   std::pair <std::queue<unsigned int>, std::set<unsigned int> > todo; // Nodes where valinfos need to be updated. We need a pair of a queue and a set to implement a queue with uniqe entries. A plain set wouldn't work, as we'd be working on some nodes all the time while never getting to others before we reach the round limit.
   valinfos global_operands;                // Set of operands that are global or had their address taken, and thus need to be invalidated at every potential pointer write (or function call).
   std::map <int, sym_link *> global_types; // Types for above.
+  std::map<int, sym_link *> referencedTypes;
 
   // Process each node at least once, and handle incoming non-register parameters.
   typedef /*typename*/ boost::graph_traits<cfg_t>::out_edge_iterator out_iter_t;
@@ -1264,7 +1299,19 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         G[0].ic->valinfos->map[G[i].ic->result->key] = getParamValinfo (G[i].ic->result);
       if (G[i].ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (G[i].ic->left) &&
           IS_PTR (operandType (G[i].ic->result)))
-        G[0].ic->valinfos->referencedValues[G[i].ic->left->key] = getTypeValinfo (operandType (G[i].ic->result), true);
+        {
+          int key = G[i].ic->left->key;
+          sym_link *type = operandType (G[i].ic->result);
+          G[0].ic->valinfos->referencedValues[key] = getTypeValinfo (type, true);
+          if (optimize.strict_aliasing)
+            {
+              auto inserted = referencedTypes.emplace (key, type);
+              // An operand used with inconsistent access types is ambiguous.
+              if (!inserted.second &&
+                  (!inserted.first->second || !similarTypes (inserted.first->second, type)))
+                inserted.first->second = NULL;
+            }
+        }
       // Const objects cannot be modified through an escaped address. Test the
       // declared object type, not the type of a pointer used to access it.
       // Keep volatile objects conservative.
@@ -1293,7 +1340,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         }
     }
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
-    recompute_node (G, i, ebbi, todo, global_operands, global_types, true, 0);
+    recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, true, 0);
 
   // Forward pass to get first approximation.
   for (unsigned long round = 0; !todo.first.empty (); round++)
@@ -1307,7 +1354,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
       std::cout << "Round " << round << " node " << i << " ic " << G[i].ic->key << "\n"; std::cout.flush();
 #endif
 
-      recompute_node (G, i, ebbi, todo, global_operands, global_types, false, (round >= max_rounds) + (round >= max_rounds * 2));
+      recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, false, (round >= max_rounds) + (round >= max_rounds * 2));
     }
 
   // Refinement backward pass.
