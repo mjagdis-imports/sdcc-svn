@@ -1,3 +1,15 @@
+2026-12-09 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/malloc.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/heap.c,
+	  device/lib/malloc.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic14/heap.c,
+	  device/lib/pic16/heap.c:
+	  Make PIC use the common heap definition.
+
 2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCicode.c,

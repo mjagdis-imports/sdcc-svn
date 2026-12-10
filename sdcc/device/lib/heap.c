@@ -32,10 +32,18 @@
    Link the resulting object explicitly with your project.
 */
 
+#include <stdlib.h>
+
 #ifndef HEAP_SIZE
+#if defined(__SDCC_pic14)
+#define HEAP_SIZE 80
+#elif defined(__SDCC_pic16)
+#define HEAP_SIZE 512
+#else
 #define HEAP_SIZE 1024
 #endif
+#endif
 
-__xdata char __sdcc_heap[HEAP_SIZE];
+_MALLOC_SPEC char __sdcc_heap[HEAP_SIZE];
 const unsigned int __sdcc_heap_size = HEAP_SIZE;
 

@@ -55,8 +55,6 @@ typedef union {
 #define REC2PTR(r)    ((void _MALLOC_SPEC *)((unsigned int)(r) + 1))
 #define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(r) + (r)->bits.count))
 
-extern _malloc_rec _MALLOC_SPEC *__sdcc_heap;
-
 /* (re)allocate the specified block with the specified size */
 void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size);
 
