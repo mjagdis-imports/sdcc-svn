@@ -505,10 +505,10 @@ aopOp (operand *op, const iCode *ic)
   /* Rematerialize symbols where all bytes are spilt. */
   if (sym->remat && (sym->isspilt || regalloc_dry_run))
     {
-      bool completely_spilt = TRUE;
+      bool completely_spilt = true;
       for (int i = 0; i < getSize (sym->type); i++)
         if (sym->regs[i])
-          completely_spilt = FALSE;
+          completely_spilt = false;
       if (completely_spilt)
         {
           op->aop = aopForRemat (sym);
@@ -5174,7 +5174,7 @@ genAssign (const iCode *ic)
           if (!regDead(A_IDX, ic))
             push (ASMOP_A, 0, 1);
           for (i = 0; i < right->aop->size; i++)
-            cheapMove (ASMOP_A, 0, right->aop, i, FALSE);
+            cheapMove (ASMOP_A, 0, right->aop, i, false);
           if (!regDead(A_IDX, ic))
             pop (ASMOP_A, 0, 1);
         }
@@ -5614,10 +5614,10 @@ resultRemat (const iCode *ic)
       if (!sym->remat)
         return(false);
 
-      bool completely_spilt = TRUE;
+      bool completely_spilt = true;
       for (unsigned int i = 0; i < getSize (sym->type); i++)
         if (sym->regs[i])
-          completely_spilt = FALSE;
+          completely_spilt = false;
 
       if (completely_spilt)
         return(true);

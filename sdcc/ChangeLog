@@ -1,3 +1,11 @@
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/f8/gen.c,
+	  src/f8/peep.c,
+	  src/pdk/gen.c,
+	  src/pdk/peep.c:
+	  Fix remaining uses of TRUE and FASLE macros in pdk and f8 ports.
+
 2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCmain.c, src/SDCCglobl.h, doc/sdccman.lyx: Add and
