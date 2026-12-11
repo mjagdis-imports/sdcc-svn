@@ -1,7 +1,10 @@
-2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
 	  Fix phonyness of ducmentation make targets.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4334.c:
+	  Fix bug #4334.
 
 2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
 

@@ -11073,30 +11073,40 @@ genSub (const iCode *ic, asmop *result, asmop *left, asmop *right)
               genMove (ASMOP_HL, right, false, true, false, false);
               emit3 (offset ? A_SBC : A_SUB, ASMOP_A, offset ? ASMOP_H : ASMOP_L);
             }
-          else if (!offset)
-            {
-              if (!IS_SM83 && aopIsLitVal (left, offset, 1, 0x00) && aopInReg (right, offset, A_IDX))
-                emit3 (A_NEG, /*ASMOP_A*/0, 0); // Todo: Make eZ80 assembler support "neg a" instead of just "neg"!
-              else
-                {
-                  if (aopIsLitVal (left, offset, 1, 0x00) && !aopInReg (left, offset, A_IDX))
-                    emit3 (A_XOR, ASMOP_A, ASMOP_A);
-                  else
-                    {
-                      if (aopInReg (right, offset, A_IDX))
-                        UNIMPLEMENTED;
-                      cheapMove (ASMOP_A, 0, left, offset, true);
-                    }
-                  if ((aopInReg (right, offset, L_IDX) || aopInReg (right, offset, H_IDX)) && pushed_hl)
-                    {
-                      _pop (PAIR_HL);
-                      pushed_hl = false;
-                    }
-                  emit3_o (A_SUB, ASMOP_A, 0, right, offset);
-                }
-            }
           else if (offset && aopIsLitVal (left, offset, 1, 0x00) && aopIsLitVal (right, offset, 1, 0x00))
             emit3 (A_SBC, ASMOP_A, ASMOP_A);
+          else if (!offset && !IS_SM83 && aopIsLitVal (left, offset, 1, 0x00) && aopInReg (right, offset, A_IDX))
+            emit3 (A_NEG, /*ASMOP_A*/0, 0); // Todo: Make eZ80 assembler support "neg a" instead of just "neg"!
+          else if (aopInReg (right, offset, A_IDX))
+            {
+              asmop *tmpaop =
+                b_dead && !aopInReg (left, offset, B_IDX) ? ASMOP_B :
+                c_dead && !aopInReg (left, offset, C_IDX) ? ASMOP_C : 
+                d_dead && !aopInReg (left, offset, D_IDX) ? ASMOP_D :
+                e_dead && !aopInReg (left, offset, E_IDX) ? ASMOP_E :
+                NULL;
+              if (!tmpaop)
+                UNIMPLEMENTED;
+              else
+                {
+                  emit3 (A_LD, tmpaop, ASMOP_A);
+                  cheapMove (ASMOP_A, 0, left, offset, true);
+                  emit3 (offset ? A_SBC : A_SUB, ASMOP_A, tmpaop);
+                }
+            }
+          else if (!offset)
+            {
+              if (aopIsLitVal (left, offset, 1, 0x00) && !aopInReg (left, offset, A_IDX))
+                emit3 (A_XOR, ASMOP_A, ASMOP_A);
+              else
+                cheapMove (ASMOP_A, 0, left, offset, true);
+              if ((aopInReg (right, offset, L_IDX) || aopInReg (right, offset, H_IDX)) && pushed_hl)
+                {
+                  _pop (PAIR_HL);
+                  pushed_hl = false;
+                }
+              emit3_o (A_SUB, ASMOP_A, 0, right, offset);
+            }
           else if (offset && size == 1 && aopIsLitVal (left, offset, 1, 0x00) && !aopInReg (left, offset, A_IDX)) // For the last byte, we can do an optimization that results in the same value in a, but different carry.
             {
               emit3 (A_SBC, ASMOP_A, ASMOP_A);
