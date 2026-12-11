@@ -410,6 +410,7 @@ enum {
 
   E_ARRAY_INCOMPLETE_ELEMENT    = 379, // array element has incomplete type
   E_ARRAY_FUNCTION_ELEMENT      = 380, // array element has function type
+  E_SCALAR_DESIGNATOR          = 381, // designator not permitted in scalar initialiser
   // If you get a merge conflict here, some #pragma disable_warning in support/valdiag and support/regression will likely need to be adapted to the resolution. Check there!
 
   // don't touch this!

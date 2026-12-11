@@ -823,6 +823,8 @@ struct
      "array '%s' has an incomplete element type", 0},
   {E_ARRAY_FUNCTION_ELEMENT, ERROR_LEVEL_ERROR,
      "array '%s' has a function element type", 0},
+  {E_SCALAR_DESIGNATOR, ERROR_LEVEL_ERROR,
+     "designator not permitted in scalar initialiser", 0},
 };
 
 /* -------------------------------------------------------------------------------

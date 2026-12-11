@@ -1776,6 +1776,11 @@ addSymChain (symbol **symHead)
       if (!IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) && sym->ival)
         checkNullInitialiser (sym);
     }
+
+  /* Every declarator in the declaration is now visible. Check before
+     lowering initialisers to the flattened member representation. */
+  for (sym = *symHead; sym; sym = sym->next)
+    checkInitialiserDesignators (sym->type, sym->ival);
 }
 
 
@@ -2091,6 +2096,15 @@ promoteAnonStructs (structdef * sdef)
   int base;
 
   wassertl (sdef->type == STRUCT || sdef->type == UNION, "struct/union type not yet recorded");
+
+  /* Keep the declared hierarchy for checking initialisers. The flattened
+     list below remains the representation used by lookup and emission. */
+  for (field = sdef->fields; field; field = field->next)
+    if (!*field->name && IS_STRUCT (field->type))
+      {
+        sdef->initialiserFields = copySymbolChain (sdef->fields);
+        break;
+      }
 
   /* In a union, every alternative after the first named one aliases the
      storage the union is initialized through. Once the members have been

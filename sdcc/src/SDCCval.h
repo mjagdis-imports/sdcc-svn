@@ -64,6 +64,7 @@ typedef struct initList
   int lineno;
   const char *filename;
   bool isempty;                         // C23 empty initializer
+  bool designatorsChecked;              // checked against the declared hierarchy
   struct designation *designation;
   union
   {
@@ -158,6 +159,7 @@ value *valueFromLit (double);
 initList *newiList (int, void *);
 initList *revinit (initList *);
 initList *copyIlist (initList *);
+void checkInitialiserDesignators (sym_link *, initList *);
 initList *checkScalariList (const symbol *sym, sym_link *type, initList *ilist, bool typecheck);
 double list2int (initList *);
 value *list2val (initList *, int);

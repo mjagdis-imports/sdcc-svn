@@ -1,3 +1,27 @@
+2026-11-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (promoteAnonStructs), src/SDCCsymt.h: Retain
+	  the declared member hierarchy when promoting anonymous aggregates.
+	  (addSymChain): Check initialiser designators after all symbols in
+	  the declaration are visible, before lowering initialisers (bug #4188).
+	* src/SDCCval.c, src/SDCCval.h (checkInitialiserDesignators): Check
+	  designators against the current object's declared type, following
+	  brace elision and nested designator paths.
+	  (copyIlist): Preserve the designator-check marker.
+	* support/regression/tests/bug-4188.c,
+	  support/regression/tests/bug-4188-anonymous.c,
+	  support/regression/tests/bug-4188-single.c: Check valid scalar and
+	  aggregate initialisation, including anonymous unions.
+	* support/regression/tests/bug-4188-side-effects.c: Check that
+	  inspecting structure-valued expressions preserves evaluation and
+	  qualification, including operands of sizeof.
+	* src/SDCCerr.c, src/SDCCerr.h: Add E_SCALAR_DESIGNATOR for
+	  designations in scalar initialisers.
+	* support/valdiag/tests/bug-4188.c: Cover scalar-designator errors
+	  and mismatched designator kinds. Check invalid scalar designators
+	  and valid aggregate contexts, including unevaluated operands,
+	  bit-fields, brace elision and chained designators.
+
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
