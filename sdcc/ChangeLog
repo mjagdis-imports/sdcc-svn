@@ -5,6 +5,8 @@
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4334.c:
 	  Fix bug #4334.
+	* support/regression/tests/feature-request-1032.c:
+	  Do not assume _Optional support for host compiler.
 
 2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
 

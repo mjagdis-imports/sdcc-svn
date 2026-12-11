@@ -4,6 +4,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#ifndef __SDCC // We cannot assume _Optional support on host compiler.
+#define _Optional
+#endif
+
 #pragma strictaliasing
 
 static int
