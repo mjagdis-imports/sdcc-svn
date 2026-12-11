@@ -398,6 +398,14 @@ ifxForOp (const operand *op, const iCode *ic)
       for (ifxIc = ic->next; ifxIc && ifxIc->op == IPOP; ifxIc = ifxIc->next)
         ;
 
+      /* if an ipop was skipped, do not fuse the ifx with the op:
+         the branch emitted by the fused code may skip the pop and
+         unbalance the stack (see bug 2989562). The non-fused path
+         in the icode generation loop emits the pop before the
+         ifx branch. */
+      if (ifxIc != ic->next)
+        return NULL;
+
       if (ifxIc && ifxIc->op == IFX &&
         IC_COND (ifxIc)->key == op->key &&
         OP_SYMBOL_CONST (op)->liveFrom >= ic->seq &&
