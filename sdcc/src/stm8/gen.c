@@ -2740,7 +2740,7 @@ genMove_o (asmop *result, int roffset, asmop *source, int soffset, int size, boo
           emit3_o (A_CLR, result, roffset + i, 0, 0);
           i++;
         }
-      else if (y_dead && aopOnStack (result, roffset + i, 2) &&
+      else if (y_dead && i + 1 < size && aopOnStack (result, roffset + i, 2) &&
         (source->type == AOP_LIT || source->type == AOP_DIR && soffset + i + 1 < source->size || source->type == AOP_IMMD))
         {
           if (source->type == AOP_LIT || aopIsLitVal (source, soffset + i, 2, 0x0000))

@@ -126,7 +126,8 @@ static void btree_alloc_subtree(btree_t::vertex_descriptor v, int sPtr, int cssi
   for(s = btree[v].first.begin(), s_end = btree[v].first.end(); s != s_end; ++s)
     {
       struct symbol *const sym = *s;
-      const int size = getSize (sym->type);
+      /* The initialiser can extend this object without changing its type. */
+      const int size = getSize (sym->type) + sym->flexArrayLength;
 
 #ifdef BTREE_DEBUG
       std::cout << "Allocating symbol " << sym->name << " (" << v << ") of size " << size << " to " << sPtr << "\n";

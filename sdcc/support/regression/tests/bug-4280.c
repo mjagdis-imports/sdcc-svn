@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #pragma opt_code_speed
+#pragma disable_warning 85
 
 static uint16_t g(uint16_t u, uint16_t v)
 {

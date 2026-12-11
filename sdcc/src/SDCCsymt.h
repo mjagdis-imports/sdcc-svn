@@ -65,6 +65,7 @@ typedef struct structdef
   long level;                   /* Nesting level              */
   int block;                    /* belongs to which block     */
   struct symbol *fields;        /* pointer to fields          */
+  struct symbol *initialiserFields; /* member hierarchy before anonymous promotion */
   unsigned size;                /* sizeof the table in bytes  */
   int type;                     /* STRUCT or UNION            */
   bool b_flexArrayMember;       /* has a flexible array member, or is a union

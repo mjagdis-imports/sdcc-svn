@@ -611,7 +611,7 @@ hc08_instructionSize(const char *inst, const char *op1, const char *op2)
   char * endnum = NULL;
   
   opcode = bsearch (inst, hc08opcodeDataTable,
-                    sizeof(hc08opcodeDataTable)/sizeof(hc08opcodedata),
+                    NELEM (hc08opcodeDataTable),
                     sizeof(hc08opcodedata), hc08_opcodeCompare);
 
   if (!opcode)

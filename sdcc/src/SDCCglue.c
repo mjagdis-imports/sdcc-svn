@@ -1032,7 +1032,11 @@ printIvalBitFields (symbol *root, symbol **sym, initList **ilist, struct dbuf_s 
               werror (W_LIT_OVERFLOW);
             }
 
-          ival |= (ullFromVal (val) & (0xffffffffffffffffull >> (64 - bit_length))) << bit_start;
+          /* a bool bit-field is 1 for each value other than 0 */
+          if (SPEC_NOUN (lsym->etype) == V_BBITFIELD)
+            ival |= (floatFromVal (val) ? 1ull : 0ull) << bit_start;
+          else
+            ival |= (ullFromVal (val) & (0xffffffffffffffffull >> (64 - bit_length))) << bit_start;
           lilist = lilist ? lilist->next : NULL;
         }
       bit_start += bit_length;
@@ -1136,7 +1140,8 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
   unsigned int written = 0;     /* bytes emitted = offset of the next byte */
   unsigned int skip_holes = 0;
 
-  sflds = SPEC_STRUCT (type)->fields;
+  bool resolved = !ilist || ilist->designatorsChecked == INITIALISER_RESOLVED;
+  sflds = resolved ? initialiserFields (type) : SPEC_STRUCT (type)->fields;
 
   if (ilist)
     {
@@ -1160,11 +1165,14 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
     {
       int size;
       /* skip past holes, print value */
-      while (iloop && iloop->type == INIT_HOLE)
+      while (sflds && (resolved && !fieldHasIval (sflds) || iloop && iloop->type == INIT_HOLE))
         {
-          iloop = iloop->next;
+          if (!resolved || fieldHasIval (sflds))
+            iloop = iloop->next;
           sflds = sflds->next;
         }
+      if (!sflds)
+        return;
       /* a member promoted out of an anonymous struct sits at an offset of
          its own, so the bytes before it get no initializer */
       for (size = sflds->offset; size > 0; size--)
@@ -1198,7 +1206,7 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
           unsigned int oldoffset = sflds->offset;
           initList *desigilist = NULL;
           symbol *after = NULL;
-          symbol *desig = designatedAlternative (sflds, iloop, &desigilist, &after);
+          symbol *desig = resolved ? NULL : designatedAlternative (sflds, iloop, &desigilist, &after);
 
           if (desig)
             {
@@ -1234,7 +1242,7 @@ printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
           // has an initializer of its own only when a designator named it,
           // which the branch above dealt with, so consume its slot here
           // rather than counting on a hole turning up at the end.
-          while (sflds && (sflds->anonunionalias || sflds->offset == oldoffset))
+          while (!resolved && sflds && (sflds->anonunionalias || sflds->offset == oldoffset))
             {
               if (!sflds->anonunionalias)
                 skip_holes++;
@@ -1948,6 +1956,7 @@ printIval (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *oBuf,
       if (IS_AGGREGATE (type))
         {
           ilist = newiList(INIT_DEEP, NULL); /* init w/ {} */
+          ilist->designatorsChecked = INITIALISER_RESOLVED;
         }
       else
         {

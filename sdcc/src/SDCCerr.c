@@ -29,8 +29,6 @@
 
 #include "SDCCerr.h"
 
-#define NELEM(x) (sizeof (x) / sizeof *(x))
-
 #define USE_STDOUT_FOR_ERRORS   0
 
 #if USE_STDOUT_FOR_ERRORS
@@ -821,6 +819,12 @@ struct
      "initialiser for constexpr integer object is not an integer constant expression", 0},
   {W_NULL_TO_NONOPTIONAL, ERROR_LEVEL_WARNING,
      "null pointer constant converted to a pointer whose referenced type is not '_Optional'-qualified", 1},
+  {E_ARRAY_INCOMPLETE_ELEMENT, ERROR_LEVEL_ERROR,
+     "array '%s' has an incomplete element type", 0},
+  {E_ARRAY_FUNCTION_ELEMENT, ERROR_LEVEL_ERROR,
+     "array '%s' has a function element type", 0},
+  {E_SCALAR_DESIGNATOR, ERROR_LEVEL_ERROR,
+     "designator not permitted in scalar initialiser", 0},
 };
 
 /* -------------------------------------------------------------------------------
