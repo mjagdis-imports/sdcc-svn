@@ -4,6 +4,8 @@
 	  Test for bug #4335 (which was fixed with #4334 earlier today).
 	* support/regression/tests/bug-4131.c:
 	  Partially disable a test for targets where it fails due to lack of stack memory.
+	* doc/Makefile.in:
+	  Fix a race condition in manual build (part of bug #4329).
 
 2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
