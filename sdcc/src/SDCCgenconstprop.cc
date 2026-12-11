@@ -42,7 +42,7 @@ operator != (const valinfo &v0, const valinfo &v1)
 {
   if (v0.nothing && v1.nothing)
     return (true);
-  return (v0.nothing != v1.nothing || v0.anything != v1.anything ||
+  return (v0.nothing != v1.nothing || v0.anything != v1.anything || v0.nonnull != v1.nonnull ||
     v0.min != v1.min || v0.max != v1.max ||
     v0.knownbitsmask != v1.knownbitsmask);
 }
@@ -240,7 +240,7 @@ getOperandValinfo (const iCode *ic, const operand *op, bool analysis_only)
   sym_link *type = operandType (op);
 
   if (IS_INTEGRAL (type) && bitsForType (type) < 64 && !IS_OP_VOLATILE (op) && // Todo: More exact check than this bits thing?
-    (IS_OP_LITERAL (op) || IS_SYMOP (op) && SPEC_CONST (type) && OP_SYMBOL_CONST (op)->ival && IS_AST_VALUE (list2expr (OP_SYMBOL_CONST (op)->ival))) ||
+    (IS_OP_LITERAL (op) || IS_SYMOP (op) && SPEC_CONST (type) && OP_SYMBOL_CONST (op)->ival && IS_AST_LIT_VALUE (list2expr (OP_SYMBOL_CONST (op)->ival))) || // Todo: we used to have IS_AST_VALUE instead of IS_AST_LIT_VALUE, but that resulted in enum constants being treated as zero when used as initializers. We should try go get this to work for them, so enums aren't less efficient than literals.
     (TARGET_Z80_LIKE || TARGET_IS_STM8 || TARGET_F8_LIKE || IS_GENPTR (type)) && IS_PTR (type) && IS_OP_LITERAL (op)) // Port has no tag bits in pointers
     {
       struct valinfo v2;
@@ -825,8 +825,29 @@ static void update_referenced_value_out_edges (cfg_t &G, unsigned int i, int key
       G[*out].referencedValues[opkey] = v_false;
 }
 
+/*-----------------------------------------------------------------*/
+/* accessTypeMayAlias - can a write of accessType affect the        */
+/* tracked pointer object of objectType? Return true if either     */
+/* type is unknown or the access cannot be ruled out as an alias. */
+/*-----------------------------------------------------------------*/
+static bool
+accessTypeMayAlias (sym_link *accessType, sym_link *objectType)
+{
+  if (!accessType || !objectType || IS_CHAR (accessType) || similarTypes (accessType, objectType))
+    return true;
+  if (IS_ARRAY (accessType))
+    return accessTypeMayAlias (accessType->next, objectType);
+  if (IS_STRUCT (accessType))
+    // A structure or union access can modify a matching member.
+    for (symbol *field = SPEC_STRUCT (accessType)->fields; field; field = field->next)
+      if (accessTypeMayAlias (field->type, objectType))
+        return true;
+  return false;
+}
+
 static void
-recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, bool externchange, int end_it_quickly)
+recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, const std::map<int, sym_link *> &referencedTypes,
+                bool externchange, int end_it_quickly)
 {
   iCode *const ic = G[i].ic;
   bool change = externchange;
@@ -1004,8 +1025,21 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
           // A whole pointer store of a non-null value preserves non-nullness.
           if (!(indirectStore && ic->result && IS_PTR (operandType (ic->result)) &&
                 IS_PTR (operandType (ic->result)->next) && !rightvalinfo.anything && rightvalinfo.nonnull))
-            for (auto &entry : G[*out].referencedValues)
-              entry.second.nonnull = false;
+            {
+              sym_link *storeType = optimize.strict_aliasing && indirectStore && ic->result &&
+                                    IS_PTR (operandType (ic->result)) ? operandType (ic->result)->next : NULL;
+              // Discard non-null facts unless the write cannot alias the load.
+              for (auto &entry : G[*out].referencedValues)
+                {
+                  if (storeType)
+                    {
+                      auto type = referencedTypes.find (entry.first);
+                      if (type != referencedTypes.end () && !accessTypeMayAlias (storeType, type->second))
+                        continue;
+                    }
+                  entry.second.nonnull = false;
+                }
+            }
         }
 
       if (resultsym)
@@ -1035,7 +1069,18 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             rightvalinfo = getTypeValinfo (operandType (right), true);
         }
 
-      if (!localchange) // Input didn't change. No need to recompute result.
+      // A store can change the result of a pointer load without changing its address operand.
+      if (ic->op == GET_VALUE_AT_ADDRESS && (localchange || IS_PTR (operandType (ic->result))))
+        {
+          if (IS_SYMOP (ic->left) && !IS_OP_VOLATILE (ic->result) &&
+              !isVolatile (operandType (ic->left)->next))
+            {
+              auto ref = ic->valinfos->referencedValues.find (ic->left->key);
+              if (ref != ic->valinfos->referencedValues.end () && ref->second.nonnull)
+                resultvalinfo.nonnull = true;
+            }
+        }
+      else if (!localchange) // Input didn't change. No need to recompute result.
         resultsym = 0;
       else if (IS_OP_VOLATILE (ic->result)) // No point trying to find out what we write to a volatile operand. At the next use, it could be anything, anyway.
         ;
@@ -1098,12 +1143,6 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             }
           resultvalinfo.max -= resultvalinfo.minsize;
         }
-      else if (ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (ic->left) &&
-               !IS_OP_VOLATILE (ic->result) &&
-               !isVolatile (operandType (ic->left)->next) &&
-               ic->valinfos->referencedValues.find (ic->left->key) != ic->valinfos->referencedValues.end () &&
-               ic->valinfos->referencedValues[ic->left->key].nonnull)
-        resultvalinfo.nonnull = true;
       else if (ic->op == '!')
         {
           resultvalinfo.nothing = leftvalinfo.nothing;
@@ -1240,6 +1279,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   std::pair <std::queue<unsigned int>, std::set<unsigned int> > todo; // Nodes where valinfos need to be updated. We need a pair of a queue and a set to implement a queue with uniqe entries. A plain set wouldn't work, as we'd be working on some nodes all the time while never getting to others before we reach the round limit.
   valinfos global_operands;                // Set of operands that are global or had their address taken, and thus need to be invalidated at every potential pointer write (or function call).
   std::map <int, sym_link *> global_types; // Types for above.
+  std::map<int, sym_link *> referencedTypes;
 
   // Process each node at least once, and handle incoming non-register parameters.
   typedef /*typename*/ boost::graph_traits<cfg_t>::out_edge_iterator out_iter_t;
@@ -1248,7 +1288,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
     {
       delete G[i].ic->valinfos;
-      G[i].ic->valinfos = new struct valinfos;;
+      G[i].ic->valinfos = new struct valinfos;
       delete G[i].ic->resultvalinfo;
       G[i].ic->resultvalinfo = NULL;
       if (G[i].ic->left && IS_SYMOP (G[i].ic->left) && OP_SYMBOL (G[i].ic->left)->ismyparm)
@@ -1259,7 +1299,19 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         G[0].ic->valinfos->map[G[i].ic->result->key] = getParamValinfo (G[i].ic->result);
       if (G[i].ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (G[i].ic->left) &&
           IS_PTR (operandType (G[i].ic->result)))
-        G[0].ic->valinfos->referencedValues[G[i].ic->left->key] = getTypeValinfo (operandType (G[i].ic->result), true);
+        {
+          int key = G[i].ic->left->key;
+          sym_link *type = operandType (G[i].ic->result);
+          G[0].ic->valinfos->referencedValues[key] = getTypeValinfo (type, true);
+          if (optimize.strict_aliasing)
+            {
+              auto inserted = referencedTypes.emplace (key, type);
+              // An operand used with inconsistent access types is ambiguous.
+              if (!inserted.second &&
+                  (!inserted.first->second || !similarTypes (inserted.first->second, type)))
+                inserted.first->second = NULL;
+            }
+        }
       // Const objects cannot be modified through an escaped address. Test the
       // declared object type, not the type of a pointer used to access it.
       // Keep volatile objects conservative.
@@ -1288,7 +1340,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         }
     }
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
-    recompute_node (G, i, ebbi, todo, global_operands, global_types, true, 0);
+    recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, true, 0);
 
   // Forward pass to get first approximation.
   for (unsigned long round = 0; !todo.first.empty (); round++)
@@ -1302,7 +1354,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
       std::cout << "Round " << round << " node " << i << " ic " << G[i].ic->key << "\n"; std::cout.flush();
 #endif
 
-      recompute_node (G, i, ebbi, todo, global_operands, global_types, false, (round >= max_rounds) + (round >= max_rounds * 2));
+      recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, false, (round >= max_rounds) + (round >= max_rounds * 2));
     }
 
   // Refinement backward pass.

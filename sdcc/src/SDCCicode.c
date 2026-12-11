@@ -864,7 +864,7 @@ getTableEntry (int oper)
 {
   unsigned i;
 
-  for (i = 0; i < (sizeof (codeTable) / sizeof (iCodeTable)); i++)
+  for (i = 0; i < NELEM (codeTable); i++)
     if (oper == codeTable[i].icode)
       return &codeTable[i];
 
@@ -2142,7 +2142,6 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
   iCode *ic;
   sym_link *optype;
   sym_link *opetype = getSpec (optype = operandType (op));
-  sym_link *restype;
 
   /* one of them has size zero then error */
   if (IS_VOID (optype))
@@ -2171,6 +2170,13 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
       return op;
   }
 
+  /* Convert cast to _Bool bitfield members to casts to _Bool. */
+  if (IS_SPEC (type) && SPEC_NOUN (type) == V_BBITFIELD)
+    {
+      type = copyLinkChain (type);
+      SPEC_NOUN (type) = V_BOOL;
+    }
+
   /* if this is a literal then just change the type & return */
   if (IS_LITERAL (opetype) && op->type == VALUE && !IS_PTR (type) && !IS_PTR (optype))
     {
@@ -2185,11 +2191,6 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
   else
     ic = newiCode (CAST, operandFromLink (type), geniCodeRValue (op, false));
   IC_RESULT (ic) = newiTempOperand (type, 0);
-
-  restype = getSpec (operandType (IC_RESULT (ic)));
-  /* Convert cast to _Bool bitfield members to casts to _Bool. */
-  if (SPEC_NOUN (restype) == V_BBITFIELD)
-    SPEC_NOUN (restype) = V_BOOL;
 
   ADDTOCHAIN (ic);
   return IC_RESULT (ic);
@@ -4161,6 +4162,27 @@ geniCodeReturn (operand *op)
 }
 
 /*-----------------------------------------------------------------*/
+/* geniCodeReturnStruct - gen icode for 'return' of the struct or  */
+/*                        union value of a call                    */
+/*-----------------------------------------------------------------*/
+static void
+geniCodeReturnStruct (ast *tree, int lvl)
+{
+  /* A struct or union is returned from an object: the code generators copy it from there to
+     the caller's object. A variable arrives at the return as that object, but the value of
+     a call as its address, which the code generators cannot return. That value is in an
+     object of its own, see geniCodeCall(): return that. */
+  operand *op = ast2iCode (tree, lvl + 1);
+  iCode *ic = iCodeChainEnd;
+
+  if (ic && ic->op == ADDRESS_OF && IC_RESULT (ic) == op && IS_TRUE_SYMOP (IC_LEFT (ic)))
+    op = operandFromSymbol (OP_SYMBOL (IC_LEFT (ic)), false);
+  else
+    wassert (0);
+  geniCodeReturn (op);
+}
+
+/*-----------------------------------------------------------------*/
 /* geniCodeIfx - generates code for extended if statement          */
 /*-----------------------------------------------------------------*/
 void
@@ -4222,15 +4244,14 @@ exit:
 int
 geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
 {
-  int min, max, cnt = 1;
-  int i, t;
+  long long min, max, cnt = 1;
   value *vch, *maxVal;
   iCode *ic;
   symbol *falseLabel;
   set *labels = NULL;
   sym_link *cetype = getSpec (operandType (cond));
   int sizeofMinCost, sizeofZeroMinCost, sizeofMaxCost;
-  int sizeofMatchJump, sizeofJumpTable;
+  long long sizeofMatchJump, sizeofJumpTable;
   int sizeIndex;
   struct dbuf_s dbuf;
 
@@ -4243,18 +4264,20 @@ geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
   /* If not all integer numbers are present the algorithm */
   /* inserts jumps to the default label for the missing numbers */
   /* and decides later whether it is worth it */
-  min = (int) ulFromVal (vch = caseVals);
+  min = (long) ullFromVal (vch = caseVals);
 
   while (vch->next)
     {
       cnt++;
       vch = vch->next;
     }
-  max = (int) ulFromVal (vch);
+  max = (long) ullFromVal (vch);
   maxVal = vch;
 
-  if (max-min < 0)
+  // Can't really handle jump tables with huge boundaries.
+  if (min < -(1 << 30) || max > (1 << 30))
     return 0;
+
   /* Exit if the range is too large to handle with a jump table. */
   if (1 + max - min > port->jumptableCost.maxCount)
     return 0;
@@ -4339,20 +4362,20 @@ geniCodeJumpTable (operand * cond, value * caseVals, ast * tree)
 
   /* Build the list of labels for the jump table. */
   vch = caseVals;
-  t = (int) ulFromVal (vch);
-  for (i = min; i <= max; i++)
+  long long t = (long) ullFromVal (vch);
+  for (long long i = min; i <= max; i++)
     {
       if (vch && t == i)
         {
           dbuf_init (&dbuf, 128);
           /* Explicit case: make a new label for it. */
-          dbuf_printf (&dbuf, "_case_%d_%d%s", tree->values.switchVals.swNum, i,
+          dbuf_printf (&dbuf, "_case_%d_%lld%s", tree->values.switchVals.swNum, i,
                        tree->values.switchVals.swSuffix ? tree->values.switchVals.swSuffix : "");
           addSet (&labels, newiTempLabel (dbuf_c_str (&dbuf)));
           dbuf_destroy (&dbuf);
           vch = vch->next;
           if (vch)
-            t = (int) ulFromVal (vch);
+            t = (long) ullFromVal (vch);
         }
       else
         {
@@ -4695,6 +4718,13 @@ ast2iCode (ast * tree, int lvl)
       else
         ast2iCode (tree->right, lvl + 1);
       inlinedActive = oldInlinedActive;
+      return NULL;
+    }
+
+  /* the struct or union value of a call is returned from the object that holds it */
+  if (tree->opval.op == RETURN && IS_AST_OP (tree->right) && tree->right->opval.op == CALL && IS_STRUCT (tree->right->ftype))
+    {
+      geniCodeReturnStruct (tree->right, lvl);
       return NULL;
     }
 

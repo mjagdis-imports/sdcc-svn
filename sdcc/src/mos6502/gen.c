@@ -5283,7 +5283,7 @@ static const struct binst_t binst[5] = {
 static const char *
 negateBranch(const char *inst)
 {
-  for(int i=0; i<sizeof(binst)/sizeof(struct binst_t); i++)
+  for(int i=0; i<NELEM (binst); i++)
     {
       if (!strcmp (inst, binst[i].set))
 	return(binst[i].clear);
@@ -5298,7 +5298,7 @@ negateBranch(const char *inst)
 static const char *
 findBranch(const char *jval)
 {
-  for(int i=0; i<sizeof(binst)/sizeof(struct binst_t); i++)
+  for(int i=0; i<NELEM (binst); i++)
     {
       if (!strcmp (jval, binst[i].flag))
 	return(binst[i].set);

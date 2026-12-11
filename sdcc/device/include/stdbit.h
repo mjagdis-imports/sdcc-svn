@@ -242,23 +242,23 @@ __stdc_bitcount_t __stdc_leading_zeros(unsigned long long value, uint_fast8_t wi
 #define stdc_leading_zeros_us(value) ((unsigned int)(stdc_leading_zeros((unsigned short)(value))))
 #define stdc_leading_zeros_ui(value) ((unsigned int)(stdc_leading_zeros((unsigned int)(value))))
 #define stdc_leading_zeros_ul(value) ((unsigned int)(stdc_leading_zeros((unsigned long)(value))))
-#define stdc_leading_zeros_ull(value) (((unsigned int)(stdc_leading_zeros((unsigned long long)(value))))
+#define stdc_leading_zeros_ull(value) ((unsigned int)(stdc_leading_zeros((unsigned long long)(value))))
 
 // C23 7.18.4 Count Leading Ones
 #define stdc_leading_ones(value) __stdc_leading_zeros(~(value), __typewidth(value))
 #define stdc_leading_ones_uc(value) ((unsigned int)(stdc_leading_ones((unsigned char)(value))))
 #define stdc_leading_ones_us(value) ((unsigned int)(stdc_leading_ones((unsigned short)(value))))
-#define stdc_leading_ones_ui(value) ((unsigned nt)(stdc_leading_ones((unsigned int)(value))))
+#define stdc_leading_ones_ui(value) ((unsigned int)(stdc_leading_ones((unsigned int)(value))))
 #define stdc_leading_ones_ul(value) ((unsigned int)(stdc_leading_ones((unsigned long)(value))))
-#define stdc_leading_ones_ull(value) ((int)(stdc_leading_ones((unsigned long long)(value))))
+#define stdc_leading_ones_ull(value) ((unsigned int)(stdc_leading_ones((unsigned long long)(value))))
 
 // C23 7.18.5 Count Trailing Zeros
 #define stdc_trailing_zeros(value) __stdc_trailing_ones((typeof(value))~(value))
-#define stdc_trailing_zeros_uc(value) ((unsigned int)(stdc_count_trailing_ones((unsigned char)(~(value))))
-#define stdc_trailing_zeros_us(value) ((unsigned int)(stdc_count_trailing_ones((unsigned short)(~(value))))
-#define stdc_trailing_zeros_ui(value) ((unsigned int)(stdc_count_trailing_ones((unsigned int)(~(value))))
-#define stdc_trailing_zeros_ul(value) ((unsigned int)(stdc_count_trailing_ones((unsigned long)(~(value))))
-#define stdc_trailing_zeros_ull(value) ((unsigned int)(stdc_count_trailing_ones((unsigned long long)(~(value))))
+#define stdc_trailing_zeros_uc(value) ((unsigned int)(stdc_trailing_zeros((unsigned char)(value))))
+#define stdc_trailing_zeros_us(value) ((unsigned int)(stdc_trailing_zeros((unsigned short)(value))))
+#define stdc_trailing_zeros_ui(value) ((unsigned int)(stdc_trailing_zeros((unsigned int)(value))))
+#define stdc_trailing_zeros_ul(value) ((unsigned int)(stdc_trailing_zeros((unsigned long)(value))))
+#define stdc_trailing_zeros_ull(value) ((unsigned int)(stdc_trailing_zeros((unsigned long long)(value))))
 
 // C23 7.18.6 Count Trailing Ones
 __stdc_bitcount_t __stdc_trailing_ones(unsigned long long value);
@@ -271,23 +271,23 @@ __stdc_bitcount_t __stdc_trailing_ones(unsigned long long value);
 
 // C23 7.18.7 First Leading Zero
 #define stdc_first_leading_zero(value) __stdc_first_leading_one(~(value), __typewidth(value))
-#define stdc_first_leading_zero_uc(value) ((unsigned int)(stdc_first_leading_zero((unsigned char)(~(value))))
-#define stdc_first_leading_zero_us(value) ((unsigned int)(stdc_first_leading_zero((unsigned short)(~(value))))
-#define stdc_first_leading_zero_ui(value) ((unsigned int)(stdc_first_leading_zero((unsigned int)(~(value))))
-#define stdc_first_leading_zero_ul(value) ((unsigned int)(stdc_first_leading_zero((unsigned long)(~(value))))
-#define stdc_first_leading_zero_ull(value) ((unsigned int)(stdc_first_leading_zero((unsigned long long)(~(value))))
+#define stdc_first_leading_zero_uc(value) ((unsigned int)(stdc_first_leading_zero((unsigned char)(value))))
+#define stdc_first_leading_zero_us(value) ((unsigned int)(stdc_first_leading_zero((unsigned short)(value))))
+#define stdc_first_leading_zero_ui(value) ((unsigned int)(stdc_first_leading_zero((unsigned int)(value))))
+#define stdc_first_leading_zero_ul(value) ((unsigned int)(stdc_first_leading_zero((unsigned long)(value))))
+#define stdc_first_leading_zero_ull(value) ((unsigned int)(stdc_first_leading_zero((unsigned long long)(value))))
 
 // C23 7.18.8 First Leading One
 __stdc_bitcount_t __stdc_first_leading_one(unsigned long long value, uint_fast8_t width);
 #define stdc_first_leading_one(value) __stdc_first_leading_one((value), __typewidth(value))
-#define stdc_first_leading_one_uc(value) ((unsigned int)(stdc_first_leading_one((unsigned char)(~(value))))
-#define stdc_first_leading_one_us(value) ((unsigned int)(stdc_first_leading_one((unsigned short)(~(value))))
-#define stdc_first_leading_one_ui(value) ((unsigned int)(stdc_first_leading_one((unsigned int)(~(value))))
-#define stdc_first_leading_one_ul(value) ((unsigned int)(stdc_first_leading_one((unsigned long)(~(value))))
-#define stdc_first_leading_one_ull(value) ((unsigned int)(stdc_first_leading_one((unsigned long long)(~(value))))
+#define stdc_first_leading_one_uc(value) ((unsigned int)(stdc_first_leading_one((unsigned char)(value))))
+#define stdc_first_leading_one_us(value) ((unsigned int)(stdc_first_leading_one((unsigned short)(value))))
+#define stdc_first_leading_one_ui(value) ((unsigned int)(stdc_first_leading_one((unsigned int)(value))))
+#define stdc_first_leading_one_ul(value) ((unsigned int)(stdc_first_leading_one((unsigned long)(value))))
+#define stdc_first_leading_one_ull(value) ((unsigned int)(stdc_first_leading_one((unsigned long long)(value))))
 
 // C23 7.18.9 First Trailing Zero
-#define stdc_first_trailing_zero(value) __stdc_first_trailing_one((unsigned long long)~(value)) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
+#define stdc_first_trailing_zero(value) __stdc_first_trailing_one((typeof(value))~(value)) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
 #define stdc_first_trailing_zero_uc(value) ((unsigned int)(stdc_first_trailing_zero((unsigned char)(value))))
 #define stdc_first_trailing_zero_us(value) ((unsigned int)(stdc_first_trailing_zero((unsigned short)(value))))
 #define stdc_first_trailing_zero_ui(value) ((unsigned int)(stdc_first_trailing_zero((unsigned int)(value))))
@@ -305,11 +305,11 @@ __stdc_bitcount_t __stdc_first_trailing_one(unsigned long long value);
 
 // C23 7.18.11 Count Zeros
 #define stdc_count_zeros(value) stdc_count_ones((typeof(value))~(value))
-#define stdc_count_zeros_uc(value) ((unsigned int)(stdc_count_ones((unsigned char)(~(value))))
-#define stdc_count_zeros_us(value) ((unsigned int)(stdc_count_ones((unsigned short)(~(value))))
-#define stdc_count_zeros_ui(value) ((unsigned int)(stdc_count_ones((unsigned int)(~(value))))
-#define stdc_count_zeros_ul(value) ((unsigned int)(stdc_count_ones((unsigned long)(~(value))))
-#define stdc_count_zeros_ull(value) ((unsigned int)(stdc_count_ones((unsigned long long)(~(value))))
+#define stdc_count_zeros_uc(value) ((unsigned int)(stdc_count_ones_uc((unsigned char)~(value))))
+#define stdc_count_zeros_us(value) ((unsigned int)(stdc_count_zeros((unsigned short)(value))))
+#define stdc_count_zeros_ui(value) ((unsigned int)(stdc_count_zeros((unsigned int)(value))))
+#define stdc_count_zeros_ul(value) ((unsigned int)(stdc_count_zeros((unsigned long)(value))))
+#define stdc_count_zeros_ull(value) ((unsigned int)(stdc_count_zeros((unsigned long long)(value))))
 
 // C23 7.18.12 Count Ones
 __stdc_bitcount_t __stdc_count_ones(unsigned long long value);
@@ -338,21 +338,22 @@ __stdc_bitcount_t __stdc_bit_width(unsigned long long value);
 #define stdc_bit_width_ull(value) ((unsigned int)(stdc_bit_width((unsigned long long)(value))))
 
 // C23 7.18.15 Bit Floor
-#define stdc_bit_floor(value) ((typeof(value))((1ull << stdc_bit_width(value)) >> 1))
-#define stdc_bit_floor_uc(value) ((unsigned char)(1 << stdc_bit_width(value)((unsigned char)(value))) >> 1)
-#define stdc_bit_floor_us(value) ((unsigned short)(1 << stdc_bit_width((unsigned short)(value))) >> 1)
-#define stdc_bit_floor_ui(value) ((unsigned int)(1u << stdc_bit_width((unsigned int)(value))) >> 1)
-#define stdc_bit_floor_ul(value) ((unsigned long)(1ul << stdc_bit_width((unsigned long)(value))) >> 1)
-#define stdc_bit_floor_ull(value) ((unsigned long long)(1ull << stdc_bit_width((unsigned long long)(value))) >> 1)
+unsigned long long __stdc_bit_floorull(unsigned long long value);
+#define stdc_bit_floor(value) ((typeof(value))__stdc_bit_floorull(value))
+#define stdc_bit_floor_uc(value) ((unsigned char)stdc_bit_floor((unsigned char)(value)))
+#define stdc_bit_floor_us(value) ((unsigned short)stdc_bit_floor((unsigned short)(value)))
+#define stdc_bit_floor_ui(value) ((unsigned int)stdc_bit_floor((unsigned int)(value)))
+#define stdc_bit_floor_ul(value) ((unsigned long)stdc_bit_floor((unsigned long)(value)))
+#define stdc_bit_floor_ull(value) ((unsigned long long)stdc_bit_floor((unsigned long long)(value)))
 
 // C23 7.18.16 Bit Ceiling
 unsigned long long __stdc_bit_ceilull(unsigned long long value);
 #define stdc_bit_ceil(value) ((typeof(value))(__stdc_bit_ceilull(value))) // Todo: Use some speed-optimized variants here later. Via _Generic or sizeof.
-#define stdc_bit_ceil_uc(value) ((unsigned char)(stdc_bit_ceil(value)((unsigned char)(value))))
-#define stdc_bit_ceil_us(value) ((unsigned short)(stdc_bit_ceil(value)((unsigned short)(value))))
-#define stdc_bit_ceil_ui(value) ((unsigned int)(stdc_bit_ceil(value)((unsigned int)(value))))
-#define stdc_bit_ceil_ul(value) ((unsigned long)(stdc_bit_ceil(value)((unsigned long)(value))))
-#define stdc_bit_ceil_ull(value) ((unsigned long long)(stdc_bit_ceil(value)((unsigned long long)(value))))
+#define stdc_bit_ceil_uc(value) ((unsigned char)(stdc_bit_ceil((unsigned char)(value))))
+#define stdc_bit_ceil_us(value) ((unsigned short)(stdc_bit_ceil((unsigned short)(value))))
+#define stdc_bit_ceil_ui(value) ((unsigned int)(stdc_bit_ceil((unsigned int)(value))))
+#define stdc_bit_ceil_ul(value) ((unsigned long)(stdc_bit_ceil((unsigned long)(value))))
+#define stdc_bit_ceil_ull(value) ((unsigned long long)(stdc_bit_ceil((unsigned long long)(value))))
 
 // C2Y 7.18.17 Rotate Left
 #define __STDC_ROTATE_LEFT {count %= (sizeof(value) * 8); return(value << count) | (value >> (sizeof(value) * 8 - count));}

@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 
+#pragma disable_warning 85
+
 static uint16_t f(uint16_t a, uint16_t b)
 {
     uint16_t x = 0x8100u;
@@ -19,3 +21,4 @@ testBug (void)
     ASSERT(f(0, 0) == 0x0200u);
 #endif
 }
+

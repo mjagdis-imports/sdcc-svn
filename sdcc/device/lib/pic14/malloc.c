@@ -29,9 +29,98 @@
 
 #include <stdlib.h>
 #include <malloc.h>
+#include <string.h>
+
+extern char _MALLOC_SPEC *__sdcc_heap;
+extern const unsigned int __sdcc_heap_size;
 
 void _MALLOC_SPEC *malloc (size_t size)
 {
     return __sdcc_alloc (NULL, size);
+}
+
+void __sdcc_heap_init()
+{
+  _malloc_rec _MALLOC_SPEC *head;
+  size_t used_size = 0;
+  size_t block_size;
+  size_t heap_size;
+
+  head = (_malloc_rec _MALLOC_SPEC *)__sdcc_heap;
+  /* we need one byte as the end of block list marker */
+  heap_size=__sdcc_heap_size-1;
+
+  while (used_size < heap_size)
+    {
+      /* a guess of the next block size */
+      block_size = (heap_size - used_size); /* thus: block_size > 0 */
+      if (block_size > MAX_BLOCK_SIZE)
+        block_size = MAX_BLOCK_SIZE;
+
+      /* now we can create the block */
+      head->datum = block_size;
+      head = NEXTREC(head);
+
+      used_size += block_size;
+    }
+
+    /* mark end of block list */
+    head->datum = 0;
+}
+
+/* try to allocate a block from the heap of at least size bytes,
+ * merging adjacent blocks if necessary.
+ * if ptr is not NULL, it may be included into the merged blocks.
+ */
+void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size)
+{
+    _malloc_rec _MALLOC_SPEC *current_head, *next_head, *realloc_head;
+    size_t block_size;
+
+  if(*__sdcc_heap==0)
+    __sdcc_heap_init();
+
+  if (size >= MAX_BLOCK_SIZE)
+    return ((void _MALLOC_SPEC *)NULL);
+
+  if (ptr)
+    realloc_head = PTR2REC(ptr);
+  else
+    realloc_head = NULL;
+
+  current_head = next_head = __sdcc_heap;
+  block_size = 0;
+  size++;
+  while (next_head->datum != 0)
+    {
+      if (next_head->bits.alloc == 0 || next_head == realloc_head)
+        {
+          block_size += next_head->bits.count;
+          if (block_size >= size)
+            {
+              /* block found */
+              if (realloc_head)
+                {
+                  memmove (REC2PTR(current_head), ptr, realloc_head->bits.count - 1);
+                  if (next_head != realloc_head)
+                    realloc_head->bits.alloc = 0;
+                }
+              current_head->datum = ALLOC_FLAG + size;
+              if (block_size > size)
+                {
+                  next_head = NEXTREC(current_head);
+                  next_head->datum = block_size - size;
+                }
+              return REC2PTR(current_head);
+            }
+          next_head = NEXTREC(next_head);
+        }
+      else
+        {
+          current_head = next_head = NEXTREC(next_head);
+          block_size = 0;
+        }
+    }
+  return ((void _MALLOC_SPEC *)NULL);
 }
 

@@ -1990,15 +1990,25 @@ constFold (iCode * ic, set * cseSet)
   if (POINTER_GET (ldic) && getSize (operandType (IC_LEFT (ldic))) <= 1)
     return 0;
 
-  /* it is if the operations are the same */
-  /* the literal parts need to be added  */
-  IC_LEFT (ic) = operandFromOperand (IC_LEFT (dic));
+  /* it is if the operations are the same, the literal parts need to be added
+     keep type for arithemtic types, use a cheap integer type for offsets added to pointers */
+  ic->left = operandFromOperand (dic->left);
   if (ic->op == dic->op)
-    IC_RIGHT (ic) = operandFromLit (operandLitValue (IC_RIGHT (ic)) +
-                                    operandLitValue (IC_RIGHT (dic)));
+    ic->right = IS_PTR (operandType (ic->result)) ?
+      operandFromLit (operandLitValue (ic->right) + operandLitValue (dic->right)) :
+      operandFromValue (valCastLiteral (operandType (ic->result),
+                                                          operandLitValue (ic->right) +
+                                                          operandLitValue (dic->right),
+                                                          operandLitValueUll (ic->right) +
+                                                          operandLitValueUll (dic->right)), false);
   else
-    IC_RIGHT (ic) = operandFromLit (operandLitValue (IC_RIGHT (ic)) -
-                                    operandLitValue (IC_RIGHT (dic)));
+    ic->right = IS_PTR (operandType (ic->result)) ?
+      operandFromLit (operandLitValue (ic->right) - operandLitValue (dic->right)) :
+      operandFromValue (valCastLiteral (operandType (ic->result),
+                                                          operandLitValue (ic->right) -
+                                                          operandLitValue (dic->right),
+                                                          operandLitValueUll (ic->right) -
+                                                          operandLitValueUll (dic->right)), false);
 
   if (IS_ITEMP (IC_RESULT (ic)))
     {
