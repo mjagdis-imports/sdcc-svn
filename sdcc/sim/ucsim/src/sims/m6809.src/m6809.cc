@@ -42,7 +42,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 
 
 cl_m6809::cl_m6809(class cl_sim *asim):
-  cl_uc(asim)
+  cl_16be(asim)
 {
 }
 
@@ -155,7 +155,8 @@ cl_m6809::mk_hw_elements(void)
 			 false,
 			 true,
 			 "Interrupt request",
-			 0);
+			 0,
+			 NULL);
   src_irq->set_cid('i');
   src_irq->set_ie_value(0);
   src_irq->init();
@@ -169,7 +170,8 @@ cl_m6809::mk_hw_elements(void)
 			  false,
 			  true,
 			  "Fast interrupt request",
-			  0);
+			  0,
+			  NULL);
   src_firq->set_cid('f');
   src_firq->init();
   it_sources->add(src_firq);
@@ -182,7 +184,8 @@ cl_m6809::mk_hw_elements(void)
 			 false,
 			 true,
 			 "Non-maskable interrupt request",
-			 0);
+			 0,
+			 NULL);
   src_nmi->set_cid('n');
   src_nmi->set_nmi(true);
   src_nmi->init();
@@ -300,7 +303,7 @@ cl_m6809::make_memories(void)
 {
   class cl_address_space *as;
   
-  rom= as= new cl_address_space("rom"/*MEM_ROM_ID*/, 0, 0x10000, 8);
+  rom= as= new cl_address_space("rom", 0, 0x10000, 8);
   as->init();
   address_spaces->add(as);
 
@@ -310,7 +313,7 @@ cl_m6809::make_memories(void)
   chip= new cl_chip8("rom_chip", 0x10000, 8);
   chip->init();
   memchips->add(chip);
-  ad= new cl_address_decoder(as= rom/*address_space(MEM_ROM_ID)*/,
+  ad= new cl_address_decoder(as= rom,
 			     chip, 0, 0xffff, 0);
   ad->init();
   as->decoders->add(ad);
@@ -2263,7 +2266,9 @@ cl_m6809::inst_page1(t_mem code)
 	  inst_ld16(code, &(reg.S), op16);
       break;
     case 0xf: // STY, STS
-      if (code & 0x40)
+      // bit 6 selects the register, as in the LDY/LDS case above:
+      // clear = Y (STY = 10 9F/AF/BF), set = S (STS = 10 DF/EF/FF)
+      if ((code & 0x40) == 0)
 	inst_st16(code, reg.Y, ea);
       else
 	inst_st16(code, reg.S, ea);
@@ -2415,7 +2420,7 @@ cl_m6809::accept_it(class it_level *il)
   if (is == src_firq || is == src_nmi)
     reg.CC|= flagF;
   
-  t_addr a= rom->read(is->addr) * 256 + rom->read(is->addr+1);
+  t_addr a= is->isr();
   tick(2);
   vc.rd+= 2;
   PC= a;

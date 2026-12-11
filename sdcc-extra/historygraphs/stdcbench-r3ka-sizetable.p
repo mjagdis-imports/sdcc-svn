@@ -1,17 +1,33 @@
+# Configure for SDCC target
 set output "stdcbench-r3ka-size.svg"
-set terminal svg size 640,480
-set style data lines
-set xlabel "revision"
-set ylabel "size [B]"
-set arrow from 12085, 25431 to 12085, 25331
-set label "4.1.0" at 12085, 25431
-set arrow from 13131, 24610 to 13131, 24510
-set label "4.2.0" at 13131, 24610
-set arrow from 14208, 27041 to 14208, 26941
-set label "4.3.0" at 14208, 27041
-set arrow from 14648, 24991 to 14648, 24891
-set label "4.4.0" at 14648, 24991
-set arrow from 15246, 24536 to 15246, 24436
-set label "4.5.0" at 15246, 24536
-plot "stdcbench-r3ka-sizetable" using 1:4 title "default", "stdcbench-r3ka-sizetable" using 1:2 title "size", "stdcbench-r3ka-sizetable" using 1:3 title "speed"
+datafile = "stdcbench-r3ka-sizetable"
+
+# Configure arrow length (to make the plot look nice)
+arrowlength = 200
+
+sdcc_4_1_0_revision = 12085
+sdcc_4_1_0_size = 25367
+sdcc_4_2_0_revision = 13131
+sdcc_4_2_0_size = 24571
+sdcc_4_3_0_revision = 14208
+sdcc_4_3_0_size = 26999
+sdcc_4_4_0_revision = 14648
+sdcc_4_4_0_size = 24948
+sdcc_4_5_0_revision = 15246
+sdcc_4_5_0_size = 24494
+sdcc_4_6_0_revision = 16640
+sdcc_4_6_0_size = 22949
+
+set arrow from sdcc_4_1_0_revision, sdcc_4_1_0_size+arrowlength to sdcc_4_1_0_revision, sdcc_4_1_0_size
+set label "4.1.0" at sdcc_4_1_0_revision, sdcc_4_1_0_size+arrowlength
+set arrow from sdcc_4_2_0_revision, sdcc_4_2_0_size+arrowlength to sdcc_4_2_0_revision, sdcc_4_2_0_size
+set label "4.2.0" at sdcc_4_2_0_revision, sdcc_4_2_0_size+arrowlength
+set arrow from sdcc_4_3_0_revision, sdcc_4_3_0_size+arrowlength to sdcc_4_3_0_revision, sdcc_4_3_0_size
+set label "4.3.0" at sdcc_4_3_0_revision, sdcc_4_3_0_size+arrowlength
+set arrow from sdcc_4_4_0_revision, sdcc_4_4_0_size+arrowlength to sdcc_4_4_0_revision, sdcc_4_4_0_size
+set label "4.4.0" at sdcc_4_4_0_revision, sdcc_4_4_0_size+arrowlength
+set arrow from sdcc_4_5_0_revision, sdcc_4_5_0_size+arrowlength to sdcc_4_5_0_revision, sdcc_4_5_0_size
+set label "4.5.0" at sdcc_4_5_0_revision, sdcc_4_5_0_size+arrowlength
+set arrow from sdcc_4_6_0_revision, sdcc_4_6_0_size+arrowlength to sdcc_4_6_0_revision, sdcc_4_6_0_size
+set label "4.6.0" at sdcc_4_6_0_revision, sdcc_4_6_0_size+arrowlength
 

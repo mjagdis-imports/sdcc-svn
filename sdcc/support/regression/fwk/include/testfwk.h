@@ -15,7 +15,7 @@
   #define SDCC_PDK 16
 #endif
 
-#if defined(__SDCC_mos6502) || defined(__SDCC_mos65c02)
+#if defined(__SDCC_mos6502) || defined(__SDCC_mos65c02) || defined(__SDCC_huc6280)
 #define SDCC_MOS
 #if defined(__SDCC_STACK_AUTO)
 #define SDCC_SMALL_STACK 256
@@ -53,6 +53,10 @@ void __printf(const char *szFormat, ...);
  #define _STATMEM
 #endif
 
+#ifdef PORT_HOST
+#define __critical
+#endif
+
 #if defined(__SDCC_stm8) || defined(__SDCC_f8) || defined(__SDCC_f8l) || defined(PORT_HOST)
 #define __data
 #define __idata
@@ -87,13 +91,13 @@ void __printf(const char *szFormat, ...);
 #endif
 
 #if defined(SDCC_PDK)
-//# define __data // data is implemented for pdk
 # define __idata
 # define __pdata
 # define __xdata
-# define __code // TODO: __code will be supported in the future.
+# define __code    // TODO: __code should be supported in the future.
 # define __near
 # define __far
+#define __critical // TODO: __critical should be supported in the future.
 #endif
 
 #if defined(PORT_HOST)
@@ -105,7 +109,7 @@ void __printf(const char *szFormat, ...);
 # define __pdata __data
 #endif
 
-#if defined(__SDCC_mos6502) || defined(__SDCC_mos65c02)
+#if defined(SDCC_MOS)
 # define __idata __data
 # define __pdata __data
 #endif
@@ -122,9 +126,11 @@ void __printf(const char *szFormat, ...);
 # define __pdata __data
 #endif
 
+void _initEmu(void);
+_Noreturn void _exitEmu(void);
 void __fail (__code const char *szMsg, __code const char *szCond, __code const char *szFile, int line);
+void _putchar(char c);
 void __prints (const char *s);
-void __printd (int n);
 #ifndef TARGET_VERY_LOW_MEMORY
 void __printu (unsigned int n);
 #endif

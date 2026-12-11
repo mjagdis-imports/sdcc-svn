@@ -42,7 +42,7 @@ operator != (const valinfo &v0, const valinfo &v1)
 {
   if (v0.nothing && v1.nothing)
     return (true);
-  return (v0.nothing != v1.nothing || v0.anything != v1.anything ||
+  return (v0.nothing != v1.nothing || v0.anything != v1.anything || v0.nonnull != v1.nonnull ||
     v0.min != v1.min || v0.max != v1.max ||
     v0.knownbitsmask != v1.knownbitsmask);
 }
@@ -50,6 +50,7 @@ operator != (const valinfo &v0, const valinfo &v1)
 struct valinfos
 {
   std::map <int, struct valinfo> map;
+  std::map <int, struct valinfo> referencedValues;
 };
 
 struct cfg_genconstprop_node
@@ -80,7 +81,17 @@ create_cfg_genconstprop (cfg_t &cfg, iCode *start_ic, ebbIndex *ebbi)
   // Get control flow graph from sdcc.
   for (ic = start_ic; ic; ic = ic->next)
     {
-      if (ic->op != GOTO && ic->op != RETURN && ic->op != JUMPTABLE && ic->next)
+      // A _Noreturn call cannot fall through to the next instruction.
+      // Otherwise a rejected null path can rejoin the non-null path.
+      bool noreturn_call = false;
+      if (ic->op == CALL || ic->op == PCALL)
+        {
+          sym_link *type = operandType (IC_LEFT (ic));
+          if (IS_FUNCPTR (type))
+            type = type->next;
+          noreturn_call = type && FUNC_ISNORETURN (type);
+        }
+      if (!noreturn_call && ic->op != GOTO && ic->op != RETURN && ic->op != JUMPTABLE && ic->next)
         boost::add_edge(key_to_index[ic->key], key_to_index[ic->next->key], cfg);
 
       if (ic->op == GOTO)
@@ -211,7 +222,7 @@ getParamValinfo (const operand *op)
 }
 
 struct valinfo
-getOperandValinfo (const iCode *ic, const operand *op)
+getOperandValinfo (const iCode *ic, const operand *op, bool analysis_only)
 {
   wassert (ic);
 
@@ -229,7 +240,7 @@ getOperandValinfo (const iCode *ic, const operand *op)
   sym_link *type = operandType (op);
 
   if (IS_INTEGRAL (type) && bitsForType (type) < 64 && !IS_OP_VOLATILE (op) && // Todo: More exact check than this bits thing?
-    (IS_OP_LITERAL (op) || IS_SYMOP (op) && SPEC_CONST (type) && OP_SYMBOL_CONST (op)->ival && IS_AST_VALUE (list2expr (OP_SYMBOL_CONST (op)->ival))) ||
+    (IS_OP_LITERAL (op) || IS_SYMOP (op) && SPEC_CONST (type) && OP_SYMBOL_CONST (op)->ival && IS_AST_LIT_VALUE (list2expr (OP_SYMBOL_CONST (op)->ival))) || // Todo: we used to have IS_AST_VALUE instead of IS_AST_LIT_VALUE, but that resulted in enum constants being treated as zero when used as initializers. We should try go get this to work for them, so enums aren't less efficient than literals.
     (TARGET_Z80_LIKE || TARGET_IS_STM8 || TARGET_F8_LIKE || IS_GENPTR (type)) && IS_PTR (type) && IS_OP_LITERAL (op)) // Port has no tag bits in pointers
     {
       struct valinfo v2;
@@ -267,7 +278,7 @@ getOperandValinfo (const iCode *ic, const operand *op)
         }
     }
 #endif
-  else if (IS_ITEMP (op))
+  else if (IS_ITEMP (op) && analysis_only) // Empty set of possible values as starting point for forward analysis.
     {
       v.nothing = true;
       v.anything = false;
@@ -335,13 +346,24 @@ valinfos_unions (iCode *ic, const struct valinfos &v)
   bool change = false;
   for (auto i = v.map.begin(); i != v.map.end(); ++i)
     change |= valinfos_union (ic, i->first, i->second);
+  for (auto i = v.referencedValues.begin(); i != v.referencedValues.end(); ++i)
+    {
+      std::map<int, struct valinfo>::iterator current = ic->valinfos->referencedValues.find (i->first);
+      if (current != ic->valinfos->referencedValues.end ())
+        change |= valinfo_union (&current->second, i->second);
+      else
+        {
+          ic->valinfos->referencedValues[i->first] = i->second;
+          change = true;
+        }
+    }
   return (change);
 }
 
 static void
 dump_op_info (std::ostream &os, const iCode *ic, operand *op)
 {
-  struct valinfo v = getOperandValinfo (ic, op);
+  struct valinfo v = getOperandValinfo (ic, op, true);
   os << "";
   if (v.nothing)
     os << "X";
@@ -432,6 +454,20 @@ valinfoUpdate (struct valinfo *v)
    }
 }
 
+// Adjust the remaining object size after adding a byte offset to a pointer.
+// Saturate rather than wrap: an unknown ds390 generic pointer can have a
+// ULONG_MAX bound on a 32-bit host, and a negative offset increases it.
+static unsigned long
+valinfoSizeOffset (unsigned long size, long long offset)
+{
+  if (offset >= 0)
+    return ((unsigned long long)offset >= size ? 0 : size - offset);
+
+  // Avoid negating LLONG_MIN, and compare before narrowing to unsigned long.
+  unsigned long long increase = (unsigned long long)(-(offset + 1)) + 1;
+  return (increase > ULONG_MAX - size ? ULONG_MAX : size + increase);
+}
+
 static void
 valinfoPlus (struct valinfo *result, sym_link *resulttype, const struct valinfo &left, const struct valinfo &right)
 {
@@ -465,22 +501,10 @@ valinfoPlus (struct valinfo *result, sym_link *resulttype, const struct valinfo 
           result->knownbits = result->knownbits & ~0x8000ull | left.knownbits & 0x8000ull;
         }
       result->nonnull |= left.nonnull;
-      if ((long long)(left.minsize) >= right.max)
-        result->minsize = (long long)(left.minsize) - right.max;
-      else
-        result->minsize = 0;
-      if ((long long)(left.maxsize) >= right.min)
-        result->maxsize = (long long)(left.maxsize) - right.min;
-      else
-        result->maxsize = 0;
-      if ((long long)(left.maybeminsize) >= right.max)
-        result->maybeminsize = (long long)(left.maybeminsize) - right.max;
-      else
-        result->maybeminsize = 0;
-      if ((long long)(left.maybemaxsize) >= right.min)
-        result->maybemaxsize = (long long)(left.maybemaxsize) - right.min;
-      else
-        result->maybemaxsize = 0;
+      result->minsize = valinfoSizeOffset (left.minsize, right.max);
+      result->maxsize = valinfoSizeOffset (left.maxsize, right.min);
+      result->maybeminsize = valinfoSizeOffset (left.maybeminsize, right.max);
+      result->maybemaxsize = valinfoSizeOffset (left.maybemaxsize, right.min);
     }
   if (!left.anything && !right.anything &&
     left.min >= 0 && right.min >= 0)
@@ -789,16 +813,49 @@ static void update_out_edges (cfg_t &G, unsigned int i, int key_false, int key_t
       G[*out].map[opkey] = v_false;
 }
 
+static void update_referenced_value_out_edges (cfg_t &G, unsigned int i, int key_false, int key_true, const valinfo &v_false, const valinfo &v_true, int opkey)
+{
+  typedef /*typename*/ boost::graph_traits<cfg_t>::out_edge_iterator out_iter_t;
+  out_iter_t out, out_end;
+  boost::tie(out, out_end) = boost::out_edges(i, G);
+  for(; out != out_end; ++out)
+    if (G[boost::target(*out, G)].ic->key == key_true)
+      G[*out].referencedValues[opkey] = v_true;
+    else if (G[boost::target(*out, G)].ic->key == key_false)
+      G[*out].referencedValues[opkey] = v_false;
+}
+
+/*-----------------------------------------------------------------*/
+/* accessTypeMayAlias - can a write of accessType affect the        */
+/* tracked pointer object of objectType? Return true if either     */
+/* type is unknown or the access cannot be ruled out as an alias. */
+/*-----------------------------------------------------------------*/
+static bool
+accessTypeMayAlias (sym_link *accessType, sym_link *objectType)
+{
+  if (!accessType || !objectType || IS_CHAR (accessType) || similarTypes (accessType, objectType))
+    return true;
+  if (IS_ARRAY (accessType))
+    return accessTypeMayAlias (accessType->next, objectType);
+  if (IS_STRUCT (accessType))
+    // A structure or union access can modify a matching member.
+    for (symbol *field = SPEC_STRUCT (accessType)->fields; field; field = field->next)
+      if (accessTypeMayAlias (field->type, objectType))
+        return true;
+  return false;
+}
+
 static void
-recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, bool externchange, int end_it_quickly)
+recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<unsigned int>, std::set<unsigned int> > &todo, const valinfos &global_operands, const std::map <int, sym_link *>& global_types, const std::map<int, sym_link *> &referencedTypes,
+                bool externchange, int end_it_quickly)
 {
   iCode *const ic = G[i].ic;
   bool change = externchange;
 
   operand *left = IC_LEFT (ic);
   operand *right = IC_RIGHT (ic);
-  struct valinfo oldleftvalinfo = getOperandValinfo (ic, left);
-  struct valinfo oldrightvalinfo = getOperandValinfo (ic, right);
+  struct valinfo oldleftvalinfo = getOperandValinfo (ic, left, true);
+  struct valinfo oldrightvalinfo = getOperandValinfo (ic, right, true);
 
   if (!ic->valinfos)
     ic->valinfos = new struct valinfos;
@@ -823,8 +880,8 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
     resultsym = 0;
   struct valinfo resultvalinfo;
 
-  struct valinfo leftvalinfo = getOperandValinfo (ic, left);
-  struct valinfo rightvalinfo = getOperandValinfo (ic, right);
+  struct valinfo leftvalinfo = getOperandValinfo (ic, left, true);
+  struct valinfo rightvalinfo = getOperandValinfo (ic, right, true);
 
   bool localchange = externchange || leftvalinfo != oldleftvalinfo || rightvalinfo != oldrightvalinfo;
 
@@ -847,7 +904,7 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
           int key_false = IC_FALSE (ic) ? eBBWithEntryLabel(ebbi, IC_FALSE(ic))->sch->key : ic->next->key;
           if (IS_SYMOP (ic->left) && !IS_OP_VOLATILE (ic->left))
             {
-              struct valinfo v = getOperandValinfo (ic, ic->left);
+              struct valinfo v = getOperandValinfo (ic, ic->left, true);
               struct valinfo v_true = v;
               struct valinfo v_false = v;
               if (v_true.min == 0)
@@ -873,13 +930,42 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
                     }
                 }
               update_out_edges (G, i, key_false, key_true, v_false, v_true, ic->left->key);
+              iCode *def = ic->prev;
+              if (def && def->op == GET_VALUE_AT_ADDRESS && isOperandEqual (def->result, ic->left) &&
+                  IS_PTR (operandType (ic->left)) && IS_SYMOP (def->left) && !IS_OP_VOLATILE (def->left) &&
+                  (IS_ITEMP (def->left) || OP_SYMBOL (def->left)->islocal &&
+                   !OP_SYMBOL (def->left)->addrtaken && !IS_STATIC (OP_SYMBOL (def->left)->etype)) &&
+                  !isVolatile (operandType (def->left)->next))
+                update_referenced_value_out_edges (G, i, key_false, key_true, v_false, v_true, def->left->key);
+            }
+          // A pointer equal to a known non-null pointer is also non-null.
+          // Use the adjacent comparison so its operands still have the compared values.
+          iCode *cmp = ic->prev;
+          if (key_true != key_false && cmp && (cmp->op == EQ_OP || cmp->op == NE_OP) &&
+              IS_ITEMP (ic->left) && isOperandEqual (ic->left, cmp->result) &&
+              IS_PTR (operandType (cmp->left)) && IS_PTR (operandType (cmp->right)))
+            {
+              const int key_equal = cmp->op == EQ_OP ? key_true : key_false;
+              const int key_unequal = cmp->op == EQ_OP ? key_false : key_true;
+              for (operand *op : {cmp->left, cmp->right})
+                {
+                  if (!IS_SYMOP (op) || IS_OP_VOLATILE (op))
+                    continue;
+                  operand *other = op == cmp->left ? cmp->right : cmp->left;
+                  struct valinfo v = getOperandValinfo (ic, op, true);
+                  if (v.anything || v.nothing || v.nonnull || !getOperandValinfo (ic, other, true).nonnull)
+                    continue;
+                  struct valinfo v_equal = v;
+                  v_equal.nonnull = true;
+                  update_out_edges (G, i, key_unequal, key_equal, v, v_equal, op->key);
+                }
             }
           if (IS_SYMOP (ic->left) && !OP_SYMBOL (ic->left)->addrtaken && !IS_OP_VOLATILE (ic->left) &&
             (bitVectnBitsOn (OP_DEFS (ic->left)) == 1 && !OP_SYMBOL (ic->left)->ismyparm || ic->prev && !POINTER_SET (ic->prev) && isOperandEqual (ic->left, ic->prev->result)))
             {
               iCode *cic = (iCode *)hTabItemWithKey (iCodehTab, bitVectFirstBit (OP_DEFS (ic->left)));
               wassert (cic);
-              struct valinfo v = getOperandValinfo (ic, cic->left);
+              struct valinfo v = getOperandValinfo (ic, cic->left, true);
               if (cic->op == '>' && IS_ITEMP (cic->left) && !IS_OP_VOLATILE (cic->left) && IS_INTEGRAL (operandType (cic->left)) &&
                 IS_OP_LITERAL (cic->right) && !v.anything && !v.nothing && operandLitValueUll(cic->right) < +1000)
                 {
@@ -912,6 +998,9 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
       if (ic->resultvalinfo)
         G[*out].map[ic->result->key] = *ic->resultvalinfo;
 
+      if (resultsym && G[*out].referencedValues.find (ic->result->key) != G[*out].referencedValues.end ())
+        G[*out].referencedValues[ic->result->key].nonnull = false;
+
       // Invalidate valinfo for operands that might have been written via pointer, from other functions, etc.
       if (ic->op == SET_VALUE_AT_ADDRESS || POINTER_SET (ic) || ic->op == FUNCTION || (ic->op == CALL || ic->op == PCALL) && (!IS_SYMOP (ic->left) || !OP_SYMBOL (ic->left)->funcPure))
         {
@@ -925,6 +1014,32 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
               }
             else
               G[*out].map[i->first] = i->second;
+
+        }
+
+      bool indirectStore = ic->op == SET_VALUE_AT_ADDRESS || POINTER_SET (ic);
+      if (indirectStore || ic->op == FUNCTION || ic->op == CALL || ic->op == PCALL ||
+          resultsym && !IS_ITEMP (ic->result) &&
+          (resultsym->addrtaken || !resultsym->islocal || IS_STATIC (resultsym->etype)))
+        {
+          // A whole pointer store of a non-null value preserves non-nullness.
+          if (!(indirectStore && ic->result && IS_PTR (operandType (ic->result)) &&
+                IS_PTR (operandType (ic->result)->next) && !rightvalinfo.anything && rightvalinfo.nonnull))
+            {
+              sym_link *storeType = optimize.strict_aliasing && indirectStore && ic->result &&
+                                    IS_PTR (operandType (ic->result)) ? operandType (ic->result)->next : NULL;
+              // Discard non-null facts unless the write cannot alias the load.
+              for (auto &entry : G[*out].referencedValues)
+                {
+                  if (storeType)
+                    {
+                      auto type = referencedTypes.find (entry.first);
+                      if (type != referencedTypes.end () && !accessTypeMayAlias (storeType, type->second))
+                        continue;
+                    }
+                  entry.second.nonnull = false;
+                }
+            }
         }
 
       if (resultsym)
@@ -954,7 +1069,18 @@ recompute_node (cfg_t &G, unsigned int i, ebbIndex *ebbi, std::pair<std::queue<u
             rightvalinfo = getTypeValinfo (operandType (right), true);
         }
 
-      if (!localchange) // Input didn't change. No need to recompute result.
+      // A store can change the result of a pointer load without changing its address operand.
+      if (ic->op == GET_VALUE_AT_ADDRESS && (localchange || IS_PTR (operandType (ic->result))))
+        {
+          if (IS_SYMOP (ic->left) && !IS_OP_VOLATILE (ic->result) &&
+              !isVolatile (operandType (ic->left)->next))
+            {
+              auto ref = ic->valinfos->referencedValues.find (ic->left->key);
+              if (ref != ic->valinfos->referencedValues.end () && ref->second.nonnull)
+                resultvalinfo.nonnull = true;
+            }
+        }
+      else if (!localchange) // Input didn't change. No need to recompute result.
         resultsym = 0;
       else if (IS_OP_VOLATILE (ic->result)) // No point trying to find out what we write to a volatile operand. At the next use, it could be anything, anyway.
         ;
@@ -1153,6 +1279,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   std::pair <std::queue<unsigned int>, std::set<unsigned int> > todo; // Nodes where valinfos need to be updated. We need a pair of a queue and a set to implement a queue with uniqe entries. A plain set wouldn't work, as we'd be working on some nodes all the time while never getting to others before we reach the round limit.
   valinfos global_operands;                // Set of operands that are global or had their address taken, and thus need to be invalidated at every potential pointer write (or function call).
   std::map <int, sym_link *> global_types; // Types for above.
+  std::map<int, sym_link *> referencedTypes;
 
   // Process each node at least once, and handle incoming non-register parameters.
   typedef /*typename*/ boost::graph_traits<cfg_t>::out_edge_iterator out_iter_t;
@@ -1161,7 +1288,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
     {
       delete G[i].ic->valinfos;
-      G[i].ic->valinfos = new struct valinfos;;
+      G[i].ic->valinfos = new struct valinfos;
       delete G[i].ic->resultvalinfo;
       G[i].ic->resultvalinfo = NULL;
       if (G[i].ic->left && IS_SYMOP (G[i].ic->left) && OP_SYMBOL (G[i].ic->left)->ismyparm)
@@ -1170,28 +1297,50 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
         G[0].ic->valinfos->map[G[i].ic->right->key] = getParamValinfo (G[i].ic->right);
       if (POINTER_SET (G[i].ic) && IS_SYMOP (G[i].ic->result) && OP_SYMBOL (G[i].ic->result)->ismyparm)
         G[0].ic->valinfos->map[G[i].ic->result->key] = getParamValinfo (G[i].ic->result);
-      // Need to include static objects here, since they might revert their state via setjmp/longjmp.
+      if (G[i].ic->op == GET_VALUE_AT_ADDRESS && IS_SYMOP (G[i].ic->left) &&
+          IS_PTR (operandType (G[i].ic->result)))
+        {
+          int key = G[i].ic->left->key;
+          sym_link *type = operandType (G[i].ic->result);
+          G[0].ic->valinfos->referencedValues[key] = getTypeValinfo (type, true);
+          if (optimize.strict_aliasing)
+            {
+              auto inserted = referencedTypes.emplace (key, type);
+              // An operand used with inconsistent access types is ambiguous.
+              if (!inserted.second &&
+                  (!inserted.first->second || !similarTypes (inserted.first->second, type)))
+                inserted.first->second = NULL;
+            }
+        }
+      // Const objects cannot be modified through an escaped address. Test the
+      // declared object type, not the type of a pointer used to access it.
+      // Keep volatile objects conservative.
+      // Include mutable static locals even if their addresses have not escaped:
+      // another invocation can modify them, invalidating recorded value information.
       if (G[i].ic->left && !IS_ITEMP(G[i].ic->left) && IS_SYMOP (G[i].ic->left) &&
+        (!IS_CONSTANT (OP_SYMBOL_CONST (G[i].ic->left)->type) || isVolatile (OP_SYMBOL_CONST (G[i].ic->left)->type)) &&
         (!OP_SYMBOL_CONST (G[i].ic->left)->islocal && !OP_SYMBOL_CONST (G[i].ic->left)->ismyparm || OP_SYMBOL_CONST (G[i].ic->left)->addrtaken || IS_STATIC (OP_SYMBOL_CONST (G[i].ic->left)->etype)))
         {
-          global_operands.map[G[i].ic->left->key] = getOperandValinfo (G[i].ic, G[i].ic->left);
+          global_operands.map[G[i].ic->left->key] = getOperandValinfo (G[i].ic, G[i].ic->left, true);
           global_types[G[i].ic->left->key] = operandType (G[i].ic->left);
         }
       if (G[i].ic->right && !IS_ITEMP(G[i].ic->right) && IS_SYMOP (G[i].ic->right) &&
+        (!IS_CONSTANT (OP_SYMBOL_CONST (G[i].ic->right)->type) || isVolatile (OP_SYMBOL_CONST (G[i].ic->right)->type)) &&
         (!OP_SYMBOL_CONST (G[i].ic->right)->islocal && !OP_SYMBOL_CONST (G[i].ic->right)->ismyparm || OP_SYMBOL_CONST (G[i].ic->right)->addrtaken || IS_STATIC (OP_SYMBOL_CONST (G[i].ic->right)->etype)))
         {
-          global_operands.map[G[i].ic->right->key] = getOperandValinfo (G[i].ic, G[i].ic->right);
+          global_operands.map[G[i].ic->right->key] = getOperandValinfo (G[i].ic, G[i].ic->right, true);
           global_types[G[i].ic->right->key] = operandType (G[i].ic->right);
         }
       if (G[i].ic->result && !IS_ITEMP(G[i].ic->result) && IS_SYMOP (G[i].ic->result) &&
+        (!IS_CONSTANT (OP_SYMBOL_CONST (G[i].ic->result)->type) || isVolatile (OP_SYMBOL_CONST (G[i].ic->result)->type)) &&
         (!OP_SYMBOL_CONST (G[i].ic->result)->islocal && !OP_SYMBOL_CONST (G[i].ic->result)->ismyparm || OP_SYMBOL_CONST (G[i].ic->result)->addrtaken || IS_STATIC (OP_SYMBOL_CONST (G[i].ic->result)->etype)))
         {
-          global_operands.map[G[i].ic->result->key] = getOperandValinfo (G[i].ic, G[i].ic->result);
+          global_operands.map[G[i].ic->result->key] = getOperandValinfo (G[i].ic, G[i].ic->result, true);
           global_types[G[i].ic->result->key] = operandType (G[i].ic->result);
         }
     }
   for (unsigned int i = 0; i < boost::num_vertices (G); i++)
-    recompute_node (G, i, ebbi, todo, global_operands, global_types, true, 0);
+    recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, true, 0);
 
   // Forward pass to get first approximation.
   for (unsigned long round = 0; !todo.first.empty (); round++)
@@ -1205,7 +1354,7 @@ recomputeValinfos (iCode *sic, ebbIndex *ebbi, const char *suffix)
       std::cout << "Round " << round << " node " << i << " ic " << G[i].ic->key << "\n"; std::cout.flush();
 #endif
 
-      recompute_node (G, i, ebbi, todo, global_operands, global_types, false, (round >= max_rounds) + (round >= max_rounds * 2));
+      recompute_node (G, i, ebbi, todo, global_operands, global_types, referencedTypes, false, (round >= max_rounds) + (round >= max_rounds * 2));
     }
 
   // Refinement backward pass.
@@ -1231,8 +1380,8 @@ optimizeValinfoConst (iCode *sic)
           operand *left = IC_LEFT (ic);
           operand *right = IC_RIGHT (ic);
           operand *result = IC_RESULT (ic);
-          const valinfo vleft = getOperandValinfo (ic, left);
-          const valinfo vright = getOperandValinfo (ic, right);
+          const valinfo vleft = getOperandValinfo (ic, left, false);
+          const valinfo vright = getOperandValinfo (ic, right, false);
           if (ic->resultvalinfo && !ic->resultvalinfo->anything && ic->resultvalinfo->min == ic->resultvalinfo->max &&
             !(ic->op == '=' && IS_OP_LITERAL (right)) && !POINTER_SET (ic))
             {
@@ -1399,16 +1548,16 @@ optimizeNarrowOpNet (iCode *ic)
       for (int key = bitVectFirstBit (uses); bitVectnBitsOn (uses); bitVectUnSetBit (uses, key), key = bitVectFirstBit (uses))
         {
           iCode *uic = (iCode *)hTabItemWithKey (iCodehTab, key);
-          wassert (uic || TARGET_IS_MCS51 && (options.model == MODEL_LARGE || options.model == MODEL_HUGE)); // Shouldn't happen, but does for some mcs51 models.
+          wassert (uic);
           if (!uic)
             bitVectUnSetBit (OP_USES (op), key); // Looks like some earlier optimization didn't clean up properly. Do it now. Shouldn't happen, see lines above.
           else if (uic->op == CAST && !IS_FLOAT (operandType (uic->result)))
-            valinfo_union (&v, getOperandValinfo (uic, uic->right));
+            valinfo_union (&v, getOperandValinfo (uic, uic->right, false));
           else if (uic->op == EQ_OP || uic->op == NE_OP || uic->op == '<' || uic->op == LE_OP || uic->op == '>' || uic->op == GE_OP)
             {
               if (isOperandEqual (uic->left, op) && !isOperandEqual (uic->right, op))
                 {
-                  valinfo_union (&v, getOperandValinfo (uic, uic->right));
+                  valinfo_union (&v, getOperandValinfo (uic, uic->right, false));
                   if (net.find(uic->right) == net.end())
                     {
                       net.insert (uic->right);
@@ -1417,7 +1566,7 @@ optimizeNarrowOpNet (iCode *ic)
                 }
               if (!isOperandEqual (uic->left, op) && isOperandEqual (uic->right, op))
                 {
-                  valinfo_union (&v, getOperandValinfo (uic, uic->left));
+                  valinfo_union (&v, getOperandValinfo (uic, uic->left, false));
                   if (net.find(uic->left) == net.end())
                     {
                       net.insert (uic->left);
@@ -1589,8 +1738,8 @@ optimizeMult (iCode *ic)
   sym_link *oldoptype = operandType (left);
   sym_link *oldresulttype = operandType (result);
 
-  struct valinfo leftv = getOperandValinfo (ic, left);
-  struct valinfo rightv = getOperandValinfo (ic, right);
+  struct valinfo leftv = getOperandValinfo (ic, left, false);
+  struct valinfo rightv = getOperandValinfo (ic, right, false);
   struct valinfo resultv = *ic->resultvalinfo;
 
   if (leftv.anything || rightv.anything || resultv.anything || leftv.min < 0 || rightv.min < 0 || leftv.max > 0xffff || rightv.max > 0xffff || resultv.max > 0xffff)

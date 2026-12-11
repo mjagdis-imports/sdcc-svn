@@ -39,6 +39,13 @@ typedef enum
   EX_OPERAND
 } ASTTYPE;
 
+enum
+{
+  ADDRESS_INTERNAL,
+  ADDRESS_DOT,
+  ADDRESS_EXPLICIT
+};
+
 /* expression tree   */
 typedef struct ast
 {
@@ -49,8 +56,10 @@ typedef struct ast
   unsigned rvalue:1;
   unsigned lvalue:1;
   unsigned initMode:1;
+  unsigned nullToNonoptionalChecked:1; // Avoid repeated or explicitly suppressed null diagnostics.
   unsigned reversed:1;
   unsigned inlined:1;
+  unsigned addressOrigin:2;
   long level;                   /* level for expr */
   int block;                    /* block number   */
   int seqPoint;                 /* sequence point */
@@ -99,7 +108,8 @@ typedef struct ast
                                          */
       unsigned removedCast:1;   /* true if the explicit cast has been removed */
       unsigned implicitCast:1;  /* true if compiler added this cast */
-      bool semDeref:1;          /* semantic dereference, i.e. a &* removing _Optional represented as cast - we just need to pass this flag from the parser to the iCode */
+      bool semDeref:1;          /* &* removes _Optional. Emit a non-null
+                                  check when lowering this cast. */
     } cast;
     int argreg;                 /* argreg number when operand type == EX_OPERAND */
   }
@@ -113,6 +123,7 @@ typedef struct ast
 
   struct ast *left;             /* pointer to left tree    */
   struct ast *right;            /* pointer to right tree   */
+  struct ast *nullToNonoptionalSource; /* pointer conditional before folding */
   symbol *trueLabel;            /* if statement trueLabel  */
   symbol *falseLabel;           /* if statement falseLabel */
 }
@@ -217,10 +228,10 @@ ast *forLoopOptForm (ast *);
 ast *argAst (ast *);
 ast *resolveSymbols (ast *);
 void checkCodePtrPointsToConst (sym_link *t, const char *filename, int lineno);
-void removeQualifiers (sym_link *type);
 sym_link *ptrTypeFromType (sym_link *type);
 void checkPtrCast (sym_link * newType, sym_link * orgType, bool implicit, bool orgIsNullPtrConstant);
 ast *decorateType (ast *, RESULT_TYPE, bool reduceTypeAllowed);
+ast *rewriteStructAssignment (ast *);
 ast *createWhile (symbol *, symbol *, symbol *, ast *, ast *);
 ast *createIf (ast *, ast *, ast *);
 ast *createDo (symbol *, symbol *, symbol *, ast *, ast *);
@@ -228,6 +239,8 @@ ast *createFor (symbol *, symbol *, symbol *, symbol *, ast *, ast *, ast *, ast
 void eval2icode (ast *);
 value *constExprValue (ast *, int);
 bool constExprTree (ast *);
+void checkNullInitialiser (symbol *);
+void checkNullToNonoptional (sym_link *, ast *);
 int setAstFileLine (ast *tree, const char *filename, int lineno);
 symbol *funcOfType (const char *name, sym_link *rtype, sym_link *argtype, int nArgs, int rent);
 symbol *funcOfType2 (const char *name, sym_link *rtype, sym_link *largtype, sym_link *rargtype, int rent);

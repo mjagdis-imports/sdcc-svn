@@ -40,11 +40,10 @@
 
 
 // Lack of memory. TODO: Check again once we have better optimizations for these targets.
-#if defined(__SDCC_mcs51) || defined(__SDCC_pdk14) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15) || defined(__SDCC_mos6502) || defined(__SDCC_mos65c02)
+#if defined(__SDCC_mcs51) || defined(SDCC_PDK) || defined(SDCC_MOS)
 #undef OP_{op}
 #undef IMPL_{impl}
 #endif
-
 
 // Bug #3919 - fails test
 #if defined(__SDCC_ds390) && defined(IMPL_ref) && defined(OP_encrypt)

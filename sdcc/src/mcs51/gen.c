@@ -52,7 +52,8 @@ static char *spname;
 
 unsigned fReturnSizeMCS51 = 4;  /* shared with ralloc.c */
 const char **fReturn = fReturn8051;
-const char *fReturn8051[] = { "dpl", "dph", "b", "a", "r4", "r5", "r6", "r7" }; // Historically the registers used for return values. Got abused for other stuff since, then partially replaced by aopArg and aopRet.
+// Historically the registers used for return values. Got abused for other stuff since, then partially replaced by aopArg and aopRet.
+const char *fReturn8051[] = { "dpl", "dph", "b", "a", "r4", "r5", "r6", "r7" };
 static asmop *aopRet (sym_link *ftype);
 
 static short rbank = -1;
@@ -78,7 +79,7 @@ static short rbank = -1;
                                         AOP_TYPE(x) == AOP_STR))
 
 #define SP_BP(sp, bp) (options.omitFramePtr ? sp : bp)
-#define SYM_BP(sym)   (SPEC_OCLS (sym->etype)->paged ? SP_BP("_spx", "_bpx") : SP_BP("sp", "_bp"))
+#define SYM_BP(sym)   (SPEC_OCLS (sym->etype)->paged ? SP_BP("spx", "bpx") : SP_BP("sp", "bp"))
 
 #define EQ(a, b)      (strcmp (a, b) == 0)
 
@@ -137,13 +138,8 @@ extern struct dbuf_s *codeOutBuf;
 #define CLRC     emitcode ("clr","c")
 #define SETC     emitcode ("setb","c")
 
-static unsigned char SLMask[] = { 0xFF, 0xFE, 0xFC, 0xF8, 0xF0,
-                                  0xE0, 0xC0, 0x80, 0x00
-                                };
-
-static unsigned char SRMask[] = { 0xFF, 0x7F, 0x3F, 0x1F, 0x0F,
-                                  0x07, 0x03, 0x01, 0x00
-                                };
+static unsigned char SLMask[] = { 0xFF, 0xFE, 0xFC, 0xF8, 0xF0, 0xE0, 0xC0, 0x80, 0x00 };
+static unsigned char SRMask[] = { 0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01, 0x00 };
 
 #define MAX_REGISTER_BANKS 4
 
@@ -170,7 +166,7 @@ mcs51_init_reg_asmop (asmop *aop, const signed char *regidx)
   aop->type = AOP_REG;
   aop->size = 0;
   memset (aop->regs, -1, sizeof(aop->regs));
-  
+
   for(int i = 0; regidx[i] >= 0; i++)
     {
       aop->aopu.aop_reg[i] = regs8051 + regidx[i];
@@ -287,10 +283,32 @@ emitpush (const char *arg)
 static void
 emitpop (const char *arg)
 {
+  char buf[] = "ar?";
+
   if (!arg)
-    emitcode ("dec", "sp");
+    {
+      emitcode ("dec", "sp");
+    }
+  else if (EQ (arg, "a"))
+    {
+      emitcode ("pop", "acc");
+    }
+  else if (*arg == '@')
+    {
+      emitcode ("xch", "a,%s", arg);
+      emitcode ("pop", "acc");
+      emitcode ("xch", "a,%s", arg);
+    }
+  else if (EQ (arg, "r0") || EQ (arg, "r1") || EQ (arg, "r2") || EQ (arg, "r3") ||
+           EQ (arg, "r4") || EQ (arg, "r5") || EQ (arg, "r6") || EQ (arg, "r7"))
+    {
+      buf[2] = arg[1];
+      emitcode ("pop", buf);
+    }
   else
-    emitcode ("pop", arg);
+    {
+      emitcode ("pop", arg);
+    }
   _G.stack.pushed--;
   wassertl (_G.stack.pushed >= 0, "stack underflow");
 }
@@ -301,13 +319,13 @@ emitpop (const char *arg)
 static bool
 pushB (void)
 {
-  bool pushedB = FALSE;
+  bool pushedB = false;
 
   if (BINUSE)
     {
       emitpush ("b");
 //    printf("B was in use !\n");
-      pushedB = TRUE;
+      pushedB = true;
     }
   else
     {
@@ -343,7 +361,7 @@ pushReg (int index, bool bits_pushed)
     {
       if (!bits_pushed)
         emitpush (reg->base);
-      return TRUE;
+      return true;
     }
   else
     emitpush (reg->dname);
@@ -361,10 +379,12 @@ popReg (int index, bool bits_popped)
     {
       if (!bits_popped)
         emitpop (reg->base);
-      return TRUE;
+      return true;
     }
   else
-    emitpop (reg->dname);
+    {
+      emitpop (reg->dname);
+    }
   return bits_popped;
 }
 
@@ -625,12 +645,12 @@ newAsmop (short type)
 }
 
 /*-----------------------------------------------------------------*/
-/* pointerCode - returns the code for a pointer type               */
+/* pointerCode - returns the code for a pointer operand            */
 /*-----------------------------------------------------------------*/
 static int
-pointerCode (sym_link * etype)
+pointerCode (operand * pointer)
 {
-  return PTR_TYPE (SPEC_OCLS (etype));
+  return PTR_TYPE (SPEC_OCLS (getSpec (operandType (pointer))));
 }
 
 /*-----------------------------------------------------------------*/
@@ -702,7 +722,7 @@ leftRightUseAcc (iCode * ic)
 /* stackoffset - stack offset for symbol                           */
 /*-----------------------------------------------------------------*/
 static int
-stackoffset (symbol * sym)
+stackoffset (const symbol * sym)
 {
   int offset = sym->stack;
   if (options.omitFramePtr)
@@ -942,13 +962,13 @@ regsInCommon (operand * op1, operand * op2)
 
   /* if they have registers in common */
   if (!IS_SYMOP (op1) || !IS_SYMOP (op2))
-    return FALSE;
+    return false;
 
   sym1 = OP_SYMBOL (op1);
   sym2 = OP_SYMBOL (op2);
 
   if (sym1->nRegs == 0 || sym2->nRegs == 0)
-    return FALSE;
+    return false;
 
   for (i = 0; i < sym1->nRegs; i++)
     {
@@ -962,11 +982,51 @@ regsInCommon (operand * op1, operand * op2)
             continue;
 
           if (sym2->regs[j] == sym1->regs[i])
-            return TRUE;
+            return true;
         }
     }
 
-  return FALSE;
+  return false;
+}
+
+/*-----------------------------------------------------------------*/
+/* findOpRegInOtherOp - Check if an operand register overlaps with */
+/* a register in another operand.                                  */
+/* Return offset in other operand or -1 if not found.              */
+/*-----------------------------------------------------------------*/
+static int
+findOpRegInOtherOp (operand * op, int offset, operand * otherOp)
+{
+  if (!IS_SYMOP (op) || !IS_SYMOP (otherOp))
+    return -1;
+
+  if (AOP (op)->type != AOP_REG || AOP (otherOp)->type != AOP_REG)
+    return -1;
+
+  symbol *opSym = OP_SYMBOL (op);
+  symbol *otherSym = OP_SYMBOL (otherOp);
+
+  if (opSym->nRegs == 0 || otherSym->nRegs == 0)
+    return -1;
+
+  int nRegs = (opSym->nRegs > otherSym->nRegs) ? opSym->nRegs : otherSym->nRegs;
+  for (int i = 0; i < nRegs; i++)
+    {
+      if (opSym->regs[offset] == otherSym->regs[i])
+        {
+#if 0
+          fprintf(stderr, "Overlapping regs %s [ ", OP_SYMBOL(op)->name);
+          for (int r=0; r<opSym->nRegs; r++)
+            fprintf(stderr, "%s ", opSym->regs[r]->name);
+          fprintf(stderr, "] := %s [ ", OP_SYMBOL(otherOp)->name);
+          for (int r=0; r<otherSym->nRegs; r++)
+            fprintf(stderr, "%s ", otherSym->regs[r]->name);
+          fprintf(stderr, "] op %d := other %d\n", offset, i);
+#endif
+          return i;
+        }
+    }
+  return -1;
 }
 
 /*-----------------------------------------------------------------*/
@@ -979,7 +1039,7 @@ operandsEqu (operand * op1, operand * op2)
 
   /* if they're not symbols */
   if (!IS_SYMOP (op1) || !IS_SYMOP (op2))
-    return FALSE;
+    return false;
 
   sym1 = OP_SYMBOL (op1);
   sym2 = OP_SYMBOL (op2);
@@ -987,24 +1047,24 @@ operandsEqu (operand * op1, operand * op2)
   /* if both are itemps & one is spilt
      and the other is not then false */
   if (IS_ITEMP (op1) && IS_ITEMP (op2) && sym1->isspilt != sym2->isspilt)
-    return FALSE;
+    return false;
 
   /* if they are the same */
   if (sym1 == sym2)
-    return TRUE;
+    return true;
 
   /* if they have the same rname */
   if (sym1->rname[0] && sym2->rname[0] && EQ (sym1->rname, sym2->rname) && !(IS_PARM (op2) && IS_ITEMP (op1)))
-    return TRUE;
+    return true;
 
   /* if left is a tmp & right is not */
   if (IS_ITEMP (op1) && !IS_ITEMP (op2) && sym1->isspilt && (sym1->usl.spillLoc == sym2))
-    return TRUE;
+    return true;
 
   if (IS_ITEMP (op2) && !IS_ITEMP (op1) && sym2->isspilt && sym1->level > 0 && (sym2->usl.spillLoc == sym1))
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 /*-----------------------------------------------------------------*/
@@ -1014,18 +1074,18 @@ static bool
 sameByte (asmop * aop1, int off1, asmop * aop2, int off2)
 {
   if (aop1 == aop2 && off1 == off2)
-    return TRUE;
+    return true;
 
   if (aop1->type != AOP_REG && aop1->type != AOP_CRY)
-    return FALSE;
+    return false;
 
   if (aop1->type != aop2->type)
-    return FALSE;
+    return false;
 
   if (aop1->aopu.aop_reg[off1] != aop2->aopu.aop_reg[off2])
-    return FALSE;
+    return false;
 
-  return TRUE;
+  return true;
 }
 
 /*-----------------------------------------------------------------*/
@@ -1037,22 +1097,22 @@ sameRegs (asmop * aop1, asmop * aop2)
   int i;
 
   if (aop1 == aop2)
-    return TRUE;
+    return true;
 
   if (aop1->type != AOP_REG && aop1->type != AOP_CRY)
-    return FALSE;
+    return false;
 
   if (aop1->type != aop2->type)
-    return FALSE;
+    return false;
 
   if (aop1->size != aop2->size)
-    return FALSE;
+    return false;
 
   for (i = 0; i < aop1->size; i++)
     if (aop1->aopu.aop_reg[i] != aop2->aopu.aop_reg[i])
-      return FALSE;
+      return false;
 
-  return TRUE;
+  return true;
 }
 
 /*-----------------------------------------------------------------*/
@@ -1087,7 +1147,7 @@ aopOp (operand *op, iCode *ic, bool result)
       aop->aop_lit_is_funcptr = IS_FUNCPTR (operandType (op));
       aop->aop_litimmd_is_gptr = opIsGptr (op);
       aop->aop_is_volatile = isOperandVolatile (op, false);
-      aop->valinfo = getOperandValinfo (ic, op);
+      aop->valinfo = getOperandValinfo (ic, op, false);
       return;
     }
 
@@ -1103,7 +1163,7 @@ aopOp (operand *op, iCode *ic, bool result)
     {
       op->aop = aopForSym (ic, OP_SYMBOL (op), result);
       if (!result)
-        op->aop->valinfo = getOperandValinfo (ic, op);
+        op->aop->valinfo = getOperandValinfo (ic, op, false);
       return;
     }
 
@@ -1122,7 +1182,7 @@ aopOp (operand *op, iCode *ic, bool result)
     {
       sym->aop = op->aop = aop = newAsmop (AOP_CRY);
       aop->aopu.aop_dir = "c";
-      aop->size = sym->ruonly ? 1 : 0;
+      aop->size = (sym->ruonly || POINTER_SET (ic)) ? 1 : 0;
       return;
     }
 
@@ -1176,7 +1236,7 @@ aopOp (operand *op, iCode *ic, bool result)
             }
           sym->aop = op->aop = aop = aopForSym (ic, sym->usl.spillLoc, result);
           if (!result)
-            aop->valinfo = getOperandValinfo (ic, op);
+            aop->valinfo = getOperandValinfo (ic, op, false);
           if (getSize (sym->type) != getSize (sym->usl.spillLoc->type))
             {
               /* Don't reuse the new aop, go with the last one */
@@ -1256,7 +1316,8 @@ freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
       bitVectUnSetBit (ic->rUsed, R0_IDX);
       break;
 
-    case AOP_R1:emitcode(";", "freeAsmop r1 %d", pop);
+    case AOP_R1:
+      emitcode(";", "freeAsmop r1 %d", pop);
       if (R1INB)
         {
           emitcode ("mov", "r1,b");
@@ -1279,9 +1340,9 @@ freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
       bitVectUnSetBit (ic->rUsed, R0_IDX);
       bitVectUnSetBit (ic->rUsed, R1_IDX);
 
-      getFreePtr (ic, aop, FALSE);
+      getFreePtr (ic, aop, false);
 
-      aopPtrForSym (sym, FALSE, aop->size - 1, aop, ic);
+      aopPtrForSym (sym, false, aop->size - 1, aop, ic);
 
       while (sz--)
         {
@@ -1295,7 +1356,7 @@ freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
           emitcode ("dec", "%s", aop->aopu.aop_ptr->name);
         }
       op->aop = aop;
-      freeAsmop (op, NULL, ic, TRUE);
+      freeAsmop (op, NULL, ic, true);
       if (_G.r1Pushed)
         {
           emitpop ("ar1");
@@ -1374,7 +1435,7 @@ freeForBranchAsmop (operand * op, iCode * ic)
       int sz = aop->size;
 
       emitcode ("mov", "b,r0");
-      aopPtrForSym (aop->aopu.aop_sym, FALSE, 0, aop, ic);
+      aopPtrForSym (aop->aopu.aop_sym, false, 0, aop, ic);
 
       while (sz--)
         {
@@ -1537,44 +1598,43 @@ static bool
 aopGetUsesAcc (const asmop* aop, int offset)
 {
   if (offset > (aop->size - 1))
-    return FALSE;
+    return false;
 
   switch (aop->type)
     {
-
     case AOP_R0:
     case AOP_R1:
       if (aop->paged)
-        return TRUE;
-      return FALSE;
+        return true;
+      return false;
     case AOP_DPTR:
-      return TRUE;
+      return true;
     case AOP_IMMD:
-      return FALSE;
+      return false;
     case AOP_DIR:
     case AOP_SFR:
       return false;
     case AOP_REG:
       wassert (!EQ (aop->aopu.aop_reg[offset]->name, "a"));
-      return FALSE;
+      return false;
     case AOP_CRY:
-      return TRUE;
+      return true;
     case AOP_ACC:
       if (offset)
-        return FALSE;
-      return TRUE;
+        return false;
+      return true;
     case AOP_LIT:
-      return FALSE;
+      return false;
     case AOP_STR:
       if (EQ (aop->aopu.aop_str[offset], "a"))
-        return TRUE;
-      return FALSE;
+        return true;
+      return false;
     case AOP_DUMMY:
-      return FALSE;
+      return false;
     default:
       /* Error case --- will have been caught already */
       wassert (0);
-      return FALSE;
+      return false;
     }
 }
 
@@ -1759,20 +1819,20 @@ static bool
 aopPutUsesAcc (const asmop* aop, const char *s, int offset)
 {
   if (offset > (aop->size - 1))
-    return FALSE;
+    return false;
 
   switch (aop->type)
     {
     case AOP_DUMMY:
-      return TRUE;
+      return true;
     case AOP_DIR:
     case AOP_SFR:
       return false;
     case AOP_REG:
       wassert (!EQ (aop->aopu.aop_reg[offset]->name, "a"));
-      return FALSE;
+      return false;
     case AOP_DPTR:
-      return TRUE;
+      return true;
     case AOP_R0:
     case AOP_R1:
       return ((aop->paged) || (*s == '@'));
@@ -1781,21 +1841,21 @@ aopPutUsesAcc (const asmop* aop, const char *s, int offset)
     case AOP_CRY:
       return (!aop->aopu.aop_dir || !EQ (s, aop->aopu.aop_dir));
     case AOP_STR:
-      return FALSE;
+      return false;
     case AOP_IMMD:
-      return FALSE;
+      return false;
     case AOP_ACC:
-      return FALSE;
+      return false;
     default:
       /* Error case --- will have been caught already */
       wassert (0);
-      return FALSE;
+      return false;
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* aopPut- puts a string for a aop and indicates if acc is in use */
-/*-----------------------------------------------------------------*/
+/*------------------------------------------------------------------*/
+/* aopPut - puts a string for an aop and indicates if acc is in use */
+/*------------------------------------------------------------------*/
 static bool
 aopPut (asmop *aop, const char *s, int offset)
 {
@@ -1815,7 +1875,7 @@ aopPut (asmop *aop, const char *s, int offset)
 
   if (aop->size && offset > (aop->size - 1))
     {
-      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "opPutgot offset > aop->size");
+      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "opPut got offset > aop->size");
       exit (EXIT_FAILURE);
     }
 
@@ -1825,7 +1885,7 @@ aopPut (asmop *aop, const char *s, int offset)
     {
     case AOP_DUMMY:
       MOVA (s);                 /* read s in case it was volatile */
-      accuse = TRUE;
+      accuse = true;
       break;
 
     case AOP_DIR:
@@ -1849,12 +1909,12 @@ aopPut (asmop *aop, const char *s, int offset)
         }
       if (EQ (dbuf_c_str (&dbuf), "acc"))
         {
-          accuse = TRUE;
+          accuse = true;
         }
       break;
 
     case AOP_ACC:
-      accuse = TRUE;
+      accuse = true;
       aop->coff = offset;
       if (!offset && EQ (s, "acc") && !aop->aop_is_volatile)
         break;
@@ -1878,7 +1938,7 @@ aopPut (asmop *aop, const char *s, int offset)
     case AOP_DPTR:
       if (aop->code)
         {
-          werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "opPutwriting to code space");
+          werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "aopPut writing to code space");
           exit (EXIT_FAILURE);
         }
 
@@ -1958,12 +2018,12 @@ aopPut (asmop *aop, const char *s, int offset)
               /* inefficient: move carry into A and use jz/jnz */
               emitcode ("clr", "a");
               emitcode ("rlc", "a");
-              accuse = TRUE;
+              accuse = true;
             }
           else
             {
               MOVA (s);
-              accuse = TRUE;
+              accuse = true;
             }
         }
       else if (EQ (s, zero))
@@ -1981,7 +2041,7 @@ aopPut (asmop *aop, const char *s, int offset)
       break;
 
     default:
-      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "opPutgot unsupported aop->type");
+      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "aopPut got unsupported aop->type");
       exit (EXIT_FAILURE);
     }
 
@@ -1991,7 +2051,7 @@ aopPut (asmop *aop, const char *s, int offset)
 static bool
 opPut (operand *result, const char *s, int offset)
 {
-  wassert (isOperandVolatile (result, FALSE) == result->aop->aop_is_volatile);
+  wassert (isOperandVolatile (result, false) == result->aop->aop_is_volatile);
 
   return (aopPut (result->aop, s, offset));
 }
@@ -2007,53 +2067,58 @@ loadDptrFromOperand (operand *op, bool loadBToo)
       /* if this is rematerializable */
       if (AOP_TYPE (op) == AOP_IMMD)
         {
-          emitcode ("mov", "dptr,%s", opGet (op, 0, TRUE, FALSE));
+          emitcode ("mov", "dptr,%s", opGet (op, 0, true, false));
           if (loadBToo)
             {
               if (AOP (op)->aopu.aop_immd.from_cast_remat)
-                emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, FALSE, FALSE));
+                emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, false, false));
+              else if (IFFUNC_ISBANKEDCALL (operandType (op)))
+                {
+                  /* The address of a banked function: the third byte is its bank, not a pointer type. */
+                  emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, FALSE, FALSE));
+                }
               else
                 {
-                  wassertl (FALSE, "need pointerCode");
+                  wassertl (false, "need pointerCode");
                   emitcode (";", "mov b,???");
                   /* genPointerGet and genPointerSet originally did different
                    ** things for this case. Both seem wrong.
                    ** from genPointerGet:
                    **  emitcode ("mov", "b,#%d", pointerCode (retype));
                    ** from genPointerSet:
-                   **  emitcode ("mov", "b,%s + 1", opGet (result, 0, TRUE, FALSE));
+                   **  emitcode ("mov", "b,%s + 1", opGet (result, 0, true, false));
                    */
                 }
             }
         }
       else if (AOP_TYPE (op) == AOP_LIT)
         {
-          emitcode ("mov", "dptr,%s", opGet (op, 0, TRUE, FALSE));
+          emitcode ("mov", "dptr,%s", opGet (op, 0, true, false));
           if (loadBToo)
-            emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, FALSE, FALSE));
+            emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, false, false));
         }
       else if (AOP_TYPE (op) == AOP_DPTR)
         {
-          emitpush (opGet (op, 0, FALSE, FALSE));
+          emitpush (opGet (op, 0, false, false));
           if (loadBToo)
             {
-              emitpush (opGet (op, 1, FALSE, FALSE));
-              emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, FALSE, FALSE));
+              emitpush (opGet (op, 1, false, false));
+              emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, false, false));
               emitpop ("dph");
             }
           else
             {
-              emitcode ("mov", "dph,%s", opGet (op, 1, FALSE, FALSE));
+              emitcode ("mov", "dph,%s", opGet (op, 1, false, false));
             }
           emitpop ("dpl");
         }
       else
         {
           /* we need to get it byte by byte */
-          emitcode ("mov", "dpl,%s", opGet (op, 0, FALSE, FALSE));
-          emitcode ("mov", "dph,%s", opGet (op, 1, FALSE, FALSE));
+          emitcode ("mov", "dpl,%s", opGet (op, 0, false, false));
+          emitcode ("mov", "dph,%s", opGet (op, 1, false, false));
           if (loadBToo)
-            emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, FALSE, FALSE));
+            emitcode ("mov", "b,%s", opGet (op, AOP_SIZE (op) - 1, false, false));
         }
     }
 }
@@ -2226,13 +2291,13 @@ toBoolean (operand * oper)
   if (size && AccUsed && (AOP (oper)->type != AOP_ACC))
     {
       pushedB = pushB ();
-      MOVB (opGet (oper, offset++, FALSE, FALSE));
+      MOVB (opGet (oper, offset++, false, false));
       while (--size)
         {
-          MOVA (opGet (oper, offset++, FALSE, FALSE));
+          MOVA (opGet (oper, offset++, false, false));
           emitcode ("orl", "b,a");
         }
-      MOVA (opGet (oper, offset++, FALSE, FALSE));
+      MOVA (opGet (oper, offset++, false, false));
       if (IS_FLOAT (type))
         emitcode ("anl", "a,#0x7F");    //clear sign bit
       emitcode ("orl", "a,b");
@@ -2240,7 +2305,7 @@ toBoolean (operand * oper)
     }
   else
     {
-      MOVA (opGet (oper, offset++, FALSE, FALSE));
+      MOVA (opGet (oper, offset++, false, false));
       while (size--)
         {
           emitcode ("orl", "a,%s", aopGet (oper->aop, offset, false, !aopInRn (oper->aop, offset)));
@@ -2271,7 +2336,7 @@ toCarry (operand *oper)
     }
   else if (IS_BOOL (operandType (oper)) || IS_BITFIELD (operandType (oper)) && SPEC_BLEN (getSpec (operandType (oper))) == 1)
     {
-      MOVA (opGet (oper, 0, FALSE, FALSE));
+      MOVA (opGet (oper, 0, false, false));
       emitcode ("rrc", "a");
     }
   else
@@ -2338,15 +2403,30 @@ static void
 cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
 {
   if (aopInReg (to, to_offset, A_IDX))
-    a_dead = true;
+    {
+      a_dead = true;
+    }
 
   if ((to->type == AOP_REG || to->type == AOP_ACC) && (from->type == AOP_REG || from->type == AOP_ACC) &&
-    to->aopu.aop_reg[to_offset] == from->aopu.aop_reg[from_offset])
-    return;
+      to->aopu.aop_reg[to_offset] == from->aopu.aop_reg[from_offset])
+    {
+      return;
+    }
+
+  if (from->paged == to->paged && from_offset == to_offset &&
+      ( (from->type == AOP_R0   && to->type == AOP_R0)  ||
+        (from->type == AOP_R1   && to->type == AOP_R1)  ||
+        (from->type == AOP_STK  && to->type == AOP_STK) ||
+        (from->type == AOP_DPTR && to->type == AOP_DPTR) ))
+    {
+      return;
+    }
 
   if (to->type == AOP_STR && from->type == AOP_REG &&
-    EQ (to->aopu.aop_str[to_offset], from->aopu.aop_reg[from_offset]->name))
-    return;
+      EQ (to->aopu.aop_str[to_offset], from->aopu.aop_reg[from_offset]->name))
+    {
+      return;
+    }
 
   if (aopInReg (to, to_offset, A_IDX) && aopIsLitVal (from, from_offset, 1, 0))
     {
@@ -2360,17 +2440,21 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
     {
       emitcode ("mov", "a, %s", aopGet (from, from_offset, false, true));
     }
-  else if (aopInReg (from, from_offset, A_IDX) && (aopInRn (to, to_offset) || aopInReg (to, to_offset, B_IDX) || aopInReg (to, to_offset, DPL_IDX) || aopInReg (to, to_offset, DPH_IDX)))
+  else if (aopInReg (from, from_offset, A_IDX) &&
+           (aopInRn (to, to_offset) || aopInReg (to, to_offset, B_IDX) || aopInReg (to, to_offset, DPL_IDX) || aopInReg (to, to_offset, DPH_IDX)))
     {
       emitcode ("mov", "%s, a", to->aopu.aop_reg[to_offset]->name);
     }
-  else if (aopInRn (to, to_offset) && (aopInRn (from, from_offset) || aopInReg (from, from_offset, B_IDX) || aopInReg (from, from_offset, DPL_IDX) || aopInReg (from, from_offset, DPH_IDX)))
+  else if (aopInRn (to, to_offset) &&
+           (aopInRn (from, from_offset) || aopInReg (from, from_offset, B_IDX) || aopInReg (from, from_offset, DPL_IDX) || aopInReg (from, from_offset, DPH_IDX)))
     {
       emitcode ("mov", "%s, %s", to->aopu.aop_reg[to_offset]->name, from->aopu.aop_reg[from_offset]->dname);
     }
   else if (aopInReg (to, to_offset, A_IDX))
     {
-      emitcode ("mov", "a, %s", aopGet (from, from_offset, false, false));
+      const char * src = aopGet (from, from_offset, false, false);
+      if (!EQ (src, "a"))
+        emitcode ("mov", "a, %s", src);
     }
   else if (aopDir (to, to_offset) && aopInRn (from, from_offset))
     {
@@ -2380,7 +2464,7 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
     {
       aopPut (to, "a", to_offset);
     }
-  else if (aopInRn (to, to_offset) && (from->type == AOP_R0 || from->type == AOP_R1))
+  else if (aopInRn (to, to_offset) && (from->type == AOP_R0 || from->type == AOP_R1) && !from->paged)
     {
       emitcode ("mov", "%s, %s", to->aopu.aop_reg[to_offset]->dname, aopGet (from, from_offset, false, true));
     }
@@ -2388,17 +2472,18 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
     {
       emitcode ("mov", "%s, %s", to->aopu.aop_reg[to_offset]->name, aopGet (from, from_offset, false, true));
     }
-  else if ((aopInReg (to, to_offset, B_IDX) || aopInReg (to, to_offset, DPL_IDX) || aopInReg (to, to_offset, DPH_IDX)) && (!aopGetUsesAcc (from, from_offset) || a_dead))
+  else if ((aopInReg (to, to_offset, B_IDX) || aopInReg (to, to_offset, DPL_IDX) || aopInReg (to, to_offset, DPH_IDX)) &&
+           (!aopGetUsesAcc (from, from_offset) || a_dead))
     {
       emitcode ("mov", "%s, %s", to->aopu.aop_reg[to_offset]->dname, aopGet (from, from_offset, false, !aopGetUsesAcc (from, from_offset)));
     }
-  else if ((to->type == AOP_R0 || to->type == AOP_R1) && !to->paged && aopDir (from, from_offset)) // Can't be part of the case below, since aopPut wants to pass the value through acc, which is less efficient.
-    {
+  else if ((to->type == AOP_R0 || to->type == AOP_R1) && !to->paged && aopDir (from, from_offset))
+    { // Can't be part of the case below, since aopPut wants to pass the value through acc, which is less efficient.
       setAopR01Offset (to, to_offset);
       emitcode ("mov", "@%s, %s", to->aopu.aop_ptr->name, aopGet (from, from_offset, false, true));
     }
-  else if ((aopDir (to, to_offset) && aopDir (from, from_offset) ||
-    aopDir (to, to_offset) && (from->type == AOP_R0 || from->type == AOP_R1) && !from->paged))
+  else if ((aopDir (to, to_offset) && aopDir (from, from_offset)) ||
+           (aopDir (to, to_offset) && (from->type == AOP_R0 || from->type == AOP_R1) && !from->paged))
     {
       aopPut (to, aopGet (from, from_offset, false, true), to_offset);
     }
@@ -2426,7 +2511,9 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
       emitpop ("acc");
     }
   else
-    wassert (0);
+    {
+      wassert (0);
+    }
 }
 
 /*-----------------------------------------------------------------*/
@@ -2444,7 +2531,8 @@ genCopy (asmop *result, int roffset, asmop *source, int soffset, int sizex, bool
   wassertl_bt (n <= 8, "Invalid size for genCopy().");
   //wassertl_bt (aopRS (source), "Invalid source type.");
   //wassertl_bt (aopRS (result), "Invalid result type.");
-  wassertl_bt ((result->type == AOP_REG || result->type == AOP_ACC) && (source->type == AOP_REG || source->type == AOP_ACC), "genCopy not yet implemented for non-register operands");
+  wassertl_bt ((result->type == AOP_REG || result->type == AOP_ACC) && (source->type == AOP_REG || source->type == AOP_ACC),
+               "genCopy not yet implemented for non-register operands");
 
   //a_dead |= (result->regs[A_IDX] >= roffset && result->regs[A_IDX] < roffset + sizex); todo: enable when supported by struct asmop
 
@@ -2479,11 +2567,12 @@ genCopy (asmop *result, int roffset, asmop *source, int soffset, int sizex, bool
         if (assigned[i] || assigned[j])
           continue;
         if (!(aopInReg (source, soffset + i, A_IDX) || aopInRn (source, soffset + i)) ||
-          !(aopInReg (result, roffset + i, A_IDX) || aopInRn (result, roffset + i)) ||
-          !(aopInReg (source, soffset + j, A_IDX) || aopInRn (source, soffset + j)) ||
-          !(aopInReg (result, roffset + j, A_IDX) || aopInRn (result, roffset + j)))
+            !(aopInReg (result, roffset + i, A_IDX) || aopInRn (result, roffset + i)) ||
+            !(aopInReg (source, soffset + j, A_IDX) || aopInRn (source, soffset + j)) ||
+            !(aopInReg (result, roffset + j, A_IDX) || aopInRn (result, roffset + j)))
           continue;
-        if (source->aopu.aop_reg[soffset + i] != result->aopu.aop_reg[roffset + j] || source->aopu.aop_reg[soffset + j] != result->aopu.aop_reg[roffset + i])
+        if (source->aopu.aop_reg[soffset + i] != result->aopu.aop_reg[roffset + j] ||
+            source->aopu.aop_reg[soffset + j] != result->aopu.aop_reg[roffset + i])
           continue;
         if (aopInReg (source, soffset + i, A_IDX))
           {
@@ -2550,7 +2639,7 @@ skip_byte:
   // Last, move everything else from stack to registers.
   wassert (result->type != AOP_REG || result->size <= 8);
   // todo
-  
+
   wassertl_bt (size >= 0, "genCopy() copied more than there is to be copied.");
 }
 
@@ -2575,7 +2664,9 @@ genMove_o (asmop *result, int roffset, asmop *source, int soffset, int size, boo
   bool pushed_a = false;
   for (int i = 0; i < size;)
     {
-      bool a_dead = a_dead_global && (source->regs[A_IDX] <= soffset + i || source->regs[A_IDX] >= soffset + size) && (result->regs[A_IDX] < roffset || result->regs[A_IDX] >= roffset + i) || pushed_a;
+      bool a_dead = (a_dead_global && (source->regs[A_IDX] <= soffset + i || source->regs[A_IDX] >= soffset + size) &&
+                     (result->regs[A_IDX] < roffset || result->regs[A_IDX] >= roffset + i)) ||
+                    pushed_a;
 
       if (pushed_a && aopInReg (source, i, A_IDX))
         {
@@ -2614,13 +2705,11 @@ genMove (asmop *result, asmop *source, bool a_dead)
 static void
 genNot (iCode * ic)
 {
-  symbol *tlbl;
-
   D (emitcode (";", "genNot"));
 
   /* assign asmOps to operand & result */
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  aopOp (IC_RESULT (ic), ic, TRUE);
+  aopOp (IC_LEFT (ic), ic, false);
+  aopOp (IC_RESULT (ic), ic, true);
 
   /* if in bit space then a special case */
   if (AOP_TYPE (IC_LEFT (ic)) == AOP_CRY)
@@ -2642,21 +2731,20 @@ genNot (iCode * ic)
   toBoolean (IC_LEFT (ic));
 
   /* set C, if a == 0 */
-  tlbl = newiTempLabel (NULL);
-  emitcode ("cjne", "a,#0x01,!tlabel", labelKey2num (tlbl->key));
-  emitLabel (tlbl);
-  outBitC (IC_RESULT (ic));
+  emitcode ("add", "a, #0xff");
+  emitcode ("cpl", "c");
+  outBitC (ic->result);
 
 release:
   /* release the aops */
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
   freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? 0 : 1));
 }
 
 #if 0
 /*-----------------------------------------------------------------*/
 /* genCpl - generate code for complement                           */
-/* no longer used; todo: chekc if something from here could still  */
+/* no longer used; todo: check if something from here could still  */
 /* be useful in genXor for AOP_CRY, then remove genCpl!            */
 /*-----------------------------------------------------------------*/
 static void
@@ -2670,8 +2758,8 @@ genCpl (iCode * ic)
   D (emitcode (";", "genCpl"));
 
   /* assign asmOps to operand & result */
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  aopOp (IC_RESULT (ic), ic, TRUE);
+  aopOp (IC_LEFT (ic), ic, false);
+  aopOp (IC_RESULT (ic), ic, true);
 
   /* special case if in bit space */
   if (AOP_TYPE (IC_RESULT (ic)) == AOP_CRY)
@@ -2689,7 +2777,7 @@ genCpl (iCode * ic)
         }
 
       tlbl = newiTempLabel (NULL);
-      l = opGet (IC_LEFT (ic), offset++, FALSE, FALSE);
+      l = opGet (IC_LEFT (ic), offset++, false, false);
       if ((AOP_TYPE (IC_LEFT (ic)) == AOP_ACC && offset == 0) ||
           AOP_TYPE (IC_LEFT (ic)) == AOP_REG || IS_AOP_PREG (IC_LEFT (ic)))
         {
@@ -2708,14 +2796,14 @@ genCpl (iCode * ic)
   size = AOP_SIZE (IC_RESULT (ic));
   while (size--)
     {
-      MOVA (opGet (IC_LEFT (ic), offset, FALSE, FALSE));
+      MOVA (opGet (IC_LEFT (ic), offset, false, false));
       emitcode ("cpl", "a");
       opPut (IC_RESULT (ic), "a", offset++);
     }
 
 release:
   /* release the aops */
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
   freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? 0 : 1));
 }
 #endif
@@ -2734,13 +2822,21 @@ genUminusFloat (operand * op, operand * result)
 
   size = AOP_SIZE (op) - 1;
 
-  while (size--)
+  /* if they are the same */
+  if (operandsEqu (result, op) && !isOperandVolatile (result, false))
     {
-      opPut (result, opGet (op, offset, FALSE, FALSE), offset);
-      offset++;
+      offset = size;
+    }
+  else
+    {
+      while (size--)
+        {
+          opPut (result, opGet (op, offset, false, false), offset);
+          offset++;
+        }
     }
 
-  MOVA (opGet (op, offset, FALSE, FALSE));
+  MOVA (opGet (op, offset, false, false));
 
   emitcode ("cpl", "acc.7");
   opPut (result, "a", offset);
@@ -2758,8 +2854,8 @@ genUminus (iCode * ic)
   D (emitcode (";", "genUminus"));
 
   /* assign asmops */
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  aopOp (IC_RESULT (ic), ic, TRUE);
+  aopOp (IC_LEFT (ic), ic, false);
+  aopOp (IC_RESULT (ic), ic, true);
 
   /* if both in bit space then special
      case */
@@ -2786,7 +2882,7 @@ genUminus (iCode * ic)
   offset = 0;
   while (size--)
     {
-      const char *l = opGet (IC_LEFT (ic), offset, FALSE, FALSE);
+      const char *l = opGet (IC_LEFT (ic), offset, false, false);
       if (EQ (l, "a"))
         {
           if (offset == 0)
@@ -2816,7 +2912,7 @@ genUminus (iCode * ic)
 
 release:
   /* release the aops */
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
   freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? 0 : 1));
 }
 
@@ -2835,7 +2931,7 @@ inExcludeList (char *s)
   const char *p = setFirstItem (options.excludeRegsSet);
 
   if (p == NULL || STRCASECMP (p, "none") == 0)
-    return FALSE;
+    return false;
 
   return isinSetWith (options.excludeRegsSet, s, regsCmp);
 }
@@ -2844,7 +2940,7 @@ inExcludeList (char *s)
 /* xstackRegisters - create bitmask for registers on xstack        */
 /*-----------------------------------------------------------------*/
 static int
-xstackRegisters (bitVect * rsave, bool push, int count, char szRegs[32])
+xstackRegisters (bitVect * rsave, char szRegs[32])
 {
   int i;
   int mask = 0;
@@ -2858,25 +2954,18 @@ xstackRegisters (bitVect * rsave, bool push, int count, char szRegs[32])
           reg_info *reg = REG_WITH_INDEX (i);
           if (reg->type == REG_BIT)
             {
-              mask |= 0x01;
+              mask |= 0x0100;
               strncat (szRegs, reg->base, 31);
             }
           else
             {
-              if (i == R0_IDX)
-                {
-                  mask |= 0x100;
-                }
-              else
-                {
-                  //set bit(n) for Rn
-                  mask |= (0x01 << reg->offset);
-                }
+              //set bit(n) for Rn
+              mask |= (0x01 << reg->offset);
               strncat (szRegs, reg->name, 31);
             }
         }
     }
-  return mask ^ 0xFF;           //invert all bits for jbc
+  return mask ^ 0xFFF;          //invert all bits for jbc
 }
 
 /*-----------------------------------------------------------------*/
@@ -2924,8 +3013,11 @@ saveRegisters (iCode * lic)
         }
     }
   else
-    /* save only the registers in use at this time */
-    rsave = bitVectCopy (ic->rMask);
+    {
+      /* save only the registers in use at this time */
+      rsave = bitVectCopy (ic->rMask);
+    }
+
   /* but skip the ones for the result */
   rsave = bitVectCplAnd (rsave, mcs51_rUmaskForOp (IC_RESULT (ic)));
 
@@ -2965,18 +3057,15 @@ saveRegisters (iCode * lic)
         }
       else if (count != 0)
         {
-          if ((FUNC_REGBANK (currFunc->type) == 0) && optimize.codeSize)
+          if (optimize.codeSize)
             {
               char szRegs[32];
-              int mask = xstackRegisters (rsave, TRUE, count, szRegs);
+              int mask = xstackRegisters (rsave, szRegs);
               if (BINUSE)
                 emitpush ("b");
-              emitcode ("mov", "a,#0x%02x", count);
+              emitcode ("mov", "a,#0x%02x", ((mask >> 4) & 0xf0u) | count & 0x0fu);
               emitcode ("mov", "b,#0x%02x", mask & 0xffu);
-              if (mask & 0x100)
-                emitcode ("lcall", "___sdcc_xpush_regs_r0\t;(%s)", szRegs);
-              else
-                emitcode ("lcall", "___sdcc_xpush_regs\t;(%s)", szRegs);
+              emitcode ("lcall", "sdcc_xpush_regs\t;(%s)", szRegs);
               genLine.lineCurr->isInline = 1;
               if (BINUSE)
                 emitpop ("b");
@@ -3029,7 +3118,7 @@ saveRegisters (iCode * lic)
     }
   else
     {
-      bool bits_pushed = FALSE;
+      bool bits_pushed = false;
       for (i = 0; i < mcs51_nRegs; i++)
         {
           if (bitVectBitValue (rsave, i))
@@ -3061,8 +3150,11 @@ unsaveRegisters (iCode * ic)
         }
     }
   else
-    /* restore only the registers in use at this time */
-    rsave = bitVectCopy (ic->rMask);
+    {
+      /* restore only the registers in use at this time */
+      rsave = bitVectCopy (ic->rMask);
+    }
+
   /* but skip the ones for the result */
   rsave = bitVectCplAnd (rsave, mcs51_rUmaskForOp (IC_RESULT (ic)));
 
@@ -3100,15 +3192,13 @@ unsaveRegisters (iCode * ic)
         }
       else if (count != 0)
         {
-          if ((FUNC_REGBANK (currFunc->type) == 0) && optimize.codeSize)
+          if (optimize.codeSize)
             {
               char szRegs[32];
-              int mask = xstackRegisters (rsave, FALSE, count, szRegs);
+              int mask = xstackRegisters (rsave, szRegs);
+              emitcode ("mov", "a,#0x%02x", ((mask >> 4) & 0xf0u) | count & 0x0fu);
               emitcode ("mov", "b,#0x%02x", mask & 0xffu);
-              if (mask & 0x100)
-                emitcode ("lcall", "___sdcc_xpop_regs_r0\t;(%s)", szRegs);
-              else
-                emitcode ("lcall", "___sdcc_xpop_regs\t;(%s)", szRegs);
+              emitcode ("lcall", "sdcc_xpop_regs\t;(%s)", szRegs);
               genLine.lineCurr->isInline = 1;
               _G.stack.xpushed -= count;
             }
@@ -3152,7 +3242,7 @@ unsaveRegisters (iCode * ic)
     }
   else
     {
-      bool bits_popped = FALSE;
+      bool bits_popped = false;
       for (i = mcs51_nRegs; i >= 0; i--)
         {
           if (bitVectBitValue (rsave, i))
@@ -3174,16 +3264,16 @@ pushSide (operand * oper, int size, iCode * ic)
   int offset = 0;
   int nPushed = _G.r0Pushed + _G.r1Pushed;
 
-  aopOp (oper, ic, FALSE);
+  aopOp (oper, ic, false);
 
   if (nPushed != _G.r0Pushed + _G.r1Pushed)
     {
       while (offset < size)
         {
-          const char *l = opGet (oper, offset, FALSE, TRUE);
+          const char *l = opGet (oper, offset, false, true);
           emitcode ("mov", "%s,%s", fReturn[offset++], l);
         }
-      freeAsmop (oper, NULL, ic, TRUE);
+      freeAsmop (oper, NULL, ic, true);
       offset = 0;
       while (offset < size)
         {
@@ -3194,7 +3284,7 @@ pushSide (operand * oper, int size, iCode * ic)
 
   while (size--)
     {
-      const char *l = opGet (oper, offset++, FALSE, TRUE);
+      const char *l = opGet (oper, offset++, false, true);
       if (AOP_TYPE (oper) != AOP_REG && AOP_TYPE (oper) != AOP_DIR && AOP_TYPE (oper) != AOP_SFR)
         {
           MOVA (l);
@@ -3206,7 +3296,7 @@ pushSide (operand * oper, int size, iCode * ic)
         }
     }
 
-  freeAsmop (oper, NULL, ic, TRUE);
+  freeAsmop (oper, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -3239,8 +3329,8 @@ genXpush (iCode * ic)
 
   D (emitcode (";", "genXpush"));
 
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  r = getFreePtr (ic, aop, FALSE);
+  aopOp (IC_LEFT (ic), ic, false);
+  r = getFreePtr (ic, aop, false);
 
   size = AOP_SIZE (IC_LEFT (ic));
   emitcode ("mov", "%s,%s", r->name, spname);
@@ -3261,14 +3351,14 @@ genXpush (iCode * ic)
 
   while (offset < size)
     {
-      MOVA (opGet (IC_LEFT (ic), offset++, FALSE, FALSE));
+      MOVA (opGet (IC_LEFT (ic), offset++, false, false));
       emitcode ("movx", "@%s,a", r->name);
       emitcode ("inc", "%s", r->name);
     }
   _G.stack.xpushed += size;
 
-  freeAsmop (NULL, aop, ic, TRUE);
-  freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+  freeAsmop (NULL, aop, ic, true);
+  freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -3290,12 +3380,12 @@ genIpush (iCode * ic)
       if (OP_SYMBOL (IC_LEFT (ic))->isspilt)
         return;
 
-      aopOp (IC_LEFT (ic), ic, FALSE);
+      aopOp (IC_LEFT (ic), ic, false);
       size = AOP_SIZE (IC_LEFT (ic));
       /* push it on the stack */
       while (size--)
         {
-          emitpush (opGet (IC_LEFT (ic), offset++, FALSE, TRUE));
+          emitpush (opGet (IC_LEFT (ic), offset++, false, true));
         }
       return;
     }
@@ -3314,7 +3404,7 @@ genIpush (iCode * ic)
     }
 
   /* then do the push */
-  aopOp (IC_LEFT (ic), ic, FALSE);
+  aopOp (IC_LEFT (ic), ic, false);
 
   // pushSide(IC_LEFT(ic), AOP_SIZE(IC_LEFT(ic)));
   size = AOP_SIZE (IC_LEFT (ic));
@@ -3322,7 +3412,7 @@ genIpush (iCode * ic)
   prev = Safe_strdup ("");
   while (size--)
     {
-      const char *l = opGet (IC_LEFT (ic), offset++, FALSE, TRUE);
+      const char *l = opGet (IC_LEFT (ic), offset++, false, true);
       if (AOP_TYPE (IC_LEFT (ic)) != AOP_REG && AOP_TYPE (IC_LEFT (ic)) != AOP_DIR && AOP_TYPE (IC_LEFT (ic)) != AOP_SFR)
         {
           if (!EQ (l, prev) || *l == '@')
@@ -3338,7 +3428,7 @@ genIpush (iCode * ic)
     }
   Safe_free (prev);
 
-  freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -3388,14 +3478,17 @@ genPointerPush (iCode *ic)
 
   asmop *aop = 0;
   reg_info *preg = 0;
-  if (p_type == POINTER || p_type == IPOINTER)
+  if (p_type == POINTER || p_type == IPOINTER || p_type == PPOINTER)
     {
       aop = newAsmop (0);
       wassert (preg = getFreePtr (ic, aop, false));
-      emitcode ("mov", "%s,%s", preg->name, opGet (left, 0, false, true));
+      const char * l = opGet (left, 0, false, true);
+      emitcode ("mov", "%s,%s", *l == '@' ? preg->dname : preg->name, l);
     }
   else
-    loadDptrFromOperand (left, p_type == GPOINTER);
+    {
+      loadDptrFromOperand (left, p_type == GPOINTER);
+    }
 
   int size = getSize (operandType (IC_LEFT (ic))->next);
 
@@ -3408,6 +3501,8 @@ genPointerPush (iCode *ic)
           emitcode ("mov", "a,@%s", preg->name);
           break;
         case PPOINTER:
+          emitcode ("movx", "a,@%s", preg->name);
+          break;
         case FPOINTER:
           emitcode ("movx", "a,@dptr");
           break;
@@ -3426,10 +3521,12 @@ genPointerPush (iCode *ic)
       else
         emitpush ("acc");
       if (i + 1 < size)
-        if (p_type == POINTER || p_type == IPOINTER)
-          emitcode ("inc", "%s", preg->name);
-        else
-          emitcode ("inc", "dptr");
+        {
+          if (p_type == POINTER || p_type == IPOINTER || p_type == PPOINTER)
+            emitcode ("inc", "%s", preg->name);
+          else
+            emitcode ("inc", "dptr");
+        }
     }
 
   if (aop)
@@ -3451,15 +3548,15 @@ genIpop (iCode *ic)
   if (OP_SYMBOL (IC_LEFT (ic))->isspilt)
     return;
 
-  aopOp (IC_LEFT (ic), ic, FALSE);
+  aopOp (IC_LEFT (ic), ic, false);
   size = AOP_SIZE (IC_LEFT (ic));
   offset = size - 1;
   while (size--)
     {
-      emitpop (opGet (IC_LEFT (ic), offset--, FALSE, TRUE));
+      emitpop (opGet (IC_LEFT (ic), offset--, false, true));
     }
 
-  freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -3501,74 +3598,131 @@ emitDummyCall(void)
 /* saveRBank - saves an entire register bank on the stack          */
 /*-----------------------------------------------------------------*/
 static void
-saveRBank (int bank, iCode * ic, bool pushPsw)
+saveRBank (int bank, bool r0free, int newBank, bool pushBits, bool pushDpl, bool pushDph, bool pushB)
 {
   int i;
-  int count = 8 + (pushPsw ? 1 : 0);
-  asmop *aop = NULL;
+  int count = (bank >= 0 ? 8 : 0) + (newBank >= 0 ? 1 : 0) + (pushBits ? 1 : 0) + (pushDpl ? 1 : 0) + (pushDph ? 1 : 0);
   reg_info *r = NULL;
+
+  if (count == 0)
+    return;
 
   if (options.useXstack)
     {
-      if (!ic)
+      /* Assume r0 is available for use. */
+      r = REG_WITH_INDEX (R0_IDX);
+      if (!r0free)
+        emitpush (r->dname);
+
+      if (newBank >= 0)
         {
-          /* Assume r0 is available for use. */
-          r = REG_WITH_INDEX (R0_IDX);
+          emitpush ("psw");
+          emitcode ("mov", "psw,#!constbyte", (unsigned)(newBank << 3) & 0x00ffu);
+        }
+      /* Allocate space first. */
+      emitcode ("mov", "%s,%s", r->name, spname);
+      if (count > 2)
+        {
+          MOVA (r->name);
+          emitcode ("add", "a,#!constbyte", (unsigned)count);
+          emitcode ("mov", "%s,a", spname);
         }
       else
         {
-          aop = newAsmop (0);
-          r = getFreePtr (ic, aop, FALSE);
+          emitcode ("inc", "%s", spname);
+          if (count > 1)
+            emitcode ("inc", "%s", spname);
         }
-      // allocate space first
-      emitcode ("mov", "%s,%s", r->name, spname);
-      MOVA (r->name);
-      emitcode ("add", "a,#!constbyte", (unsigned)count);
-      emitcode ("mov", "%s,a", spname);
-    }
 
-  for (i = 0; i < 8; i++)
-    {
-      if (options.useXstack)
+      if (newBank >= 0)
         {
-          emitcode ("mov", "a,(%s+%d)", regs8051[i].base, 8 * bank + regs8051[i].offset);
+          emitpop ("acc");
           emitcode ("movx", "@%s,a", r->name);
           _G.stack.xpushed++;
           if (--count)
             emitcode ("inc", "%s", r->name);
         }
-      else
-        {
-          char buf[16] = "";
-          SNPRINTF (buf, 16, "(%s+%d)", regs8051[i].base, 8 * bank + regs8051[i].offset);
-          emitpush (buf);
-        }
-    }
 
-  if (pushPsw)
-    {
-      if (options.useXstack)
+      if (bank >= 0)
         {
-          emitcode ("mov", "a,psw");
+          for (i = 0; i < 8; i++)
+            {
+              if (!r0free && i == 0)
+                emitpop ("acc");
+              else
+                emitcode ("mov", "a,(rbank%d+%d)", bank, regs8051[i].offset);
+              emitcode ("movx", "@%s,a", r->name);
+              _G.stack.xpushed++;
+              if (--count)
+                emitcode ("inc", "%s", r->name);
+            }
+        }
+
+      if (pushBits)
+        {
+          emitcode ("mov", "a,bits");
           emitcode ("movx", "@%s,a", r->name);
           _G.stack.xpushed++;
+          if (--count)
+            emitcode ("inc", "%s", r->name);
         }
-      else
+
+      if (pushDpl)
+        {
+          emitcode ("mov", "a,dpl");
+          emitcode ("movx", "@%s,a", r->name);
+          _G.stack.xpushed++;
+          if (--count)
+            emitcode ("inc", "%s", r->name);
+        }
+
+      if (pushDph)
+        {
+          emitcode ("mov", "a,dph");
+          emitcode ("movx", "@%s,a", r->name);
+          _G.stack.xpushed++;
+          if (--count)
+            emitcode ("inc", "%s", r->name);
+        }
+
+      if (pushB)
+        {
+          emitcode ("mov", "a,b");
+          emitcode ("movx", "@%s,a", r->name);
+          _G.stack.xpushed++;
+          if (--count)
+            emitcode ("inc", "%s", r->name);
+        }
+    }
+  else
+    {
+      if (newBank >= 0)
         {
           emitpush ("psw");
+          emitcode ("mov", "psw,#!constbyte", (unsigned)(newBank << 3) & 0x00ffu);
         }
 
-      emitcode ("mov", "psw,#!constbyte", (unsigned)(bank << 3) & 0x00ffu);
-    }
+      if (bank >= 0)
+        {
+          for (i = 0; i < 8; i++)
+            {
+              char buf[16] = "";
+              SNPRINTF (buf, 16, "(rbank%d+%d)", bank, regs8051[i].offset);
+              emitpush (buf);
+            }
+        }
 
-  if (aop)
-    {
-      freeAsmop (NULL, aop, ic, TRUE);
-    }
+      if (pushBits)
+        emitpush ("bits");
 
-  if (ic)
-    {
-      ic->bankSaved = 1;
+      if (pushDpl)
+        emitpush ("dpl");
+
+      if (pushDph)
+        emitpush ("dph");
+
+      if (pushB)
+        emitpush ("b");
     }
 }
 
@@ -3576,68 +3730,213 @@ saveRBank (int bank, iCode * ic, bool pushPsw)
 /* unsaveRBank - restores the register bank from stack             */
 /*-----------------------------------------------------------------*/
 static void
-unsaveRBank (int bank, iCode * ic, bool popPsw)
+unsaveRBank (int bank, bool r0free, bool popPsw, bool popBits, bool popDpl, bool popDph, bool popB)
 {
   int i;
-  asmop *aop = NULL;
   reg_info *r = NULL;
+
+  if (bank < 0 && !popPsw && !popBits && !popDpl && !popDph && !popB)
+    return;
 
   if (options.useXstack)
     {
-      if (!ic)
-        {
-          /* Assume r0 is available for use. */
-          r = REG_WITH_INDEX (R0_IDX);
-        }
-      else
-        {
-          aop = newAsmop (0);
-          r = getFreePtr (ic, aop, FALSE);
-        }
+      /* Assume r0 is available for use. */
+      r = REG_WITH_INDEX (R0_IDX);
       emitcode ("mov", "%s,%s", r->name, spname);
-    }
 
-  if (popPsw)
-    {
-      if (options.useXstack)
+      if (popB)
+        {
+          emitcode ("dec", "%s", r->name);
+          emitcode ("movx", "a,@%s", r->name);
+          emitcode ("mov", "b,a");
+          _G.stack.xpushed--;
+        }
+
+      if (popDph)
+        {
+          emitcode ("dec", "%s", r->name);
+          emitcode ("movx", "a,@%s", r->name);
+          emitcode ("mov", "dph,a");
+          _G.stack.xpushed--;
+        }
+
+      if (popDpl)
+        {
+          emitcode ("dec", "%s", r->name);
+          emitcode ("movx", "a,@%s", r->name);
+          emitcode ("mov", "dpl,a");
+          _G.stack.xpushed--;
+        }
+
+      if (popBits)
+        {
+          emitcode ("dec", "%s", r->name);
+          emitcode ("movx", "a,@%s", r->name);
+          emitcode ("mov", "bits,a");
+          _G.stack.xpushed--;
+        }
+
+      if (bank >= 0)
+        {
+          for (i = 7; i >= 0; i--)
+            {
+              emitcode ("dec", "%s", r->name);
+              emitcode ("movx", "a,@%s", r->name);
+              if (r0free)
+                emitcode ("mov", "(rbank%d+%d),a", bank, regs8051[i].offset);
+              else
+                emitpush ("acc");
+              _G.stack.xpushed--;
+            }
+        }
+
+      if (popPsw)
         {
           emitcode ("dec", "%s", r->name);
           emitcode ("movx", "a,@%s", r->name);
           emitcode ("mov", "psw,a");
           _G.stack.xpushed--;
         }
-      else
-        {
-          emitpop ("psw");
-        }
-    }
 
-  for (i = 7; i >= 0; i--)
-    {
-      if (options.useXstack)
-        {
-          emitcode ("dec", "%s", r->name);
-          emitcode ("movx", "a,@%s", r->name);
-          emitcode ("mov", "(%s+%d),a", regs8051[i].base, 8 * bank + regs8051[i].offset);
-          _G.stack.xpushed--;
-        }
-      else
-        {
-          char buf[16] = "";
-          SNPRINTF (buf, 16, "(%s+%d)", regs8051[i].base, 8 * bank + regs8051[i].offset);
-          emitpop (buf);
-        }
-    }
-
-  if (options.useXstack)
-    {
       emitcode ("mov", "%s,%s", spname, r->name);
+      if (!r0free && bank >= 0)
+        emitpop (r->dname);
+    }
+  else
+    {
+      if (popB)
+        emitpop ("b");
+
+      if (popDph)
+        emitpop ("dph");
+
+      if (popDpl)
+        emitpop ("dpl");
+
+      if (popBits)
+        emitpop ("bits");
+
+      if (bank >= 0)
+        {
+          for (i = 7; i >= 0; i--)
+            {
+              char buf[16] = "";
+              SNPRINTF (buf, 16, "(rbank%d+%d)", bank, regs8051[i].offset);
+              emitpop (buf);
+            }
+        }
+
+      if (popPsw)
+        emitpop ("psw");
+    }
+}
+
+/*-----------------------------------------------------------------*/
+/* genSendBits - gen code for SEND of bit parameters               */
+/*-----------------------------------------------------------------*/
+static bool
+genSendBits (set *sendSet)
+{
+  iCode *sic;
+  int bit_count = 0;
+  int bits_set = 0;
+  int bits_setmask = 0;
+  int bits_clr = 0;
+  int bits_clrmask = 0;
+  int bits_inplace = 0;
+  int bits_overlap = 0;
+  const char *bitsreg = "b";
+
+  for (sic = setFirstItem (sendSet); sic; sic = setNextItem (sendSet))
+    {
+      if (sic->argreg > 1000)
+        {
+          int bit = sic->argreg - 1001;
+
+          /* if left is a literal then we know what the value is */
+          if (IS_OP_LITERAL (IC_LEFT (sic)))
+            {
+              if (((int) operandLitValue (IC_LEFT (sic))))
+                {
+                  bits_set++;
+                  bits_setmask |= 1<<bit;
+                }
+              else
+                {
+                  bits_clr++;
+                  bits_clrmask |= 1<<bit;
+                }
+            }
+          /* if the type is a bit register check the position */
+          else if (IS_SYMOP (IC_LEFT (sic)) && OP_SYMBOL (IC_LEFT (sic))->regs[0]->type == REG_BIT)
+            {
+              if (OP_SYMBOL (IC_LEFT (sic))->regs[0]->rIdx == B0_IDX + bit)
+                bits_inplace |= 1<<bit;
+              else
+                bits_overlap |= 1<<bit;
+            }
+          bit_count++;
+        }
     }
 
-  if (aop)
+  if (!bit_count)
+    return false;
+
+  D (emitcode (";", "genSendBits 0:%02X 1:%02X", bits_clrmask, bits_setmask));
+
+  if (!bits_overlap)       /* no copy of bits[n] to bits[m], write direct to bits */
+    bitsreg = "bits";
+  else if (bits_inplace)   /* some bits are already in the right place */
+    emitcode ("mov", "b,bits");
+
+  if (bits_set > 1)
+    emitcode ("orl", "%s,#%02X", bitsreg, bits_setmask);
+  else
+    bits_setmask = 0;
+
+  if (bits_clr > 1)
+    emitcode ("anl", "%s,#%02X", bitsreg, (~bits_clrmask) & 0xFF);
+  else
+    bits_clrmask = 0;
+
+  for (sic = setFirstItem (sendSet); sic; sic = setNextItem (sendSet))
     {
-      freeAsmop (NULL, aop, ic, TRUE);
-    }
+      if (sic->argreg > 1000)
+        {
+          int bit = sic->argreg - 1001;
+
+          aopOp (IC_LEFT (sic), sic, false);
+
+          /* if left is a literal then
+             we know what the value is */
+          if (AOP_TYPE (IC_LEFT (sic)) == AOP_LIT)
+            {
+              if (((int) operandLitValue (IC_LEFT (sic))))
+                {
+                  if ((bits_setmask & 1<<bit) == 0)
+                    emitcode ("setb", "%s[%d]", bitsreg, bit);
+                }
+              else
+                {
+                  if ((bits_clrmask & 1<<bit) == 0)
+                    emitcode ("clr", "%s[%d]", bitsreg, bit);
+                }
+            }
+          else
+            {
+              if ((bits_inplace & 1<<bit) == 0)
+                {
+                  /* we need to or */
+                  toCarry (IC_LEFT (sic));
+                  emitcode ("mov", "%s[%d],c", bitsreg, bit);
+                }
+            }
+          BitBankUsed = 1;
+
+          freeAsmop (IC_LEFT (sic), NULL, sic, true);
+        }
+}
+    return bits_overlap;
 }
 
 /*-----------------------------------------------------------------*/
@@ -3647,52 +3946,25 @@ static void
 genSend (set *sendSet)
 {
   iCode *sic;
-  int bit_count = 0;
 
-  /* first we do all bit parameters */
-  for (sic = setFirstItem (sendSet); sic; sic = setNextItem (sendSet))
-    {
-      if (sic->argreg > 1000)
-        {
-          int bit = sic->argreg - 1001;
+  /* first check all bit parameters */
+  bool bits_in_b = genSendBits (sendSet);
 
-          aopOp (IC_LEFT (sic), sic, FALSE);
-
-          /* if left is a literal then
-             we know what the value is */
-          if (AOP_TYPE (IC_LEFT (sic)) == AOP_LIT)
-            {
-              if (((int) operandLitValue (IC_LEFT (sic))))
-                emitcode ("setb", "b.%d", bit);
-              else
-                emitcode ("clr", "b.%d", bit);
-            }
-          else
-            {
-              /* we need to or */
-              toCarry (IC_LEFT (sic));
-              emitcode ("mov", "b.%d,c", bit);
-            }
-          bit_count++;
-          BitBankUsed = 1;
-
-          freeAsmop (IC_LEFT (sic), NULL, sic, TRUE);
-        }
-    }
-
-  if (options.useXstack || bit_count || setFirstItem (sendSet) && operandSize (IC_LEFT ((iCode *)(setFirstItem (sendSet)))) >= 6)
-    {
-      if (bit_count)
+  if (options.useXstack || bits_in_b || setFirstItem (sendSet) && operandSize (IC_LEFT ((iCode *)(setFirstItem (sendSet)))) >= 6)
+{
+      if (bits_in_b)
         BITSINB++;
       saveRegisters (setFirstItem (sendSet));
-      if (bit_count)
+      if (bits_in_b)
         BITSINB--;
     }
 
-  if (bit_count)
+  if (bits_in_b)
     {
       emitcode ("mov", "bits,b");
     }
+
+  D (emitcode (";", "genSend"));
 
   /* then we do all other parameters */
   for (sic = setFirstItem (sendSet); sic; sic = setNextItem (sendSet))
@@ -3710,7 +3982,7 @@ genSend (set *sendSet)
           asmop *argreg = aopArg (ftype, sic->argreg);
 
           int size, offset = 0;
-          aopOp (sic->left, sic, FALSE);
+          aopOp (sic->left, sic, false);
           size = sic->left->aop->size;
 
           if (argreg)
@@ -3721,7 +3993,7 @@ genSend (set *sendSet)
                 {
                   while (size--)
                     {
-                      MOVA (opGet (IC_LEFT (sic), offset, FALSE, FALSE));
+                      MOVA (opGet (IC_LEFT (sic), offset, false, false));
                       emitpush ("acc");
                       offset++;
                     }
@@ -3733,7 +4005,7 @@ genSend (set *sendSet)
                     }
                 }
             }
-          freeAsmop (IC_LEFT (sic), NULL, sic, TRUE);
+          freeAsmop (IC_LEFT (sic), NULL, sic, true);
         }
     }
 }
@@ -3774,7 +4046,7 @@ pushbigreturn (operand *result)
       emitpush ("acc");
       emitcode ("mov", "a, #(%s >> 8)", sym->rname);
       emitpush ("acc");
-      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (result))), 0, 0));
+      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (result), NULL, NULL));
       emitpush ("acc");
     }
   else if (!options.useXstack)
@@ -3785,7 +4057,7 @@ pushbigreturn (operand *result)
       emitpush ("acc");
       emitcode ("clr", "a");
       emitpush ("acc");
-      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (result))), 0, 0));
+      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (result), NULL, NULL));
       emitpush ("acc");
     }
   else
@@ -3803,7 +4075,7 @@ pushbigreturn (operand *result)
       emitcode ("clr", "a");
       emitcode ("movx", "@r0,a");
       emitcode ("inc", "r0");
-      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (result))), 0, 0));
+      emitcode ("mov", "a, #0x%02x", pointerTypeToGPByte (pointerCode (result), NULL, NULL));
       emitcode ("movx", "@r0,a");
     }
 }
@@ -3816,11 +4088,11 @@ genCall (iCode * ic)
 {
   sym_link *dtype;
   sym_link *etype;
-  bool swapBanks = FALSE;
-  bool accuse = FALSE;
-  bool accPushed = FALSE;
-  bool resultInF0 = FALSE;
-  bool assignResultGenerated = FALSE;
+  bool swapBanks = false;
+  bool accuse = false;
+  bool accPushed = false;
+  bool resultInF0 = false;
+  bool assignResultGenerated = false;
 
   D (emitcode (";", "genCall"));
 
@@ -3829,6 +4101,7 @@ genCall (iCode * ic)
   const bool bigreturn = IS_STRUCT (dtype->next);
   const bool noreturn = SPEC_NORETURN (etype);
   const char *call = noreturn ? "ljmp" : "lcall";
+  const char *call_banked = noreturn ? "sdcc_banked_jump" : "sdcc_banked_call";
 
   /* if send set is not empty then assign */
   if (_G.sendSet)
@@ -3851,7 +4124,7 @@ genCall (iCode * ic)
   if (currFunc && dtype && !IFFUNC_ISNAKED (dtype) &&
       (FUNC_REGBANK (currFunc->type) != FUNC_REGBANK (dtype)) && !IFFUNC_ISISR (dtype))
     {
-      swapBanks = TRUE;
+      swapBanks = true;
     }
 
   /* if caller saves & we have not saved then */
@@ -3893,7 +4166,7 @@ genCall (iCode * ic)
               emitcode ("mov", "r1,#(%s >> 8)", name);
               emitcode ("mov", "r2,#(%s >> 16)", name);
             }
-          emitcode (call, "__sdcc_banked_call");
+          emitcode (call, call_banked);
         }
     }
   else
@@ -3944,14 +4217,14 @@ genCall (iCode * ic)
          || IS_TRUE_SYMOP (IC_RESULT (ic))))
     {
       _G.accInUse++;
-      aopOp (IC_RESULT (ic), ic, FALSE);
+      aopOp (IC_RESULT (ic), ic, false);
       _G.accInUse--;
 
       assignResultValue (IC_RESULT (ic), IC_LEFT (ic));
       accuse = (IC_RESULT (ic)->aop->regs[A_IDX] > 0);
-      assignResultGenerated = TRUE;
+      assignResultGenerated = true;
 
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
     }
 
   /* adjust the stack for parameters if required */
@@ -3963,12 +4236,12 @@ genCall (iCode * ic)
           if (accuse)
             {
               emitpush ("acc");
-              accPushed = TRUE;
+              accPushed = true;
             }
           if (IS_BIT (etype) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) && !assignResultGenerated)
             {
               emitcode ("mov", "F0,c");
-              resultInF0 = TRUE;
+              resultInF0 = true;
             }
 
           emitcode ("mov", "a,%s", spname);
@@ -3984,7 +4257,7 @@ genCall (iCode * ic)
           if (accPushed && !options.useXstack)
             {
               emitpop ("acc");
-              accPushed = FALSE;
+              accPushed = false;
             }
         }
       else
@@ -4005,7 +4278,7 @@ genCall (iCode * ic)
         {
           /* xstack needs acc, but doesn't touch normal stack */
           emitpush ("acc");
-          accPushed = TRUE;
+          accPushed = true;
         }
       unsaveRegisters (ic);
     }
@@ -4015,9 +4288,9 @@ genCall (iCode * ic)
       if (resultInF0)
         emitcode ("mov", "c,F0");
 
-      aopOp (IC_RESULT (ic), ic, FALSE);
+      aopOp (IC_RESULT (ic), ic, false);
       assignResultValue (IC_RESULT (ic), IC_LEFT (ic));
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
     }
 
   if (accPushed)
@@ -4045,6 +4318,7 @@ genPcall (iCode * ic)
   const bool bigreturn = IS_STRUCT (dtype->next);
   const bool noreturn = SPEC_NORETURN (etype);
   const char *call = noreturn ? "ljmp" : "lcall";
+  const char* call_banked = noreturn ? "sdcc_banked_jump" : "sdcc_banked_call";
 
   /* if caller saves & we have not saved then */
   if (!ic->regsSaved && !noreturn)
@@ -4056,7 +4330,7 @@ genPcall (iCode * ic)
   if (currFunc && dtype && !IFFUNC_ISNAKED (dtype) &&
       (FUNC_REGBANK (currFunc->type) != FUNC_REGBANK (dtype)) && !IFFUNC_ISISR (dtype))
     {
-      swapBanks = TRUE;
+      swapBanks = true;
       // need caution message to user here
     }
 
@@ -4092,7 +4366,7 @@ genPcall (iCode * ic)
               emitcode ("mov", "r0,#%s", aopLiteralLong (OP_VALUE (IC_LEFT (ic)), 0, 1));
               emitcode ("mov", "r1,#%s", aopLiteralLong (OP_VALUE (IC_LEFT (ic)), 1, 1));
               emitcode ("mov", "r2,#%s", aopLiteralLong (OP_VALUE (IC_LEFT (ic)), 2, 1));
-              emitcode (call, "__sdcc_banked_call");
+              emitcode (call, call_banked);
             }
         }
       else
@@ -4117,13 +4391,13 @@ genPcall (iCode * ic)
             }
           else
             {
-              aopOp (IC_LEFT (ic), ic, FALSE);
+              aopOp (IC_LEFT (ic), ic, false);
 
-              emitpush (opGet (IC_LEFT (ic), 0, FALSE, TRUE));
-              emitpush (opGet (IC_LEFT (ic), 1, FALSE, TRUE));
-              emitpush (opGet (IC_LEFT (ic), 2, FALSE, TRUE));
+              emitpush (opGet (IC_LEFT (ic), 0, false, true));
+              emitpush (opGet (IC_LEFT (ic), 1, false, true));
+              emitpush (opGet (IC_LEFT (ic), 2, false, true));
 
-              freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+              freeAsmop (IC_LEFT (ic), NULL, ic, true);
 
               /* if send set is not empty then assign */
               if (_G.sendSet)
@@ -4151,7 +4425,7 @@ genPcall (iCode * ic)
                   emitpop ("ar0");
                 }
               /* make the call */
-              emitcode (call, "__sdcc_banked_call");
+              emitcode (call, call_banked);
             }
         }
       else if (_G.sendSet)      /* the send set is not empty */
@@ -4194,21 +4468,21 @@ genPcall (iCode * ic)
             }
 
           /* now get the called address into dptr */
-          aopOp (IC_LEFT (ic), ic, FALSE);
+          aopOp (IC_LEFT (ic), ic, false);
 
           if (AOP_TYPE (IC_LEFT (ic)) == AOP_DPTR)
             {
-              emitcode ("mov", "r0,%s", opGet (IC_LEFT (ic), 0, FALSE, FALSE));
-              emitcode ("mov", "dph,%s", opGet (IC_LEFT (ic), 1, FALSE, FALSE));
+              emitcode ("mov", "r0,%s", opGet (IC_LEFT (ic), 0, false, false));
+              emitcode ("mov", "dph,%s", opGet (IC_LEFT (ic), 1, false, false));
               emitcode ("mov", "dpl,r0");
             }
           else
             {
-              emitcode ("mov", "dpl,%s", opGet (IC_LEFT (ic), 0, FALSE, FALSE));
-              emitcode ("mov", "dph,%s", opGet (IC_LEFT (ic), 1, FALSE, FALSE));
+              emitcode ("mov", "dpl,%s", opGet (IC_LEFT (ic), 0, false, false));
+              emitcode ("mov", "dph,%s", opGet (IC_LEFT (ic), 1, false, false));
             }
 
-          freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+          freeAsmop (IC_LEFT (ic), NULL, ic, true);
 
           if (swapBanks)
             {
@@ -4216,7 +4490,7 @@ genPcall (iCode * ic)
             }
 
           /* make the call */
-          emitcode (call, "__sdcc_call_dptr");
+          emitcode (call, "sdcc_call_dptr");
         }
     }
 
@@ -4242,12 +4516,12 @@ genPcall (iCode * ic)
        (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->accuse || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic))))
     {
       _G.accInUse++;
-      aopOp (IC_RESULT (ic), ic, FALSE);
+      aopOp (IC_RESULT (ic), ic, false);
       _G.accInUse--;
 
       assignResultValue (IC_RESULT (ic), IC_LEFT (ic));
 
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
     }
 
   /* adjust the stack for parameters if required */
@@ -4259,7 +4533,7 @@ genPcall (iCode * ic)
           if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))) && IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))))
             {
               emitcode ("mov", "F0,c");
-              resultInF0 = TRUE;
+              resultInF0 = true;
             }
 
           emitcode ("mov", "a,%s", spname);
@@ -4290,9 +4564,9 @@ genPcall (iCode * ic)
       if (resultInF0)
         emitcode ("mov", "c,F0");
 
-      aopOp (IC_RESULT (ic), ic, FALSE);
+      aopOp (IC_RESULT (ic), ic, false);
       assignResultValue (IC_RESULT (ic), IC_LEFT (ic));
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
     }
 }
 
@@ -4323,7 +4597,7 @@ genFunction (iCode * ic)
 {
   symbol *sym = OP_SYMBOL (IC_LEFT (ic));
   sym_link *ftype = operandType (IC_LEFT (ic));
-  bool switchedPSW = FALSE;
+  bool switchedPSW = false;
   int calleesaves_saved_register = -1;
   int stackAdjust = sym->stack;
   char *freereg = NULL;
@@ -4354,12 +4628,7 @@ genFunction (iCode * ic)
       for (i = 0; i < mcs51_nRegs; i++)
         {
           if (regs8051[i].type != REG_BIT)
-            {
-              if (EQ (regs8051[i].base, "0"))
-                emitcode ("", "%s !equ !constbyte", regs8051[i].dname, 8 * rbank + regs8051[i].offset);
-              else
-                emitcode ("", "%s !equ %s + !constbyte", regs8051[i].dname, regs8051[i].base, 8 * rbank + regs8051[i].offset);
-            }
+            emitcode ("", "%s !equ rbank%d + !constbyte", regs8051[i].dname, rbank, regs8051[i].offset);
         }
     }
 
@@ -4373,6 +4642,10 @@ genFunction (iCode * ic)
   if (IFFUNC_ISISR (ftype))
     {
       bitVect *rsavebits;
+      bool pushBits = false;
+      bool pushDpl  = !inExcludeList ("dpl");
+      bool pushDph  = !inExcludeList ("dph");
+      bool pushB    = !inExcludeList ("b");
 
       /* weird but possible, one should better use a different priority */
       /* if critical function then turn interrupts off */
@@ -4386,7 +4659,7 @@ genFunction (iCode * ic)
         {
           if (!inExcludeList ("bits"))
             {
-              emitpush ("bits");
+              pushBits = true;
               BitBankUsed = 1;
             }
         }
@@ -4394,12 +4667,7 @@ genFunction (iCode * ic)
 
       if (!inExcludeList ("acc"))
         emitpush ("acc");
-      if (!inExcludeList ("b"))
-        emitpush ("b");
-      if (!inExcludeList ("dpl"))
-        emitpush ("dpl");
-      if (!inExcludeList ("dph"))
-        emitpush ("dph");
+
       /* if this isr has no bank i.e. is going to
          run with bank 0 , then we need to save more
          registers :-) */
@@ -4412,23 +4680,47 @@ genFunction (iCode * ic)
              save only those registers that are used */
           if (!IFFUNC_HASFCALL (ftype))
             {
+              if (!switchedPSW)
+                {
+                  emitpush ("psw");
+                  emitcode ("mov", "psw,#!constbyte", (FUNC_REGBANK (ftype) << 3) & 0x00ffu);
+                }
+              switchedPSW = true;
+
               /* if any registers used */
               if (!bitVectIsZero (sym->regsUsed))
                 {
+                  bool bits_pushed = !pushBits;
                   /* save the registers used */
                   for (i = 0; i < sym->regsUsed->size; i++)
                     {
                       if (bitVectBitValue (sym->regsUsed, i))
-                        pushReg (i, TRUE);
+                        bits_pushed = pushReg (i, bits_pushed);
                     }
                 }
+              pushBits = false;
+
+              if (pushDpl)
+                emitpush ("dpl");
+              pushDpl = false;
+              if (pushDph)
+                emitpush ("dph");
+              pushDph = false;
+              if (pushB)
+                emitpush ("b");
+              pushB = false;
             }
           else
             {
-              /* this function has a function call. We cannot
-                 determine register usage so we will have to push the
-                 entire bank */
-              saveRBank (0, ic, FALSE);
+              /* this function has a function call. We cannot determine
+                 register usage so we will have to push the entire bank */
+              saveRBank (0, false, FUNC_REGBANK (ftype), pushBits, pushDpl, pushDph, pushB);
+              switchedPSW = true;
+              pushBits = false;
+              pushDpl = false;
+              pushDph = false;
+              pushB = false;
+              ic->bankSaved = 1;
             }
         }
       else
@@ -4445,10 +4737,7 @@ genFunction (iCode * ic)
 
           if (IFFUNC_HASFCALL (ftype))
             {
-              iCode *i;
-              int ix;
-
-              for (i = ic; i; i = i->next)
+              for (iCode *i = ic; i; i = i->next)
                 {
                   sym_link *dtype = NULL;
 
@@ -4464,14 +4753,6 @@ genFunction (iCode * ic)
                     }
                   if (i->op == PCALL)
                     {
-                      /* This is a mess; we have no idea what
-                       * register bank the called function might
-                       * use.
-                       *
-                       * The only thing I can think of to do is
-                       * throw a warning and hope.
-                       */
-//                      werror (W_FUNCPTR_IN_USING_ISR);
                       dtype = operandType (IC_LEFT (i))->next;
                     }
                   if (dtype && FUNC_REGBANK (dtype) != FUNC_REGBANK (ftype))
@@ -4491,38 +4772,38 @@ genFunction (iCode * ic)
                     }
                 }
 
-              if (banksToSave && options.useXstack)
+              for (int rbank = 0; rbank < MAX_REGISTER_BANKS; rbank++)
                 {
-                  /* Since we aren't passing it an ic,
-                   * saveRBank will assume r0 is available to abuse.
-                   *
-                   * So switch to our (trashable) bank now, so
-                   * the caller's R0 isn't trashed.
-                   */
-                  emitpush ("psw");
-                  emitcode ("mov", "psw,#!constbyte", (FUNC_REGBANK (sym->type) << 3) & 0x00ffu);
-                  switchedPSW = TRUE;
-                }
-
-              for (ix = 0; ix < MAX_REGISTER_BANKS; ix++)
-                {
-                  if (banksToSave & (1 << ix))
+                  if (banksToSave & (1 << rbank))
                     {
-                      saveRBank (ix, NULL, FALSE);
+                      saveRBank (rbank, true, switchedPSW ? -1 : FUNC_REGBANK (ftype),
+                                 pushBits, pushDpl, pushDph, pushB);
+                      switchedPSW = true;
+                      pushBits = false;
+                      pushDpl = false;
+                      pushDph = false;
+                      pushB = false;
                     }
                 }
             }
+
           // TODO: this needs a closer look
           SPEC_ISR_SAVED_BANKS (currFunc->etype) = banksToSave;
+
+          saveRBank (-1, true, switchedPSW ? -1 : FUNC_REGBANK (ftype),
+                     pushBits, pushDpl, pushDph, pushB);
+          switchedPSW = true;
+          pushBits = false;
+          pushDpl = false;
+          pushDph = false;
+          pushB = false;
         }
 
-      /* Set the register bank to the desired value if nothing else */
-      /* has done so yet. */
-      if (!switchedPSW)
-        {
-          emitpush ("psw");
-          emitcode ("mov", "psw,#!constbyte", (FUNC_REGBANK (ftype) << 3) & 0x00ffu);
-        }
+      wassert (switchedPSW);
+      wassert (!pushBits);
+      wassert (!pushDpl);
+      wassert (!pushDph);
+      wassert (!pushB);
     }
   else
     {
@@ -4551,7 +4832,7 @@ genFunction (iCode * ic)
           /* if any registers used */
           if (sym->regsUsed)
             {
-              bool bits_pushed = FALSE;
+              bool bits_pushed = false;
               /* save the registers used */
               for (i = 0; i < sym->regsUsed->size; i++)
                 {
@@ -4576,17 +4857,17 @@ genFunction (iCode * ic)
             {
               emitcode ("mov", "r0,%s", spname);
               emitcode ("inc", "%s", spname);
-              emitcode ("xch", "a,_bpx");
+              emitcode ("xch", "a,bpx");
               emitcode ("movx", "@r0,a");
               emitcode ("inc", "r0");
               emitcode ("mov", "a,r0");
-              emitcode ("xch", "a,_bpx");
+              emitcode ("xch", "a,bpx");
             }
           if (sym->stack)
             {
               /* save the callers stack, but without pushed++ */
-              emitcode ("push", "_bp");
-              emitcode ("mov", "_bp,sp");
+              emitcode ("push", "bp");
+              emitcode ("mov", "bp,sp");
             }
         }
       else
@@ -4595,8 +4876,8 @@ genFunction (iCode * ic)
             {
               /* set up the stack */
               /* save the callers stack, but without pushed++ */
-              emitcode ("push", "_bp");
-              emitcode ("mov", "_bp,sp");
+              emitcode ("push", "bp");
+              emitcode ("mov", "bp,sp");
             }
         }
     }
@@ -4622,7 +4903,7 @@ genFunction (iCode * ic)
         }
 
       /* If the RECEIVE operand immediately spills to the first entry on the */
-      /* stack, we can push it directly (since sp = _bp + 1 at this point) */
+      /* stack, we can push it directly (since sp = bp + 1 at this point) */
       /* rather than the usual @r0/r1 machinations. */
       if (!options.useXstack && rsym && rsym->onStack && rsym->stack == 1)
         {
@@ -4681,67 +4962,73 @@ genFunction (iCode * ic)
       freereg = "r0";
     }
 
+  /* For the following stack adjustment and stack probing code don't set
+    the iCode. If set, it will have the iCode op set to 'FUNCTION' and
+    that will make the push/pop elimination in genEndFunction prematurely
+    stop its scanning for push insns and it will thus wrongly eliminate pop
+    insns.  */
+  genLine.lineElement.ic = NULL;
+
   /* adjust the stack for the function */
+  unsigned int adjust = stackAdjust & 0xffu;
+  if (stackAdjust > 248)
+    werror (W_STACK_OVERFLOW, sym->name);
+
   if (stackAdjust)
     {
-      unsigned int i = stackAdjust & 0xffu;
-      if (stackAdjust > 248)
-        werror (W_STACK_OVERFLOW, sym->name);
-
-      if (i > 3 && accIsFree)
+      if (adjust > 3 && accIsFree)
         {
           emitcode ("mov", "a,sp");
-          emitcode ("add", "a,#!constbyte", i);
+          emitcode ("add", "a,#!constbyte", adjust);
           emitcode ("mov", "sp,a");
         }
-      else if (i > 4 && freereg)
+      else if (adjust > 4 && freereg)
         {
           emitcode ("xch", "a,%s", freereg);
           emitcode ("mov", "a,sp");
-          emitcode ("add", "a,#!constbyte", i);
+          emitcode ("add", "a,#!constbyte", adjust);
           emitcode ("mov", "sp,a");
           emitcode ("xch", "a,%s", freereg);
         }
-      else if (i > 7)
+      else if (adjust > 7)
         {
           emitcode ("push", "acc");
           emitcode ("mov",  "a,sp");
           emitcode ("push", "ar0");
-          emitcode ("mov",  "r0,a");  /* @r0 points to previously pushed 'a' */
-          emitcode ("add", "a,#!constbyte", i - 1);
-          emitcode ("xch",  "a,@r0"); /* restore 'a' and write new 'sp' value */
+          emitcode ("mov",  "r0,a");            /* @r0 points to previously pushed acc */
+          emitcode ("add",  "a,#!constbyte", adjust - 1);
+          emitcode ("xch",  "a,@r0");           /* restore acc and write new sp value on stack */
           emitcode ("pop",  "ar0");
-          emitcode ("pop",  "sp");    /* t=@(sp); sp--; sp=t */
+          emitcode ("pop",  "sp");              /* t=@(sp); sp--; sp=t */
         }
       else
         {
-          // do it the hard way
-          while (i--)
+          while (adjust--)
             emitcode ("inc", "sp");
         }
     }
 
   if (sym->xstack)
     {
-      int i = sym->xstack & 0xff;
+      unsigned int xadjust = sym->xstack & 0xff;
       if (sym->xstack > 256)
         werror (W_STACK_OVERFLOW, sym->name);
 
-      if (i > 3 && accIsFree)
+      if (xadjust > 3 && accIsFree)
         {
-          emitcode ("mov", "a,_spx");
-          emitcode ("add", "a,#!constbyte", i & 0xffu);
-          emitcode ("mov", "_spx,a");
+          emitcode ("mov", "a,spx");
+          emitcode ("add", "a,#!constbyte", xadjust);
+          emitcode ("mov", "spx,a");
         }
-      else if (i > 4)
+      else if (xadjust > 4)
         {
           if (freereg)
             emitcode ("xch", "a,%s", freereg);
           else
             emitpush ("acc");
-          emitcode ("mov", "a,_spx");
-          emitcode ("add", "a,#0x%02x", i & 0xff);
-          emitcode ("mov", "_spx,a");
+          emitcode ("mov", "a,spx");
+          emitcode ("add", "a,#0x%02x", xadjust);
+          emitcode ("mov", "spx,a");
           if (freereg)
             emitcode ("xch", "a,%s", freereg);
           else
@@ -4749,11 +5036,17 @@ genFunction (iCode * ic)
         }
       else
         {
-          while (i--)
-            emitcode ("inc", "_spx");
+          while (xadjust--)
+            emitcode ("inc", "spx");
         }
     }
 
+  genLine.lineElement.ic = ic;
+
+  /* FIXME: Why isn't this pointer an explicit parameter?
+            It would not need to be placed on stack
+            And it would be visible in PrintAllocInfo
+  */
   bool bigreturn = IS_STRUCT (ftype->next);
 
   _G.stack.param_offset = options.useXstack ? _G.stack.xpushed : _G.stack.pushed;
@@ -4781,13 +5074,15 @@ genEndFunction (iCode * ic)
   int idx;
 
   _G.currentFunc = NULL;
-  if (IFFUNC_ISNAKED (ftype))
+  if (IFFUNC_ISNAKED (ftype) || IFFUNC_ISNORETURN (ftype))
     {
-      emitcode (";", "naked function: no epilogue.");
+      emitcode (";", IFFUNC_ISNAKED (ftype) ? "naked function: no epilogue." : "noreturn function: no epilogue.");
       if (options.debug && currFunc)
         debugFile->writeEndFunction (currFunc, ic, 0);
       return;
     }
+
+  D (emitcode (";", "genEndFunction"));
 
   _G.stack.xpushed = _G.stack.xpushedregs;
   _G.stack.pushed = _G.stack.pushedregs;
@@ -4796,20 +5091,20 @@ genEndFunction (iCode * ic)
     {
       if (options.omitFramePtr)
         {
-          bool cy_in_r0 = FALSE;
-          bool acc_in_r0 = FALSE;
+          bool cy_in_r0 = false;
+          bool acc_in_r0 = false;
 
           if (sym->stack > 3)
             {
               if (IS_BIT (OP_SYM_ETYPE (IC_LEFT (ic))))
                 {
                   emitcode ("mov", "r0,psw");   /* save cy in r0 */
-                  cy_in_r0 = TRUE;
+                  cy_in_r0 = true;
                 }
               if (getSize (OP_SYM_ETYPE (IC_LEFT (ic))) >= 4)
                 {
                   emitcode ("xch", "a,r0");     /* save a in r0 */
-                  acc_in_r0 = TRUE;
+                  acc_in_r0 = true;
                 }
 
               emitcode ("mov", "a,sp");
@@ -4828,24 +5123,24 @@ genEndFunction (iCode * ic)
                 {
                   if (!cy_in_r0)
                     emitcode ("mov", "r0,psw"); /* save cy in r0 */
-                  cy_in_r0 = TRUE;
+                  cy_in_r0 = true;
                 }
               if (getSize (OP_SYM_ETYPE (IC_LEFT (ic))) >= 4)
                 {
                   if (!acc_in_r0)
                     emitcode ("xch", "a,r0");   /* save a in r0 */
-                  acc_in_r0 = TRUE;
+                  acc_in_r0 = true;
                 }
 
-              emitcode ("mov", "a,_spx");
+              emitcode ("mov", "a,spx");
               emitcode ("add", "a,#!constbyte", (-sym->xstack) & 0xffu);
-              emitcode ("mov", "_spx,a");
+              emitcode ("mov", "spx,a");
             }
           else
             {
               int i = sym->xstack;
               while (i--)
-                emitcode ("dec", "_spx");
+                emitcode ("dec", "spx");
             }
 
           if (acc_in_r0)
@@ -4863,16 +5158,16 @@ genEndFunction (iCode * ic)
                   if (sym->stack == 1)
                     emitcode ("dec", "sp");
                   else
-                    emitcode ("mov", "sp,_bp");
-                  emitcode ("pop", "_bp");      /* without pushed-- */
+                    emitcode ("mov", "sp,bp");
+                  emitcode ("pop", "bp");      /* without pushed-- */
                 }
               if (sym->xstack || FUNC_HASSTACKPARM (ftype))
                 {
-                  emitcode ("xch", "a,_bpx");
+                  emitcode ("xch", "a,bpx");
                   emitcode ("mov", "r0,a");
                   emitcode ("dec", "r0");
                   emitcode ("movx", "a,@r0");
-                  emitcode ("xch", "a,_bpx");
+                  emitcode ("xch", "a,bpx");
                   emitcode ("mov", "%s,r0", spname);    //read before freeing stack space (interrupts)
                 }
             }
@@ -4881,8 +5176,8 @@ genEndFunction (iCode * ic)
               if (sym->stack == 1)
                 emitcode ("dec", "sp");
               else if (sym->stack)
-                emitcode ("mov", "sp,_bp");
-              emitcode ("pop", "_bp");  /* without pushed-- */
+                emitcode ("mov", "sp,bp");
+              emitcode ("pop", "bp");  /* without pushed-- */
             }
         }
     }
@@ -4890,18 +5185,20 @@ genEndFunction (iCode * ic)
   /* restore the register bank */
   if (IFFUNC_ISISR (ftype))
     {
-      if (!FUNC_REGBANK (ftype) || !options.useXstack)
-        {
-          /* Special case of ISR using non-zero bank with useXstack
-           * is handled below.
-           */
-          emitpop ("psw");
-        }
-    }
-
-  if (IFFUNC_ISISR (ftype))
-    {
       bitVect *rsavebits;
+      bool popPsw  = true;
+      bool popBits = false;
+      bool popDpl  = !inExcludeList ("dpl");
+      bool popDph  = !inExcludeList ("dph");
+      bool popB    = !inExcludeList ("b");
+
+      rsavebits = bitVectIntersect (bitVectCopy (mcs51_allBitregs ()), sym->regsUsed);
+      if (IFFUNC_HASFCALL (ftype) || !bitVectIsZero (rsavebits))
+        {
+          if (!inExcludeList ("bits"))
+            popBits = true;
+        }
+      freeBitVect (rsavebits);
 
       /* now we need to restore the registers */
       /* if this isr has no bank i.e. is going to
@@ -4909,29 +5206,47 @@ genEndFunction (iCode * ic)
          registers :-) */
       if (!FUNC_REGBANK (ftype))
         {
-          int i;
           /* if this function does not call any other
              function then we can be economical and
              save only those registers that are used */
           if (!IFFUNC_HASFCALL (ftype))
             {
+              if (popB)
+                emitpop ("b");
+              popB = false;
+              if (popDph)
+                emitpop ("dph");
+              popDph = false;
+              if (popDpl)
+                emitpop ("dpl");
+              popDpl = false;
+
               /* if any registers used */
               if (!bitVectIsZero (sym->regsUsed))
                 {
+                  bool bits_popped = !popBits;
                   /* restore the registers used */
-                  for (i = sym->regsUsed->size; i >= 0; i--)
+                  for (int i = sym->regsUsed->size; i >= 0; i--)
                     {
                       if (bitVectBitValue (sym->regsUsed, i))
-                        popReg (i, TRUE);
+                        bits_popped = popReg (i, bits_popped);
                     }
                 }
+              popBits = false;
+
+              emitpop ("psw");
+              popPsw = false;
             }
           else
             {
-              /* this function has a function call. We cannot
-                 determine register usage so we will have to pop the
-                 entire bank */
-              unsaveRBank (0, ic, FALSE);
+              /* this function has a function call. We cannot determine
+                 register usage so we will have to pop the entire bank */
+              unsaveRBank (0, false, popPsw, popBits, popDpl, popDph, popB);
+              popPsw = false;
+              popBits = false;
+              popDpl = false;
+              popDph = false;
+              popB = false;
             }
         }
       else
@@ -4942,41 +5257,43 @@ genEndFunction (iCode * ic)
            * in reverse order.
            */
           unsigned savedBanks = SPEC_ISR_SAVED_BANKS (currFunc->etype);
-          int ix;
 
-          for (ix = MAX_REGISTER_BANKS - 1; ix >= 0; ix--)
+          for (int rbank = MAX_REGISTER_BANKS - 1; rbank >= 0; rbank--)
             {
-              if (savedBanks & (1 << ix))
+              if (savedBanks & (1u << rbank))
                 {
-                  unsaveRBank (ix, NULL, FALSE);
+                  savedBanks &= ~(1u << rbank);
+                  if (savedBanks)
+                    {
+                      unsaveRBank (rbank, true, false, false, false, false, false);
+                    }
+                  else
+                    {
+                      unsaveRBank (rbank, true, popPsw, popBits, popDpl, popDph, popB);
+                      popPsw = false;
+                      popBits = false;
+                      popDpl = false;
+                      popDph = false;
+                      popB = false;
+                    }
                 }
             }
-
-          if (options.useXstack)
-            {
-              /* Restore bank AFTER calling unsaveRBank,
-               * since it can trash r0.
-               */
-              emitpop ("psw");
-            }
+          unsaveRBank (-1, true, popPsw, popBits, popDpl, popDph, popB);
+          popPsw = false;
+          popBits = false;
+          popDpl = false;
+          popDph = false;
+          popB = false;
         }
 
-      if (!inExcludeList ("dph"))
-        emitpop ("dph");
-      if (!inExcludeList ("dpl"))
-        emitpop ("dpl");
-      if (!inExcludeList ("b"))
-        emitpop ("b");
+      wassert (!popPsw);
+      wassert (!popBits);
+      wassert (!popDpl);
+      wassert (!popDph);
+      wassert (!popB);
+
       if (!inExcludeList ("acc"))
         emitpop ("acc");
-
-      rsavebits = bitVectIntersect (bitVectCopy (mcs51_allBitregs ()), sym->regsUsed);
-      if (IFFUNC_HASFCALL (ftype) || !bitVectIsZero (rsavebits))
-        {
-          if (!inExcludeList ("bits"))
-            emitpop ("bits");
-        }
-      freeBitVect (rsavebits);
 
       /* weird but possible, one should better use a different priority */
       /* if critical function then turn interrupts back on */
@@ -5044,7 +5361,7 @@ genEndFunction (iCode * ic)
 
       if (IFFUNC_ISBANKEDCALL (ftype))
         {
-          emitcode ("ljmp", "__sdcc_banked_ret");
+          emitcode ("ljmp", "sdcc_banked_ret");
         }
       else
         {
@@ -5166,16 +5483,18 @@ genRet (iCode *ic)
 
   /* we have something to return then
      move the return value into place */
-  aopOp (IC_LEFT (ic), ic, FALSE);
+  aopOp (IC_LEFT (ic), ic, false);
   size = AOP_SIZE (IC_LEFT (ic));
   const bool bigreturn = IS_STRUCT (operandType (IC_LEFT (ic)));
 
   if (bigreturn)
     {
-      bool framepointer = (IFFUNC_ISREENT (currFunc->type) || options.stackAuto) && !options.omitFramePtr && (currFunc->stack || FUNC_HASSTACKPARM (currFunc->type)); // This needs to match the logic in genFunction - could be factored out, but there is a major rewrite ofm cs51 codegen planned anyaway, at which time we might consider porting the frame pointer omission mechanism from the z80 port instead.
+      // This needs to match the logic in genFunction - could be factored out, but there is a major rewrite of mcs51 codegen planned anyaway,
+      // at which time we might consider porting the frame pointer omission mechanism from the z80 port instead.
+      bool framepointer = (IFFUNC_ISREENT (currFunc->type) || options.stackAuto) && !options.omitFramePtr && (currFunc->stack || FUNC_HASSTACKPARM (currFunc->type));
       asmop *aop = newAsmop (0);
       reg_info *preg = getFreePtr (ic, aop, false);
-      const char *bp = options.useXstack ? (framepointer ? "_bpx" : "_spx") : (framepointer ? "_bp" : "sp");
+      const char *bp = options.useXstack ? (framepointer ? "bpx" : "spx") : (framepointer ? "bp" : "sp");
       int offset = -(GPTRSIZE - 1);
       if (!options.useXstack)
         offset -= 2 + IFFUNC_ISBANKEDCALL (currFunc->type);
@@ -5296,16 +5615,20 @@ genRet (iCode *ic)
             }
         }
       freeAsmop (0, aop, ic, true);
+      freeAsmop (IC_LEFT (ic), NULL, ic, true);
       goto jumpret;
     }
 
   if (IS_BIT (_G.currentFunc->etype))
     {
+      D (emitcode (";", "Returning a bit"));
       if (!IS_OP_RUONLY (IC_LEFT (ic)))
         toCarry (IC_LEFT (ic));
     }
   else if (size && aopRet (currFunc->type) && ic->left->aop->type != AOP_DPTR)
-    genMove (aopRet (currFunc->type), ic->left->aop, true);
+    {
+      genMove (aopRet (currFunc->type), ic->left->aop, true);
+    }
   else
     {
       while (size--)
@@ -5317,13 +5640,10 @@ genRet (iCode *ic)
       while (pushed)
         {
           pushed--;
-          if (!EQ (fReturn[pushed], "a"))
-            emitpop (fReturn[pushed]);
-          else
-            emitpop ("acc");
+          emitpop (fReturn[pushed]);
         }
     }
-  freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_LEFT (ic), NULL, ic, true);
 
 jumpret:
   /* generate a jump to the return label
@@ -5369,24 +5689,27 @@ genPlusIncr (iCode * ic)
   /* if the right side is not a literal
      we cannot */
   if (AOP_TYPE (IC_RIGHT (ic)) != AOP_LIT)
-    return FALSE;
+    return false;
 
   icount = (unsigned int) ulFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit);
 
   D (emitcode (";", "genPlusIncr"));
 
   /* if increment >=16 bits in register or direct space */
-  if ((AOP_TYPE (IC_LEFT (ic)) == AOP_REG ||
-       AOP_TYPE (IC_LEFT (ic)) == AOP_DIR || AOP_TYPE (IC_LEFT (ic)) == AOP_SFR ||
-       (IS_AOP_PREG (IC_LEFT (ic)) && !AOP_NEEDSACC (IC_LEFT (ic)))) &&
+  if (!optimize.nosidechannels &&
+      ( AOP_TYPE (IC_LEFT (ic)) == AOP_REG ||
+        AOP_TYPE (IC_LEFT (ic)) == AOP_DIR ||
+        AOP_TYPE (IC_LEFT (ic)) == AOP_SFR ||
+        (IS_AOP_PREG (IC_LEFT (ic)) && !AOP_NEEDSACC (IC_LEFT (ic)))) &&
       sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))) &&
-      !isOperandVolatile (IC_RESULT (ic), FALSE) && (size > 1) && (icount == 1))
+      !isOperandVolatile (IC_RESULT (ic), false) &&
+      (size > 1) && (icount == 1))
     {
       symbol *tlbl;
       const char *l;
 
       tlbl = newiTempLabel (NULL);
-      l = opGet (IC_RESULT (ic), LSB, FALSE, FALSE);
+      l = opGet (IC_RESULT (ic), LSB, false, false);
       emitcode ("inc", "%s", l);
       if (AOP_TYPE (IC_RESULT (ic)) == AOP_REG || IS_AOP_PREG (IC_RESULT (ic)))
         {
@@ -5398,7 +5721,7 @@ genPlusIncr (iCode * ic)
           emitcode ("cjne", "a,%s,!tlabel", l, labelKey2num (tlbl->key));
         }
 
-      l = opGet (IC_RESULT (ic), MSB16, FALSE, FALSE);
+      l = opGet (IC_RESULT (ic), MSB16, false, false);
       emitcode ("inc", "%s", l);
 
       for(offset = 2; size > 2; size--, offset++)
@@ -5416,76 +5739,76 @@ genPlusIncr (iCode * ic)
               emitcode ("cjne", "a,%s,!tlabel", l, labelKey2num (tlbl->key));
             }
 
-          l = opGet (IC_RESULT (ic), offset, FALSE, FALSE);
+          l = opGet (IC_RESULT (ic), offset, false, false);
           emitcode ("inc", "%s", l);
         }
 
       emitLabel (tlbl);
-      return TRUE;
+      return true;
     }
 
   /* if result is dptr */
   if ((AOP_TYPE (IC_RESULT (ic)) == AOP_STR) &&
       (AOP_SIZE (IC_RESULT (ic)) == 2) &&
-      !strncmp (AOP (IC_RESULT (ic))->aopu.aop_str[0], "dpl", 4) && !strncmp (AOP (IC_RESULT (ic))->aopu.aop_str[1], "dph", 4))
+      !strncmp (AOP (IC_RESULT (ic))->aopu.aop_str[0], "dpl", 4) &&
+      !strncmp (AOP (IC_RESULT (ic))->aopu.aop_str[1], "dph", 4))
     {
       if (aopGetUsesAcc (ic->left->aop, 0))
-        return FALSE;
+        return false;
 
       if (icount > 9)
-        return FALSE;
+        return false;
 
       if ((AOP_TYPE (IC_LEFT (ic)) != AOP_DIR && AOP_TYPE (IC_LEFT (ic)) != AOP_SFR) && (icount > 5))
-        return FALSE;
+        return false;
 
-      opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), 0, FALSE, FALSE), 0);
-      opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), 1, FALSE, FALSE), 1);
+      opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), 0, false, false), 0);
+      opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), 1, false, false), 1);
       while (icount--)
         emitcode ("inc", "dptr");
 
-      return TRUE;
+      return true;
     }
 
   /* if the literal value of the right hand side
      is greater than 4 then it is not worth it */
   if (icount > 4)
-    return FALSE;
+    return false;
 
   /* if the sizes are greater than 1 then we cannot */
   if (AOP_SIZE (IC_RESULT (ic)) > 1 || AOP_SIZE (IC_LEFT (ic)) > 1)
-    return FALSE;
+    return false;
 
   /* we can if the aops of the left & result match or
-     if they are in registers and the registers are the
-     same */
+     if they are in registers and the registers are the same */
   if (sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))))
     {
       if (icount > 3)
         {
-          MOVA (opGet (IC_LEFT (ic), 0, FALSE, FALSE));
-          emitcode ("add", "a,#!constbyte", ((char) icount) & 0xffu);
+          MOVA (opGet (IC_LEFT (ic), 0, false, false));
+          emitcode ("add", "a,#!constbyte", icount & 0xffu);
           opPut (IC_RESULT (ic), "a", 0);
         }
       else
         {
           while (icount--)
             {
-              emitcode ("inc", "%s", opGet (IC_LEFT (ic), 0, FALSE, FALSE));
+              emitcode ("inc", "%s", opGet (IC_LEFT (ic), 0, false, false));
             }
         }
 
-      return TRUE;
+      return true;
     }
 
   if (icount == 1)
     {
-      MOVA (opGet (IC_LEFT (ic), 0, FALSE, FALSE));
+      MOVA (opGet (IC_LEFT (ic), 0, false, false));
       emitcode ("inc", "a");
       opPut (IC_RESULT (ic), "a", 0);
-      return TRUE;
+      return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 /*-----------------------------------------------------------------*/
@@ -5547,7 +5870,7 @@ adjustArithmeticResult (iCode * ic)
         {
           if (!sameRegs (AOP (IC_RESULT (ic)), AOP (IC_LEFT (ic))))
             {
-              opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), GPTRSIZE - 1, FALSE, FALSE), GPTRSIZE - 1);
+              opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), GPTRSIZE - 1, false, false), GPTRSIZE - 1);
             }
           return;
         }
@@ -5556,7 +5879,7 @@ adjustArithmeticResult (iCode * ic)
         {
           if (!sameRegs (AOP (IC_RESULT (ic)), AOP (IC_RIGHT (ic))))
             {
-              opPut (IC_RESULT (ic), opGet (IC_RIGHT (ic), GPTRSIZE - 1, FALSE, FALSE), GPTRSIZE - 1);
+              opPut (IC_RESULT (ic), opGet (IC_RIGHT (ic), GPTRSIZE - 1, false, false), GPTRSIZE - 1);
             }
           return;
         }
@@ -5566,17 +5889,17 @@ adjustArithmeticResult (iCode * ic)
           IC_RIGHT (ic) && AOP_SIZE (IC_RIGHT (ic)) < GPTRSIZE &&
           !sameRegs (AOP (IC_RESULT (ic)), AOP (IC_LEFT (ic))) && !sameRegs (AOP (IC_RESULT (ic)), AOP (IC_RIGHT (ic))))
         {
-          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_LEFT (ic)))), NULL, NULL));
+          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (IC_LEFT (ic)), NULL, NULL));
           opPut (IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
         }
       else if (IC_LEFT (ic) && AOP_SIZE (IC_LEFT (ic)) < GPTRSIZE && !sameRegs (AOP (IC_RESULT (ic)), AOP (IC_LEFT (ic))))
         {
-          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_LEFT (ic)))), NULL, NULL));
+          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (IC_LEFT (ic)), NULL, NULL));
           opPut (IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
         }
       else if (IC_RIGHT (ic) && AOP_SIZE (IC_RIGHT (ic)) < GPTRSIZE && !sameRegs (AOP (IC_RESULT (ic)), AOP (IC_RIGHT (ic))))
         {
-          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_RIGHT (ic)))), NULL, NULL));
+          dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (IC_RIGHT (ic)), NULL, NULL));
           opPut (IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
         }
       dbuf_destroy (&dbuf);
@@ -5592,7 +5915,7 @@ genPlus (iCode * ic)
   int size, offset = 0;
   int skip_bytes = 0;
   char *add = "add";
-  bool swappedLR = FALSE;
+  bool swappedLR = false;
   operand *leftOp, *rightOp;
   operand *op;
 
@@ -5600,9 +5923,9 @@ genPlus (iCode * ic)
 
   /* special cases :- */
 
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  aopOp (IC_RIGHT (ic), ic, FALSE);
-  aopOp (IC_RESULT (ic), ic, TRUE);
+  aopOp (IC_LEFT (ic), ic, false);
+  aopOp (IC_RIGHT (ic), ic, false);
+  aopOp (IC_RESULT (ic), ic, true);
 
   sym_link *resulttype = operandType (IC_RESULT (ic));
   unsigned topbytemask = (IS_BITINT (resulttype) && SPEC_USIGN (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8)) ?
@@ -5615,7 +5938,7 @@ genPlus (iCode * ic)
   if ((AOP_TYPE (IC_LEFT (ic)) == AOP_LIT) || (AOP_NEEDSACC (IC_LEFT (ic))) || AOP_TYPE (IC_RIGHT (ic)) == AOP_ACC)
     {
       swapOperands (&IC_LEFT (ic), &IC_RIGHT (ic));
-      swappedLR = TRUE;
+      swappedLR = true;
     }
 
   /* if both left & right are in bit space */
@@ -5632,7 +5955,7 @@ genPlus (iCode * ic)
       /* if result in bit space */
       if (AOP_TYPE (IC_RESULT (ic)) == AOP_CRY)
         {
-          if (ulFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit) != 0L)
+          if (ulFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit))
             emitcode ("cpl", "c");
           outBitC (IC_RESULT (ic));
         }
@@ -5641,7 +5964,7 @@ genPlus (iCode * ic)
           size = getDataSize (IC_RESULT (ic));
           while (size--)
             {
-              MOVA (opGet (IC_RIGHT (ic), offset, FALSE, FALSE));
+              MOVA (opGet (IC_RIGHT (ic), offset, false, false));
               emitcode ("addc", "a,%s", zero);
               opPut (IC_RESULT (ic), "a", offset++);
             }
@@ -5651,7 +5974,7 @@ genPlus (iCode * ic)
 
   /* if I can do an increment instead
      of add then GOOD for ME */
-  if (!maskedtopbyte && genPlusIncr (ic) == TRUE)
+  if (!maskedtopbyte && genPlusIncr (ic) == true)
     goto release;
 
   size = getDataSize (IC_RESULT (ic));
@@ -5667,16 +5990,16 @@ genPlus (iCode * ic)
       && IS_SPEC (OP_SYM_ETYPE (op)) && SPEC_ABSA (OP_SYM_ETYPE (op)) && (SPEC_ADDR (OP_SYM_ETYPE (op)) & 0xff) == 0)
     {
       D (emitcode (";", "genPlus aligned array"));
-      opPut (IC_RESULT (ic), opGet (rightOp, 0, FALSE, FALSE), 0);
+      opPut (IC_RESULT (ic), opGet (rightOp, 0, false, false), 0);
 
       if (1 == getDataSize (IC_RIGHT (ic)))
         {
-          opPut (IC_RESULT (ic), opGet (leftOp, 1, FALSE, FALSE), 1);
+          opPut (IC_RESULT (ic), opGet (leftOp, 1, false, false), 1);
         }
       else
         {
-          MOVA (opGet (IC_LEFT (ic), 1, FALSE, FALSE));
-          emitcode ("add", "a,%s", opGet (rightOp, 1, FALSE, FALSE));
+          MOVA (opGet (IC_LEFT (ic), 1, false, false));
+          emitcode ("add", "a,%s", opGet (rightOp, 1, false, false));
           opPut (IC_RESULT (ic), "a", 1);
         }
       goto release;
@@ -5701,21 +6024,21 @@ genPlus (iCode * ic)
           if (aopGetUsesAcc (leftOp->aop, offset) && aopGetUsesAcc (rightOp->aop, offset))
             {
               bool pushedB;
-              MOVA (opGet (leftOp, offset, FALSE, FALSE));
+              MOVA (opGet (leftOp, offset, false, false));
               pushedB = pushB ();
               emitcode ("xch", "a,b");
-              MOVA (opGet (rightOp, offset, FALSE, FALSE));
+              MOVA (opGet (rightOp, offset, false, false));
               emitcode (add, "a,b");
               popB (pushedB);
             }
           else if (aopGetUsesAcc (leftOp->aop, offset))
             {
-              MOVA (opGet (leftOp, offset, FALSE, FALSE));
+              MOVA (opGet (leftOp, offset, false, false));
               emitcode (add, "a, %s", aopGet (rightOp->aop, offset, false, !aopInRn (rightOp->aop, offset)));
             }
           else
             {
-              MOVA (opGet (rightOp, offset, FALSE, FALSE));
+              MOVA (opGet (rightOp, offset, false, false));
               emitcode (add, "a, %s", aopGet (leftOp->aop, offset, false, !aopInRn (leftOp->aop, offset)));
             }
           if (!size && maskedtopbyte)
@@ -5725,10 +6048,10 @@ genPlus (iCode * ic)
         }
       else
         {
-          if (!sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))) || isOperandVolatile (IC_RESULT (ic), FALSE))
+          if (!sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))) || isOperandVolatile (IC_RESULT (ic), false))
             {
               /* just move */
-              opPut (IC_RESULT (ic), opGet (leftOp, offset, FALSE, FALSE), offset);
+              opPut (IC_RESULT (ic), opGet (leftOp, offset, false, false), offset);
             }
         }
       offset++;
@@ -5737,11 +6060,11 @@ genPlus (iCode * ic)
   adjustArithmeticResult (ic);
 
 release:
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
   if (swappedLR)
     swapOperands (&IC_LEFT (ic), &IC_RIGHT (ic));
-  freeAsmop (IC_RIGHT (ic), NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (IC_RIGHT (ic), NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -5757,27 +6080,30 @@ genMinusDec (iCode * ic)
   /* if the right side is not a literal
      we cannot */
   if (AOP_TYPE (IC_RIGHT (ic)) != AOP_LIT)
-    return FALSE;
+    return false;
 
   /* if the literal value of the right hand side
      is greater than 4 then it is not worth it */
   if ((icount = (unsigned int) ullFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit)) > 4)
-    return FALSE;
+    return false;
 
   D (emitcode (";", "genMinusDec"));
 
   /* if decrement >=16 bits in register or direct space */
-  if ((AOP_TYPE (IC_LEFT (ic)) == AOP_REG ||
-       AOP_TYPE (IC_LEFT (ic)) == AOP_DIR || AOP_TYPE (IC_LEFT (ic)) == AOP_SFR ||
-       (IS_AOP_PREG (IC_LEFT (ic)) && !AOP_NEEDSACC (IC_LEFT (ic)))) &&
-      sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))) && (size > 1) && (icount == 1))
+  if (!optimize.nosidechannels &&
+      ( AOP_TYPE (IC_LEFT (ic)) == AOP_REG ||
+        AOP_TYPE (IC_LEFT (ic)) == AOP_DIR ||
+        AOP_TYPE (IC_LEFT (ic)) == AOP_SFR ||
+        (IS_AOP_PREG (IC_LEFT (ic)) && !AOP_NEEDSACC (IC_LEFT (ic)))) &&
+      sameRegs (AOP (IC_LEFT (ic)), AOP (IC_RESULT (ic))) &&
+      (size > 1) && (icount == 1))
     {
       symbol *tlbl;
       const char *l;
       unsigned int offset;
 
       tlbl = newiTempLabel (NULL);
-      l = opGet (IC_RESULT (ic), LSB, FALSE, FALSE);
+      l = opGet (IC_RESULT (ic), LSB, false, false);
       emitcode ("dec", "%s", l);
 
       if (AOP_TYPE (IC_RESULT (ic)) == AOP_REG || IS_AOP_PREG (IC_RESULT (ic)))
@@ -5789,7 +6115,7 @@ genMinusDec (iCode * ic)
           emitcode ("mov", "a,#!constbyte", 0xffu);
           emitcode ("cjne", "a,%s,!tlabel", l, labelKey2num (tlbl->key));
         }
-      l = opGet (IC_RESULT (ic), MSB16, FALSE, FALSE);
+      l = opGet (IC_RESULT (ic), MSB16, false, false);
       emitcode ("dec", "%s", l);
 
       for (offset=2; offset < size; offset++)
@@ -5806,17 +6132,17 @@ genMinusDec (iCode * ic)
             {
               emitcode ("cjne", "a,%s,!tlabel", l, labelKey2num (tlbl->key));
             }
-          l = opGet (IC_RESULT (ic), offset, FALSE, FALSE);
+          l = opGet (IC_RESULT (ic), offset, false, false);
           emitcode ("dec", "%s", l);
         }
 
       emitLabel (tlbl);
-      return TRUE;
+      return true;
     }
 
   /* if the sizes are greater than 1 then we cannot */
   if (AOP_SIZE (IC_RESULT (ic)) > 1 || AOP_SIZE (IC_LEFT (ic)) > 1)
-    return FALSE;
+    return false;
 
   /* we can if the aops of the left & result match or
      if they are in registers and the registers are the
@@ -5827,12 +6153,12 @@ genMinusDec (iCode * ic)
 
       if (aopGetUsesAcc (ic->left->aop, 0))
         {
-          MOVA (opGet (IC_RESULT (ic), 0, FALSE, FALSE));
+          MOVA (opGet (IC_RESULT (ic), 0, false, false));
           l = "a";
         }
       else
         {
-          l = opGet (IC_RESULT (ic), 0, FALSE, FALSE);
+          l = opGet (IC_RESULT (ic), 0, false, false);
         }
 
       while (icount--)
@@ -5843,18 +6169,18 @@ genMinusDec (iCode * ic)
       if (AOP_NEEDSACC (IC_RESULT (ic)))
         opPut (IC_RESULT (ic), "a", 0);
 
-      return TRUE;
+      return true;
     }
 
   if (icount == 1)
     {
-      MOVA (opGet (IC_LEFT (ic), 0, FALSE, FALSE));
+      MOVA (opGet (IC_LEFT (ic), 0, false, false));
       emitcode ("dec", "a");
       opPut (IC_RESULT (ic), "a", 0);
-      return TRUE;
+      return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 /*-----------------------------------------------------------------*/
@@ -5891,12 +6217,12 @@ addSign (operand * result, int offset, int sign)
 static void
 genMinusBits (iCode * ic)
 {
-  symbol *lbl = newiTempLabel (NULL);
-
   D (emitcode (";", "genMinusBits"));
 
   if (AOP_TYPE (IC_RESULT (ic)) == AOP_CRY)
     {
+      symbol *lbl = newiTempLabel (NULL);
+
       emitcode ("mov", "c,%s", AOP (IC_LEFT (ic))->aopu.aop_dir);
       emitcode ("jnb", "%s,!tlabel", AOP (IC_RIGHT (ic))->aopu.aop_dir, labelKey2num (lbl->key));
       emitcode ("cpl", "c");
@@ -5907,9 +6233,8 @@ genMinusBits (iCode * ic)
     {
       emitcode ("mov", "c,%s", AOP (IC_RIGHT (ic))->aopu.aop_dir);
       emitcode ("subb", "a,acc");
-      emitcode ("jnb", "%s,!tlabel", AOP (IC_LEFT (ic))->aopu.aop_dir, labelKey2num (lbl->key));
-      emitcode ("inc", "a");
-      emitLabel (lbl);
+      emitcode ("mov", "c,%s", AOP (IC_LEFT (ic))->aopu.aop_dir);
+      emitcode ("addc", "a,%s", zero);
       opPut (IC_RESULT (ic), "a", 0);
       addSign (IC_RESULT (ic), MSB16, SPEC_USIGN (getSpec (operandType (IC_RESULT (ic)))));
     }
@@ -5925,9 +6250,9 @@ genMinus (iCode * ic)
 
   D (emitcode (";", "genMinus"));
 
-  aopOp (IC_LEFT (ic), ic, FALSE);
-  aopOp (IC_RIGHT (ic), ic, FALSE);
-  aopOp (IC_RESULT (ic), ic, TRUE);
+  aopOp (IC_LEFT (ic), ic, false);
+  aopOp (IC_RIGHT (ic), ic, false);
+  aopOp (IC_RESULT (ic), ic, true);
 
   sym_link *resulttype = operandType (IC_RESULT (ic));
   unsigned topbytemask = (IS_BITINT (resulttype) && SPEC_USIGN (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8)) ?
@@ -5944,7 +6269,7 @@ genMinus (iCode * ic)
 
   /* if I can do a decrement instead
      of subtract then GOOD for ME */
-  if (!maskedtopbyte && genMinusDec (ic) == TRUE)
+  if (!maskedtopbyte && genMinusDec (ic) == true)
     goto release;
 
   size = getDataSize (IC_RESULT (ic));
@@ -5953,7 +6278,7 @@ genMinus (iCode * ic)
   if (AOP_TYPE (IC_RIGHT (ic)) == AOP_LIT)
     {
       unsigned long long lit = 0L;
-      bool useCarry = FALSE;
+      bool useCarry = false;
 
       lit = ullFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit);
       lit = -(long long) lit;
@@ -5962,7 +6287,7 @@ genMinus (iCode * ic)
         {
           if (useCarry || ((lit >> (offset * 8)) & 0x0ffll))
             {
-              MOVA (opGet (IC_LEFT (ic), offset, FALSE, FALSE));
+              MOVA (opGet (IC_LEFT (ic), offset, false, false));
               if (!offset && !size && lit == (unsigned long long) - 1)
                 {
                   emitcode ("dec", "a");
@@ -5971,7 +6296,7 @@ genMinus (iCode * ic)
                 {
                   /* first add without previous c */
                   emitcode ("add", "a,#!constbyte", (unsigned int)((lit >> (offset * 8)) & 0x0ffll));
-                  useCarry = TRUE;
+                  useCarry = true;
                 }
               else
                 {
@@ -5986,7 +6311,7 @@ genMinus (iCode * ic)
               /* no need to add zeroes */
               if (!sameRegs (AOP (IC_RESULT (ic)), AOP (IC_LEFT (ic))))
                 {
-                  opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), offset, FALSE, FALSE), offset);
+                  opPut (IC_RESULT (ic), opGet (IC_LEFT (ic), offset, false, false), offset);
                 }
               offset++;
             }
@@ -6007,12 +6332,12 @@ genMinus (iCode * ic)
                 {
                   bool pushedB;
 
-                  MOVA (opGet (rightOp, offset, FALSE, FALSE));
+                  MOVA (opGet (rightOp, offset, false, false));
                   pushedB = pushB ();
                   emitcode ("mov", "b,a");
                   if (offset == 0)
                     CLRC;
-                  MOVA (opGet (leftOp, offset, FALSE, FALSE));
+                  MOVA (opGet (leftOp, offset, false, false));
                   emitcode ("subb", "a,b");
                   popB (pushedB);
                 }
@@ -6024,8 +6349,8 @@ genMinus (iCode * ic)
                   else
                     emitcode ("cpl", "c");
                   wassertl (!aopGetUsesAcc (leftOp->aop, offset), "accumulator clash");
-                  MOVA (opGet (rightOp, offset, FALSE, FALSE));
-                  emitcode ("subb", "a,%s", opGet (leftOp, offset, FALSE, FALSE));
+                  MOVA (opGet (rightOp, offset, false, false));
+                  emitcode ("subb", "a,%s", opGet (leftOp, offset, false, false));
                   emitcode ("cpl", "a");
                   if (size)     /* skip if last byte */
                     emitcode ("cpl", "c");
@@ -6033,10 +6358,10 @@ genMinus (iCode * ic)
             }
           else
             {
-              MOVA (opGet (leftOp, offset, FALSE, FALSE));
+              MOVA (opGet (leftOp, offset, false, false));
               if (offset == 0)
                 CLRC;
-              emitcode ("subb", "a,%s", opGet (rightOp, offset, FALSE, FALSE));
+              emitcode ("subb", "a,%s", opGet (rightOp, offset, false, false));
             }
 
           if (!size && maskedtopbyte)
@@ -6048,9 +6373,9 @@ genMinus (iCode * ic)
   adjustArithmeticResult (ic);
 
 release:
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
-  freeAsmop (IC_RIGHT (ic), NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
+  freeAsmop (IC_RIGHT (ic), NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (IC_LEFT (ic), NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 
@@ -6119,17 +6444,17 @@ genMultOneByte (operand * left, operand * right, operand * result)
       /* TODO: check for accumulator clash between left & right aops? */
 
       /*if (AOP_TYPE (right) == AOP_ACC)
-        MOVB (opGet (left, 0, FALSE, FALSE));
+        MOVB (opGet (left, 0, false, false));
       else*/ if (AOP_TYPE (right) == AOP_LIT)
         {
           /* moving to accumulator first helps peepholes */
-          MOVA (opGet (left, 0, FALSE, FALSE));
-          MOVB (opGet (right, 0, FALSE, FALSE));
+          MOVA (opGet (left, 0, false, false));
+          MOVB (opGet (right, 0, false, false));
         }
       else
         {
-          emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
-          MOVA (opGet (left, 0, FALSE, FALSE));
+          emitcode ("mov", "b,%s", opGet (right, 0, false, false));
+          MOVA (opGet (left, 0, false, false));
         }
 
       emitcode ("mul", "ab");
@@ -6148,9 +6473,9 @@ genMultOneByte (operand * left, operand * right, operand * result)
 
   /* let's see what's needed: */
   /* apply negative sign during runtime */
-  runtimeSign = FALSE;
+  runtimeSign = false;
   /* negative sign from literals */
-  compiletimeSign = FALSE;
+  compiletimeSign = false;
 
   if (!lUnsigned)
     {
@@ -6159,11 +6484,11 @@ genMultOneByte (operand * left, operand * right, operand * result)
           /* signed literal */
           signed char val = (char) ulFromVal (AOP (left)->aopu.aop_lit);
           if (val < 0)
-            compiletimeSign = TRUE;
+            compiletimeSign = true;
         }
       else
         /* signed but not literal */
-        runtimeSign = TRUE;
+        runtimeSign = true;
     }
 
   if (!rUnsigned)
@@ -6173,11 +6498,11 @@ genMultOneByte (operand * left, operand * right, operand * result)
           /* signed literal */
           signed char val = (char) ulFromVal (AOP (right)->aopu.aop_lit);
           if (val < 0)
-            compiletimeSign ^= TRUE;
+            compiletimeSign ^= true;
         }
       else
         /* signed but not literal */
-        runtimeSign = TRUE;
+        runtimeSign = true;
     }
 
   /* initialize F0, which stores the runtime sign */
@@ -6202,10 +6527,10 @@ genMultOneByte (operand * left, operand * right, operand * result)
   else                          /* ! literal */
     {
       if (rUnsigned)            /* emitcode (";", "signed"); */
-        emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
+        emitcode ("mov", "b,%s", opGet (right, 0, false, false));
       else
         {
-          MOVA (opGet (right, 0, FALSE, FALSE));
+          MOVA (opGet (right, 0, false, false));
           lbl = newiTempLabel (NULL);
           emitcode ("jnb", "acc.7,!tlabel", labelKey2num (lbl->key));
           emitcode ("cpl", "F0");       /* complement sign flag */
@@ -6227,7 +6552,7 @@ genMultOneByte (operand * left, operand * right, operand * result)
     }
   else                          /* ! literal */
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
 
       if (!lUnsigned)
         {
@@ -6280,9 +6605,9 @@ genMult (iCode * ic)
   D (emitcode (";", "genMult"));
 
   /* assign the asmops */
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, TRUE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, true);
 
   /* special cases first */
   /* both are bits */
@@ -6308,9 +6633,9 @@ genMult (iCode * ic)
   assert (0);
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -6326,9 +6651,9 @@ genDivbits (operand * left, operand * right, operand * result)
   pushedB = pushB ();
 
   /* the result must be bit */
-  emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
+  emitcode ("mov", "b,%s", opGet (right, 0, false, false));
 
-  MOVA (opGet (left, 0, FALSE, FALSE));
+  MOVA (opGet (left, 0, false, false));
 
   emitcode ("div", "ab");
   emitcode ("rrc", "a");
@@ -6346,8 +6671,8 @@ genDivOneByte (operand * left, operand * right, operand * result)
 {
   bool lUnsigned, rUnsigned, pushedB;
   bool runtimeSign, compiletimeSign;
-  bool accuse = FALSE;
-  bool pushedA = FALSE;
+  bool accuse = false;
+  bool pushedA = false;
   symbol *lbl;
   int size, offset;
 
@@ -6390,8 +6715,8 @@ genDivOneByte (operand * left, operand * right, operand * result)
   if (lUnsigned && rUnsigned)
     {
       /* unsigned is easy */
-      MOVB (opGet (right, 0, FALSE, FALSE));
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVB (opGet (right, 0, false, false));
+      MOVA (opGet (left, 0, false, false));
       emitcode ("div", "ab");
       opPut (result, "a", 0);
       while (size--)
@@ -6407,9 +6732,9 @@ genDivOneByte (operand * left, operand * right, operand * result)
 
   /* let's see what's needed: */
   /* apply negative sign during runtime */
-  runtimeSign = FALSE;
+  runtimeSign = false;
   /* negative sign from literals */
-  compiletimeSign = FALSE;
+  compiletimeSign = false;
 
   if (!lUnsigned)
     {
@@ -6418,11 +6743,11 @@ genDivOneByte (operand * left, operand * right, operand * result)
           /* signed literal */
           signed char val = (char) ulFromVal (AOP (left)->aopu.aop_lit);
           if (val < 0)
-            compiletimeSign = TRUE;
+            compiletimeSign = true;
         }
       else
         /* signed but not literal */
-        runtimeSign = TRUE;
+        runtimeSign = true;
     }
 
   if (!rUnsigned)
@@ -6432,11 +6757,11 @@ genDivOneByte (operand * left, operand * right, operand * result)
           /* signed literal */
           signed char val = (char) ulFromVal (AOP (right)->aopu.aop_lit);
           if (val < 0)
-            compiletimeSign ^= TRUE;
+            compiletimeSign ^= true;
         }
       else
         /* signed but not literal */
-        runtimeSign = TRUE;
+        runtimeSign = true;
     }
 
   /* initialize F0, which stores the runtime sign */
@@ -6461,10 +6786,10 @@ genDivOneByte (operand * left, operand * right, operand * result)
   else                          /* ! literal */
     {
       if (rUnsigned)
-        emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
+        emitcode ("mov", "b,%s", opGet (right, 0, false, false));
       else
         {
-          MOVA (opGet (right, 0, FALSE, FALSE));
+          MOVA (opGet (right, 0, false, false));
           lbl = newiTempLabel (NULL);
           emitcode ("jnb", "acc.7,!tlabel", labelKey2num (lbl->key));
           emitcode ("cpl", "F0");       /* complement sign flag */
@@ -6486,7 +6811,7 @@ genDivOneByte (operand * left, operand * right, operand * result)
     }
   else                          /* ! literal */
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
 
       if (!lUnsigned)
         {
@@ -6520,7 +6845,7 @@ genDivOneByte (operand * left, operand * right, operand * result)
               if (accuse)
                 {
                   emitpush ("acc");
-                  pushedA = TRUE;
+                  pushedA = true;
                 }
               emitcode ("mov", "c,F0");
               emitcode ("subb", "a,acc");
@@ -6532,7 +6857,7 @@ genDivOneByte (operand * left, operand * right, operand * result)
               if (aopPutUsesAcc (result->aop, "#0xff", offset))
                 {
                   emitpush ("acc");
-                  pushedA = TRUE;
+                  pushedA = true;
                 }
               while (size--)
                 opPut (result, "#0xff", offset++);
@@ -6564,9 +6889,9 @@ genDiv (iCode * ic)
   D (emitcode (";", "genDiv"));
 
   /* assign the asmops */
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, TRUE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, true);
 
   /* special cases first */
   /* both are bits */
@@ -6586,9 +6911,9 @@ genDiv (iCode * ic)
   /* should have been converted to function call */
   assert (0);
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -6604,9 +6929,9 @@ genModbits (operand * left, operand * right, operand * result)
   pushedB = pushB ();
 
   /* the result must be bit */
-  emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
+  emitcode ("mov", "b,%s", opGet (right, 0, false, false));
 
-  MOVA (opGet (left, 0, FALSE, FALSE));
+  MOVA (opGet (left, 0, false, false));
 
   emitcode ("div", "ab");
   emitcode ("mov", "a,b");
@@ -6657,7 +6982,7 @@ genModOneByte (operand * left, operand * right, operand * result)
           /* because iCode should have been changed to genAnd  */
           /* see file "SDCCopt.c", function "convertToFcall()" */
 
-          MOVA (opGet (left, 0, FALSE, FALSE));
+          MOVA (opGet (left, 0, false, false));
           emitcode ("mov", "c,acc.7");
           emitcode ("anl", "a,#0x%02x", val - 1);
           lbl = newiTempLabel (NULL);
@@ -6696,8 +7021,8 @@ genModOneByte (operand * left, operand * right, operand * result)
   if (lUnsigned && rUnsigned)
     {
       /* unsigned is easy */
-      MOVB (opGet (right, 0, FALSE, FALSE));
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVB (opGet (right, 0, false, false));
+      MOVA (opGet (left, 0, false, false));
       emitcode ("div", "ab");
       opPut (result, "b", 0);
       while (size--)
@@ -6724,10 +7049,10 @@ genModOneByte (operand * left, operand * right, operand * result)
   else                          /* not literal */
     {
       if (rUnsigned)
-        emitcode ("mov", "b,%s", opGet (right, 0, FALSE, FALSE));
+        emitcode ("mov", "b,%s", opGet (right, 0, false, false));
       else
         {
-          MOVA (opGet (right, 0, FALSE, FALSE));
+          MOVA (opGet (right, 0, false, false));
           lbl = newiTempLabel (NULL);
           emitcode ("jnb", "acc.7,!tlabel", labelKey2num (lbl->key));
           emitcode ("cpl", "a");        /* 2's complement */
@@ -6739,9 +7064,9 @@ genModOneByte (operand * left, operand * right, operand * result)
 
   /* let's see what's needed: */
   /* apply negative sign during runtime */
-  runtimeSign = FALSE;
+  runtimeSign = false;
   /* negative sign from literals */
-  compiletimeSign = FALSE;
+  compiletimeSign = false;
 
   /* sign adjust left side */
   if (AOP_TYPE (left) == AOP_LIT)
@@ -6750,7 +7075,7 @@ genModOneByte (operand * left, operand * right, operand * result)
 
       if (!lUnsigned && val < 0)
         {
-          compiletimeSign = TRUE;       /* set sign flag */
+          compiletimeSign = true;       /* set sign flag */
           emitcode ("mov", "a,#0x%02x", -val);
         }
       else
@@ -6758,11 +7083,11 @@ genModOneByte (operand * left, operand * right, operand * result)
     }
   else                          /* ! literal */
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
 
       if (!lUnsigned)
         {
-          runtimeSign = TRUE;
+          runtimeSign = true;
           emitcode ("clr", "F0");       /* clear sign flag */
 
           lbl = newiTempLabel (NULL);
@@ -6826,9 +7151,9 @@ genMod (iCode * ic)
   D (emitcode (";", "genMod"));
 
   /* assign the asmops */
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, TRUE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, true);
 
   /* special cases first */
   /* both are bits */
@@ -6849,9 +7174,9 @@ genMod (iCode * ic)
   assert (0);
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -6865,7 +7190,7 @@ genIfxJump (iCode * ic, const char *jval, operand * left, operand * right, opera
   char *inst;
 
   /* if there is something to be popped then do it first */
-  popForBranch (popIc, TRUE);
+  popForBranch (popIc, true);
 
   D (emitcode (";", "genIfxJump"));
 
@@ -6901,7 +7226,7 @@ static void
 genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign, iCode * ic)
 {
   int size, offset = 0;
-  unsigned long long lit = 0L;
+  unsigned long long lit = 0;
   bool rightInB;
 
   D (emitcode (";", "genCmp"));
@@ -6918,10 +7243,10 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
       /* push right */
       while (offset < GPTRSIZE)
         {
-          emitpush (opGet (right, offset++, FALSE, TRUE));
+          emitpush (opGet (right, offset++, false, true));
         }
-      loadDptrFromOperand (left, TRUE);
-      emitcode ("lcall", "___gptr_cmp");
+      loadDptrFromOperand (left, true);
+      emitcode ("lcall", "sdcc_gptr_cmp");
       for (offset = 0; offset < GPTRSIZE; offset++)
         emitpop (NULL);
     }
@@ -6933,11 +7258,12 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
       size = max (AOP_SIZE (left), AOP_SIZE (right));
 
       /* if unsigned char cmp with lit, do cjne left,#right,zz */
-      if (size == 1 && !sign && AOP_TYPE (right) == AOP_LIT && AOP_TYPE (left) != AOP_DIR && AOP_TYPE (left) != AOP_SFR && AOP_TYPE (left) != AOP_STR)
+      if (size == 1 && !sign && !optimize.nosidechannels && AOP_TYPE (right) == AOP_LIT &&
+          AOP_TYPE (left) != AOP_DIR && AOP_TYPE (left) != AOP_SFR && AOP_TYPE (left) != AOP_STR)
         {
-          char *l = Safe_strdup (opGet (left, offset, FALSE, FALSE));
+          char *l = Safe_strdup (opGet (left, offset, false, false));
           symbol *lbl = newiTempLabel (NULL);
-          emitcode ("cjne", "%s,%s,!tlabel", l, opGet (right, offset, FALSE, FALSE), labelKey2num (lbl->key));
+          emitcode ("cjne", "%s,%s,!tlabel", l, opGet (right, offset, false, false), labelKey2num (lbl->key));
           Safe_free (l);
           emitLabel (lbl);
         }
@@ -6947,7 +7273,7 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
             {
               lit = ullFromVal (AOP (right)->aopu.aop_lit);
               /* optimize if(x < 0) or if(x >= 0) */
-              if (lit == 0ll)
+              if (lit == 0)
                 {
                   if (!sign)
                     {
@@ -6955,12 +7281,12 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
                     }
                   else
                     {
-                      MOVA (opGet (left, AOP_SIZE (left) - 1, FALSE, FALSE));
+                      MOVA (opGet (left, AOP_SIZE (left) - 1, false, false));
                       if (!(AOP_TYPE (result) == AOP_CRY && AOP_SIZE (result)) && ifx)
                         {
                           genIfxJump (ifx, "acc.7", left, right, result, ic->next);
-                          freeAsmop (right, NULL, ic, TRUE);
-                          freeAsmop (left, NULL, ic, TRUE);
+                          freeAsmop (right, NULL, ic, true);
+                          freeAsmop (left, NULL, ic, true);
 
                           return;
                         }
@@ -6984,7 +7310,7 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
                   CLRC;
                   while (size--)
                     {
-                      MOVA (opGet (left, offset, FALSE, FALSE));
+                      MOVA (opGet (left, offset, false, false));
                       if (sign && size == 0)
                         {
                           emitcode ("xrl", "a,#0x80");
@@ -6992,7 +7318,7 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
                         }
                       else
                         {
-                          emitcode ("subb", "a,%s", opGet (right, offset, FALSE, FALSE));
+                          emitcode ("subb", "a,%s", opGet (right, offset, false, false));
                         }
                       offset++;
                     }
@@ -7002,22 +7328,22 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
           CLRC;
           while (size--)
             {
-              bool pushedB = FALSE;
+              bool pushedB = false;
               rightInB = aopGetUsesAcc (right->aop, offset);
               if (rightInB)
                 {
                   pushedB = pushB ();
-                  emitcode ("mov", "b,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("mov", "b,%s", opGet (right, offset, false, false));
                 }
-              MOVA (opGet (left, offset, FALSE, FALSE));
+              MOVA (opGet (left, offset, false, false));
               if (sign && size == 0)
                 {
                   emitcode ("xrl", "a,#0x80");
                   if (!rightInB)
                     {
                       pushedB = pushB ();
-                      rightInB = TRUE;
-                      MOVB (opGet (right, offset, FALSE, FALSE));
+                      rightInB = true;
+                      MOVB (opGet (right, offset, false, false));
                     }
                   emitcode ("xrl", "b,#0x80");
                   emitcode ("subb", "a,b");
@@ -7027,7 +7353,7 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
                   if (rightInB)
                     emitcode ("subb", "a,b");
                   else
-                    emitcode ("subb", "a,%s", opGet (right, offset, FALSE, FALSE));
+                    emitcode ("subb", "a,%s", opGet (right, offset, false, false));
                 }
               if (rightInB)
                 popB (pushedB);
@@ -7037,8 +7363,8 @@ genCmp (operand * left, operand * right, operand * result, iCode * ifx, int sign
     }
 
 release:
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
   if (AOP_TYPE (result) == AOP_CRY && AOP_SIZE (result))
     {
       outBitC (result);
@@ -7084,13 +7410,13 @@ genCmpGt (iCode * ic, iCode * ifx)
                (SPEC_USIGN (retype) && !(IS_CHAR (retype) && IS_LITERAL (retype))));
     }
   /* assign the asmops - the order here nees tomatch the freeing in genCmp. Note that for genCmp the order in which they are passed to genCmp matters. */
-  aopOp (result, ic, TRUE);
-  aopOp (right, ic, FALSE);
-  aopOp (left, ic, FALSE);
-  
-  genCmp (right, left, result, ifx, sign, ic);emitcode(";","free result");
+  aopOp (result, ic, true);
+  aopOp (right, ic, false);
+  aopOp (left, ic, false);
 
-  freeAsmop (result, NULL, ic, TRUE);
+  genCmp (right, left, result, ifx, sign, ic);
+
+  freeAsmop (result, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -7116,14 +7442,15 @@ genCmpLt (iCode * ic, iCode * ifx)
       sign = !((SPEC_USIGN (letype) && !(IS_CHAR (letype) && IS_LITERAL (letype))) ||
                (SPEC_USIGN (retype) && !(IS_CHAR (retype) && IS_LITERAL (retype))));
     }
-  /* assign the asmops - the order here nees tomatch the freeing in genCmp. Note that for genCmp the order in which they are passed to genCmp matters. */
-  aopOp (result, ic, TRUE);
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
+  /* assign the asmops - the order here needs to match the freeing in genCmp.
+     Note that for genCmp the order in which they are passed to genCmp matters. */
+  aopOp (result, ic, true);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
 
   genCmp (left, right, result, ifx, sign, ic);
 
-  freeAsmop (result, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -7154,10 +7481,10 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
       /* push right */
       while (offset < size)
         {
-          emitpush (opGet (right, offset++, FALSE, TRUE));
+          emitpush (opGet (right, offset++, false, true));
         }
-      loadDptrFromOperand (left, TRUE);
-      emitcode ("lcall", "___gptr_cmp");
+      loadDptrFromOperand (left, true);
+      emitcode ("lcall", "sdcc_gptr_cmp");
       for (offset = 0; offset < GPTRSIZE; offset++)
         emitpop (NULL);
       emitcode ("jnz", "!tlabel", labelKey2num (lbl->key));
@@ -7169,8 +7496,8 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
     {
       while (size--)
         {
-          char *l = Safe_strdup (opGet (left, offset, FALSE, FALSE));
-          const char *r = opGet (right, offset, FALSE, FALSE);
+          char *l = Safe_strdup (opGet (left, offset, false, false));
+          const char *r = opGet (right, offset, false, false);
           if (EQ (l, "a") && EQ (r, zero))
             emitcode ("jnz", "!tlabel", labelKey2num (lbl->key));
           else
@@ -7180,17 +7507,17 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
         }
     }
 
-  /* if the right side is in a register or in direct space or
+  /* if the right side is in a register or in direct space or an immediate or
      if the left is a pointer register & right is not */
   else if (AOP_TYPE (right) == AOP_REG ||
            AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
-           IS_AOP_IMMEDIATE (right) ||
+           IS_AOP_IMMEDIATE (right)    ||
            (IS_AOP_PREG (left) && !IS_AOP_PREG (right)))
     {
       if (AOP_TYPE (right) == AOP_LIT)
         {
           int   val[8]  = {0, 0, 0, 0, 0, 0, 0, 0};
-          bool  chk[8]  = {TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE};
+          bool  chk[8]  = {TRUE, false, false, false, false, false, false, false};
           int   rsize   = AOP_SIZE (right);
           int   pidx    = -1;
           int   lidx, cidx;
@@ -7200,29 +7527,29 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
             {
             case 8:
               val[7]  = (lit >> 56) & 0xff;
-              chk[7]  = TRUE;
+              chk[7]  = true;
               val[6]  = (lit >> 48) & 0xff;
-              chk[6]  = TRUE;
+              chk[6]  = true;
               val[5]  = (lit >> 40) & 0xff;
-              chk[5]  = TRUE;
+              chk[5]  = true;
               val[4]  = (lit >> 32) & 0xff;
-              chk[4]  = TRUE;
+              chk[4]  = true;
               //fallthrough
             case 4:
               val[3]  = (lit >> 24) & 0xff;
-              chk[3]  = TRUE;
+              chk[3]  = true;
               //fallthrough
             case 3:
               val[2]  = (lit >> 16) & 0xff;
-              chk[2]  = TRUE;
+              chk[2]  = true;
               //fallthrough
             case 2:
               val[1]  = (lit >> 8) & 0xff;
-              chk[1]  = TRUE;
+              chk[1]  = true;
               //fallthrough
             default:
               val[0]  = (lit >> 0) & 0xff;
-              chk[0]  = TRUE;
+              chk[0]  = true;
             }
           if (optimize.codeSize && (rsize > 1))
             {
@@ -7268,29 +7595,29 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
                     {
                       if (val[pidx] == val[lidx])
                         {
-                          chk[lidx] = FALSE;
+                          chk[lidx] = false;
                         }
                       if ((~val[pidx] & 0xff) == val[lidx])
                         {
                           emitcode ("cpl", "a");
-                          chk[lidx] = FALSE;
+                          chk[lidx] = false;
                         }
                       else if (((val[pidx] + 1) & 0xff) == val[lidx])
                         {
                           emitcode ("inc", "a");
-                          chk[lidx] = FALSE;
+                          chk[lidx] = false;
                         }
                       else if (((val[pidx] - 1) & 0xff) == val[lidx])
                         {
                           emitcode ("dec", "a");
-                          chk[lidx] = FALSE;
+                          chk[lidx] = false;
                         }
                     }
                   pidx = lidx;
                   if (chk[lidx])
                     {
                       MOVA (opGet (right, lidx, false, false));
-                      chk[lidx] = FALSE;
+                      chk[lidx] = false;
                     }
                   emitcode ("cjne", "a,%s,%05d$", opGet (left, lidx, false, true), lbl->key + 100);
 
@@ -7298,7 +7625,7 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
                     {
                       if (chk[cidx] && val[lidx] == val[cidx] && !IS_AOP_PREG (left))
                         {
-                          chk[cidx] = FALSE;
+                          chk[cidx] = false;
                           emitcode ("cjne", "a,%s,%05d$", opGet (left, cidx, false, true), lbl->key + 100);
                         }
                     }
@@ -7309,9 +7636,8 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
 
       while (size--)
         {
-          const char *r;
-          MOVA (opGet (left, offset, FALSE, FALSE));
-          r = opGet (right, offset, FALSE, TRUE);
+          MOVA (opGet (left, offset, false, false));
+          const char *r = opGet (right, offset, false, true);
           if (EQ (r, zero))
             emitcode ("jnz", "!tlabel", labelKey2num (lbl->key));
           else
@@ -7326,8 +7652,8 @@ gencjneshort (operand * left, operand * right, symbol * lbl)
         {
           //if B in use: push B; mov B,left; mov A,right; clrc; subb A,B; pop B; jnz
           wassertl (!BINUSE, "B was in use");
-          MOVB (opGet (left, offset, FALSE, FALSE));
-          MOVA (opGet (right, offset, FALSE, FALSE));
+          MOVB (opGet (left, offset, false, false));
+          MOVA (opGet (right, offset, false, false));
           emitcode ("cjne", "a,b,!tlabel", labelKey2num (lbl->key));
           offset++;
         }
@@ -7365,15 +7691,15 @@ gencjne (operand * left, operand * right, symbol * lbl, bool useCarry)
 static void
 genCmpEq (iCode * ic, iCode * ifx)
 {
-  bool swappedLR = FALSE;
+  bool swappedLR = false;
   operand *left, *right, *result;
   iCode *popIc = ic->next;
 
   D (emitcode (";", "genCmpEq"));
 
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, TRUE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, true);
 
   /* if literal, literal on the right or
      if the right is in a pointer register and left
@@ -7381,7 +7707,7 @@ genCmpEq (iCode * ic, iCode * ifx)
   if ((AOP_TYPE (left) == AOP_LIT) || (IS_AOP_PREG (right) && !IS_AOP_PREG (left)))
     {
       swapOperands (&left, &right);
-      swappedLR = TRUE;
+      swappedLR = true;
     }
 
   if (ifx && !AOP_SIZE (result))
@@ -7423,14 +7749,14 @@ genCmpEq (iCode * ic, iCode * ifx)
             {
               emitcode ("jnc", "!tlabel", labelKey2num (tlbl->key));
               freeForBranchAsmops (result, right, left, ic);
-              popForBranch (popIc, FALSE);
+              popForBranch (popIc, false);
               emitcode ("ljmp", "!tlabel", labelKey2num (IC_TRUE (ifx)->key));
             }
           else
             {
               emitcode ("jc", "!tlabel", labelKey2num (tlbl->key));
               freeForBranchAsmops (result, right, left, ic);
-              popForBranch (popIc, FALSE);
+              popForBranch (popIc, false);
               emitcode ("ljmp", "!tlabel", labelKey2num (IC_FALSE (ifx)->key));
             }
           emitLabel (tlbl);
@@ -7442,7 +7768,7 @@ genCmpEq (iCode * ic, iCode * ifx)
           if (IC_TRUE (ifx))
             {
               freeForBranchAsmops (result, right, left, ic);
-              popForBranch (popIc, FALSE);
+              popForBranch (popIc, false);
               emitcode ("ljmp", "!tlabel", labelKey2num (IC_TRUE (ifx)->key));
               emitLabel (tlbl);
             }
@@ -7452,7 +7778,7 @@ genCmpEq (iCode * ic, iCode * ifx)
               emitcode ("sjmp", "!tlabel", labelKey2num (lbl->key));
               emitLabel (tlbl);
               freeForBranchAsmops (result, right, left, ic);
-              popForBranch (popIc, FALSE);
+              popForBranch (popIc, false);
               emitcode ("ljmp", "!tlabel", labelKey2num (IC_FALSE (ifx)->key));
               emitLabel (lbl);
             }
@@ -7528,11 +7854,11 @@ genCmpEq (iCode * ic, iCode * ifx)
     }
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
   if (swappedLR)
     swapOperands (&left, &right);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -7593,9 +7919,9 @@ genAndOp (iCode * ic)
   /* note here that && operations that are in an
      if statement are taken away by backPatchLabels
      only those used in arthmetic operations remain */
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, FALSE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, false);
 
   /* if both are bit variables */
   if (AOP_TYPE (left) == AOP_CRY && AOP_TYPE (right) == AOP_CRY)
@@ -7614,9 +7940,9 @@ genAndOp (iCode * ic)
       outBitAcc (result);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 
@@ -7634,9 +7960,9 @@ genOrOp (iCode * ic)
   /* note here that || operations that are in an
      if statement are taken away by backPatchLabels
      only those used in arthmetic operations remain */
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, FALSE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, false);
 
   /* if both are bit variables */
   if (AOP_TYPE (left) == AOP_CRY && AOP_TYPE (right) == AOP_CRY)
@@ -7655,9 +7981,9 @@ genOrOp (iCode * ic)
       outBitAcc (result);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -7683,7 +8009,7 @@ continueIfTrue (iCode * ic, iCode * popIc)
 {
   if (IC_TRUE (ic))
     {
-      popForBranch (popIc, TRUE);
+      popForBranch (popIc, true);
       emitcode ("ljmp", "!tlabel", labelKey2num (IC_TRUE (ic)->key));
     }
   ic->generated = 1;
@@ -7697,7 +8023,7 @@ jumpIfTrue (iCode * ic, iCode * popIc)
 {
   if (!IC_TRUE (ic))
     {
-      popForBranch (popIc, TRUE);
+      popForBranch (popIc, true);
       emitcode ("ljmp", "!tlabel", labelKey2num (IC_FALSE (ic)->key));
     }
   ic->generated = 1;
@@ -7715,14 +8041,14 @@ jmpTrueOrFalse (iCode * ic, symbol * tlbl, operand * left, operand * right, oper
       symbol *nlbl = newiTempLabel (NULL);
       emitcode ("sjmp", "!tlabel", labelKey2num (nlbl->key));
       emitLabel (tlbl);
-      popForBranch (popIc, FALSE);
+      popForBranch (popIc, false);
       freeForBranchAsmops (result, right, left, ic);
       emitcode ("ljmp", "!tlabel", labelKey2num (IC_TRUE (ic)->key));
       emitLabel (nlbl);
     }
   else
     {
-      popForBranch (popIc, FALSE);
+      popForBranch (popIc, false);
       freeForBranchAsmops (result, right, left, ic);
       emitcode ("ljmp", "!tlabel", labelKey2num (IC_FALSE (ic)->key));
       emitLabel (tlbl);
@@ -7738,13 +8064,13 @@ genAnd (iCode * ic, iCode * ifx)
 {
   operand *left, *right, *result;
   int size, offset = 0;
-  unsigned long long lit = 0ull;
+  unsigned long long lit = 0;
 
   D (emitcode (";", "genAnd"));
 
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, TRUE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, true);
 
 #ifdef DEBUG_TYPE
   emitcode (";", "Type res[%d] = l[%d]&r[%d]", AOP_TYPE (result), AOP_TYPE (left), AOP_TYPE (right));
@@ -7832,13 +8158,13 @@ genAnd (iCode * ic, iCode * ifx)
             }
           else if ((AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR) && IS_BOOL (operandType (right)) && AOP_TYPE (left) == AOP_CRY)
             {
-              MOVA (opGet (right, 0, FALSE, FALSE));
+              MOVA (opGet (right, 0, false, false));
               emitcode ("anl", "c,acc.0");
             }
           else
             {
               // c = bit & val;
-              MOVA (opGet (right, 0, FALSE, FALSE));
+              MOVA (opGet (right, 0, false, false));
               // c = lsb
               emitcode ("rrc", "a");
               emitcode ("anl", "c,%s", AOP (left)->aopu.aop_dir);
@@ -7854,8 +8180,8 @@ genAnd (iCode * ic, iCode * ifx)
       goto release;
     }
 
-  // if(val & 0xZZ)       - size = 0, ifx != FALSE  -
-  // bit = val & 0xZZ     - size = 1, ifx = FALSE -
+  // if(val & 0xZZ)       - size = 0, ifx != false  -
+  // bit = val & 0xZZ     - size = 1, ifx = false -
   if ((AOP_TYPE (right) == AOP_LIT) && (AOP_TYPE (result) == AOP_CRY) && (AOP_TYPE (left) != AOP_CRY))
     {
       int posbit = isLiteralBit (lit);
@@ -7863,7 +8189,7 @@ genAnd (iCode * ic, iCode * ifx)
       if (posbit)
         {
           posbit--;
-          MOVA (opGet (left, posbit >> 3, FALSE, FALSE));
+          MOVA (opGet (left, posbit >> 3, false, false));
           // bit = left & 2^n
           if (size)
             {
@@ -7910,14 +8236,14 @@ genAnd (iCode * ic, iCode * ifx)
               int bytelit;
               if ((bytelit = ((lit >> (offset * 8)) & 0x0FFL)) != 0x0L)
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
                   // byte ==  2^n ?
                   if ((posbit = isLiteralBit (bytelit)) != 0)
                     emitcode ("jb", "acc.%d,!tlabel", (posbit - 1) & 0x07, labelKey2num (tlbl->key));
                   else
                     {
                       if (bytelit != 0x0FFL)
-                        emitcode ("anl", "a,%s", opGet (right, offset, FALSE, TRUE));
+                        emitcode ("anl", "a,%s", opGet (right, offset, false, true));
                       emitcode ("jnz", "!tlabel", labelKey2num (tlbl->key));
                     }
                 }
@@ -7951,8 +8277,8 @@ genAnd (iCode * ic, iCode * ifx)
           if (aopIsLitVal (right->aop, offset, 1, 0xff))
             {
               /* dummy read of volatile operand */
-              if (isOperandVolatile (left, FALSE))
-                MOVA (opGet (left, offset, FALSE, FALSE));
+              if (isOperandVolatile (left, false))
+                MOVA (opGet (left, offset, false, false));
               else
                 continue;
             }
@@ -7964,20 +8290,20 @@ genAnd (iCode * ic, iCode * ifx)
             {
               if (IS_AOP_PREG (result))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else if (AOP_TYPE (left) != AOP_DPTR)
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("anl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("anl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                 }
               else
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("anl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("anl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                   opPut (result, "a", offset);
                 }
@@ -7988,34 +8314,34 @@ genAnd (iCode * ic, iCode * ifx)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                   if (offset)
                     emitcode ("mov", "b,a");
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("anl", "a,b");
                   opPut (result, "a", offset);
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
                   if (IS_AOP_PREG (result))
                     {
-                      emitcode ("anl", "a,%s", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("anl", "a,%s", opGet (left, offset, false, true));
                       opPut (result, "a", offset);
                     }
                   else
                     {
-                      emitcode ("anl", "%s,a", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("anl", "%s,a", opGet (left, offset, false, true));
                     }
                 }
             }
@@ -8035,12 +8361,14 @@ genAnd (iCode * ic, iCode * ifx)
             emitcode ("setb", "c");
           while (sizer--)
             {
-              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR)
-                  && AOP_TYPE (left) == AOP_ACC)
+              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                   AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                   IS_AOP_IMMEDIATE (right)) &&
+                  AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8049,31 +8377,31 @@ genAnd (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("anl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("anl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("anl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (left, offset, false, false));
                 }
 
               emitcode ("jnz", "!tlabel", labelKey2num (tlbl->key));
@@ -8098,33 +8426,35 @@ genAnd (iCode * ic, iCode * ifx)
               // result = left & right
               if (aopIsLitVal (right->aop, offset, 1, 0xff))
                 {
-                  opPut (result, opGet (left, offset, FALSE, FALSE), offset);
+                  opPut (result, opGet (left, offset, false, false), offset);
                   continue;
                 }
               else if (aopIsLitVal (right->aop, offset, 1, 0x00))
                 {
                   /* dummy read of volatile operand */
-                  if (isOperandVolatile (left, FALSE))
-                    MOVA (opGet (left, offset, FALSE, FALSE));
+                  if (isOperandVolatile (left, false))
+                    MOVA (opGet (left, offset, false, false));
                   opPut (result, zero, offset);
                   continue;
                 }
               else if (AOP_TYPE (right) == AOP_LIT && AOP_TYPE (left) == AOP_ACC)
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("anl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, false));
+                  emitcode ("anl", "%s,%s", l, opGet (right, offset, false, false));
                   opPut (result, l, offset);
                   Safe_free (l);
                   continue;
                 }
               // faster than result <- left, anl result,right
               // and better if result is SFR
-              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR)
-                  && AOP_TYPE (left) == AOP_ACC)
+              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                   AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                   IS_AOP_IMMEDIATE (right)) &&
+                  AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8133,31 +8463,31 @@ genAnd (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("anl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("anl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("anl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("anl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("anl", "a,%s", opGet (left, offset, false, false));
                 }
               opPut (result, "a", offset);
             }
@@ -8165,9 +8495,9 @@ genAnd (iCode * ic, iCode * ifx)
     }
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -8178,13 +8508,13 @@ genOr (iCode * ic, iCode * ifx)
 {
   operand *left, *right, *result;
   int size, offset = 0;
-  unsigned long lit = 0L;
+  unsigned long long lit = 0;
 
   D (emitcode (";", "genOr"));
 
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, TRUE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, true);
 
 #ifdef DEBUG_TYPE
   emitcode (";", "Type res[%d] = l[%d]&r[%d]", AOP_TYPE (result), AOP_TYPE (left), AOP_TYPE (right));
@@ -8216,7 +8546,7 @@ genOr (iCode * ic, iCode * ifx)
     }
   if (AOP_TYPE (right) == AOP_LIT)
     {
-      lit = ulFromVal (AOP (right)->aopu.aop_lit);
+      lit = ullFromVal (AOP (right)->aopu.aop_lit);
     }
 
   size = AOP_SIZE (result);
@@ -8297,8 +8627,8 @@ genOr (iCode * ic, iCode * ifx)
       goto release;
     }
 
-  // if(val | 0xZZ)       - size = 0, ifx != FALSE  -
-  // bit = val | 0xZZ     - size = 1, ifx = FALSE -
+  // if(val | 0xZZ)       - size = 0, ifx != false  -
+  // bit = val | 0xZZ     - size = 1, ifx = false -
   if ((AOP_TYPE (right) == AOP_LIT) && (AOP_TYPE (result) == AOP_CRY) && (AOP_TYPE (left) != AOP_CRY))
     {
       if (lit)
@@ -8343,35 +8673,35 @@ genOr (iCode * ic, iCode * ifx)
           if (aopIsLitVal (right->aop, offset, 1, 0x00))
             {
               /* dummy read of volatile operand */
-             if (isOperandVolatile (left, FALSE))
-               MOVA (opGet (left, offset, FALSE, FALSE));
+             if (isOperandVolatile (left, false))
+               MOVA (opGet (left, offset, false, false));
              else
                continue;
             }
           else if (aopIsLitVal (right->aop, offset, 1, 0xff))
             {
-              if (isOperandVolatile (left, FALSE))
-                MOVA (opGet (left, offset, FALSE, FALSE));
+              if (isOperandVolatile (left, false))
+                MOVA (opGet (left, offset, false, false));
               opPut (result, "#0xff", offset);
             }
           else if (AOP_TYPE (right) == AOP_LIT)
             {
               if (IS_AOP_PREG (left))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else if (AOP_TYPE (left) != AOP_DPTR)
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("orl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("orl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                 }
               else
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("orl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("orl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                   opPut (result, "a", offset);
                 }
@@ -8382,34 +8712,34 @@ genOr (iCode * ic, iCode * ifx)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                   if (offset)
                     emitcode ("mov", "b,a");
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("orl", "a,b");
                   opPut (result, "a", offset);
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
                   if (IS_AOP_PREG (left))
                     {
-                      emitcode ("orl", "a,%s", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("orl", "a,%s", opGet (left, offset, false, true));
                       opPut (result, "a", offset);
                     }
                   else
                     {
-                      emitcode ("orl", "%s,a", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("orl", "%s,a", opGet (left, offset, false, true));
                     }
                 }
             }
@@ -8429,12 +8759,14 @@ genOr (iCode * ic, iCode * ifx)
             emitcode ("setb", "c");
           while (sizer--)
             {
-              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR)
-                  && AOP_TYPE (left) == AOP_ACC)
+              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                   AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                   IS_AOP_IMMEDIATE (right)) &&
+                  AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8443,31 +8775,31 @@ genOr (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("orl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("orl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("orl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (left, offset, false, false));
                 }
 
               emitcode ("jnz", "!tlabel", labelKey2num (tlbl->key));
@@ -8492,34 +8824,36 @@ genOr (iCode * ic, iCode * ifx)
               // result = left | right
               if (aopIsLitVal (right->aop, offset, 1, 0x00))
                 {
-                  opPut (result, opGet (left, offset, FALSE, FALSE), offset);
+                  opPut (result, opGet (left, offset, false, false), offset);
                   continue;
                 }
               else if (aopIsLitVal (right->aop, offset, 1, 0xff))
                 {
                   /* dummy read of volatile operand */
-                  if (isOperandVolatile (left, FALSE))
-                    MOVA (opGet (left, offset, FALSE, FALSE));
+                  if (isOperandVolatile (left, false))
+                    MOVA (opGet (left, offset, false, false));
                   opPut (result, "#0xff", offset);
                   continue;
                 }
               if (AOP_TYPE (right) == AOP_LIT && AOP_TYPE (left) == AOP_ACC)
                 {
                   // this should be the only use of left so A,B can be overwritten
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("orl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, false));
+                  emitcode ("orl", "%s,%s", l, opGet (right, offset, false, false));
                   opPut (result, l, offset);
                   Safe_free (l);
                   continue;
                 }
               // faster than result <- left, orl result,right
               // and better if result is SFR
-              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR)
-                  && AOP_TYPE (left) == AOP_ACC)
+              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                   AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                   IS_AOP_IMMEDIATE (right)) &&
+                  AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8528,31 +8862,31 @@ genOr (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("orl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("orl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("orl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("orl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("orl", "a,%s", opGet (left, offset, false, false));
                 }
               opPut (result, "a", offset);
             }
@@ -8560,9 +8894,9 @@ genOr (iCode * ic, iCode * ifx)
     }
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -8577,9 +8911,9 @@ genXor (iCode * ic, iCode * ifx)
 
   D (emitcode (";", "genXor"));
 
-  aopOp ((left = IC_LEFT (ic)), ic, FALSE);
-  aopOp ((right = IC_RIGHT (ic)), ic, FALSE);
-  aopOp ((result = IC_RESULT (ic)), ic, TRUE);
+  aopOp ((left = IC_LEFT (ic)), ic, false);
+  aopOp ((right = IC_RIGHT (ic)), ic, false);
+  aopOp ((result = IC_RESULT (ic)), ic, true);
 
 #ifdef DEBUG_TYPE
   emitcode (";", "Type res[%d] = l[%d]&r[%d]", AOP_TYPE (result), AOP_TYPE (left), AOP_TYPE (right));
@@ -8709,8 +9043,8 @@ genXor (iCode * ic, iCode * ifx)
           if (aopIsLitVal (right->aop, offset, 1, 0x00))
             {
               /* dummy read of volatile operand */
-              if (isOperandVolatile (left, FALSE))
-                MOVA (opGet (left, offset, FALSE, FALSE));
+              if (isOperandVolatile (left, false))
+                MOVA (opGet (left, offset, false, false));
               else
                 continue;
             }
@@ -8718,20 +9052,20 @@ genXor (iCode * ic, iCode * ifx)
             {
               if (IS_AOP_PREG (left))
                 {
-                  MOVA (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, true));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else if (AOP_TYPE (left) != AOP_DPTR)
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("xrl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("xrl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                 }
               else
                 {
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, TRUE));
-                  emitcode ("xrl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, true));
+                  emitcode ("xrl", "%s,%s", l, opGet (right, offset, false, false));
                   Safe_free (l);
                   opPut (result, "a", offset);
                 }
@@ -8742,34 +9076,34 @@ genXor (iCode * ic, iCode * ifx)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                   if (offset)
                     emitcode ("mov", "b,a");
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("xrl", "a,b");
                   opPut (result, "a", offset);
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                   opPut (result, "a", offset);
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
                   if (IS_AOP_PREG (left))
                     {
-                      emitcode ("xrl", "a,%s", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("xrl", "a,%s", opGet (left, offset, false, true));
                       opPut (result, "a", offset);
                     }
                   else
                     {
-                      emitcode ("xrl", "%s,a", opGet (left, offset, FALSE, TRUE));
+                      emitcode ("xrl", "%s,a", opGet (left, offset, false, true));
                     }
                 }
             }
@@ -8792,14 +9126,16 @@ genXor (iCode * ic, iCode * ifx)
             {
               if (aopIsLitVal (right->aop, offset, 1, 0x00))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
                 }
-              else if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR)
-                       && AOP_TYPE (left) == AOP_ACC)
+              else if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                        AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                        IS_AOP_IMMEDIATE (right)) &&
+                       AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8808,31 +9144,31 @@ genXor (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("xrl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("xrl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("xrl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("xrl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("xrl", "a,%s", opGet (left, offset, false, false));
                 }
 
               emitcode ("jnz", "!tlabel", labelKey2num (tlbl->key));
@@ -8857,29 +9193,31 @@ genXor (iCode * ic, iCode * ifx)
               // result = left ^ right
               if (aopIsLitVal (right->aop, offset, 1, 0x00))
                 {
-                  opPut (result, opGet (left, offset, FALSE, FALSE), offset);
+                  opPut (result, opGet (left, offset, false, false), offset);
                   continue;
                 }
               else if (AOP_TYPE (right) == AOP_LIT && AOP_TYPE (left) == AOP_ACC)
                 {
                   // this should be the only use of left so A,B can be overwritten
-                  char *l = Safe_strdup (opGet (left, offset, FALSE, FALSE));
+                  char *l = Safe_strdup (opGet (left, offset, false, false));
                   if (aopIsLitVal (right->aop, offset, 1, 0xff))
                     emitcode ("cpl", "a");
                   else
-                    emitcode ("xrl", "%s,%s", l, opGet (right, offset, FALSE, FALSE));
+                    emitcode ("xrl", "%s,%s", l, opGet (right, offset, false, false));
                   opPut (result, l, offset);
                   Safe_free (l);
                   continue;
                 }
               // faster than result <- left, xrl result,right
               // and better if result is SFR
-              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) || AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR)
-                  && AOP_TYPE (left) == AOP_ACC)
+              if ((AOP_TYPE (right) == AOP_REG || IS_AOP_PREG (right) ||
+                   AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR ||
+                   IS_AOP_IMMEDIATE (right)) &&
+                  AOP_TYPE (left) == AOP_ACC)
                 {
                   if (offset)
                     emitcode ("mov", "a,b");
-                  emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                  emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                 }
               else if (AOP_TYPE (left) == AOP_ACC)
                 {
@@ -8888,34 +9226,34 @@ genXor (iCode * ic, iCode * ifx)
                       //B contains high byte of left
                       emitpush ("b");
                       emitcode ("mov", "b,a");
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("xrl", "a,b");
                       emitpop ("b");
                     }
                   else
                     {
-                      MOVA (opGet (right, offset, FALSE, FALSE));
+                      MOVA (opGet (right, offset, false, false));
                       emitcode ("xrl", "a,b");
                     }
                 }
               else if (aopGetUsesAcc (left->aop, offset) && aopGetUsesAcc (right->aop, offset))
                 {
-                  MOVB (opGet (left, offset, FALSE, FALSE));
-                  MOVA (opGet (right, offset, FALSE, FALSE));
+                  MOVB (opGet (left, offset, false, false));
+                  MOVA (opGet (right, offset, false, false));
                   emitcode ("xrl", "a,b");
                 }
               else if (aopGetUsesAcc (left->aop, offset))
                 {
-                  MOVA (opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (left, offset, false, false));
                   if (aopIsLitVal (right->aop, offset, 1, 0xff))
                     emitcode ("cpl", "a");
                   else
-                    emitcode ("xrl", "a,%s", opGet (right, offset, FALSE, FALSE));
+                    emitcode ("xrl", "a,%s", opGet (right, offset, false, false));
                 }
               else
                 {
-                  MOVA (opGet (right, offset, FALSE, FALSE));
-                  emitcode ("xrl", "a,%s", opGet (left, offset, FALSE, FALSE));
+                  MOVA (opGet (right, offset, false, false));
+                  emitcode ("xrl", "a,%s", opGet (left, offset, false, false));
                 }
               opPut (result, "a", offset);
             }
@@ -8923,9 +9261,9 @@ genXor (iCode * ic, iCode * ifx)
     }
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
-  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? false : true));
+  freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? false : true));
 }
 
 /*-----------------------------------------------------------------*/
@@ -8942,8 +9280,8 @@ genRRC (iCode * ic)
   /* rotate right with carry */
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
   /* move it to the result */
   size = AOP_SIZE (result);
@@ -8951,7 +9289,7 @@ genRRC (iCode * ic)
   /* no need to clear carry, bit7 will be written later */
   while (size--)
     {
-      MOVA (opGet (left, offset, FALSE, FALSE));
+      MOVA (opGet (left, offset, false, false));
       emitcode ("rrc", "a");
       if (AOP_SIZE (result) > 1)
         opPut (result, "a", offset--);
@@ -8960,13 +9298,13 @@ genRRC (iCode * ic)
      highest order byte of the result */
   if (AOP_SIZE (result) > 1)
     {
-      MOVA (opGet (result, AOP_SIZE (result) - 1, FALSE, FALSE));
+      MOVA (opGet (result, AOP_SIZE (result) - 1, false, false));
     }
   emitcode ("mov", "acc.7,c");
 
   opPut (result, "a", AOP_SIZE (result) - 1);
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -8983,15 +9321,15 @@ genRLC (iCode * ic)
   /* rotate right with carry */
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
   /* move it to the result */
   size = AOP_SIZE (result);
   offset = 0;
   if (size--)
     {
-      MOVA (opGet (left, offset, FALSE, FALSE));
+      MOVA (opGet (left, offset, false, false));
       emitcode ("rlc", "a");    /* bit0 will be written later */
       if (AOP_SIZE (result) > 1)
         {
@@ -9000,7 +9338,7 @@ genRLC (iCode * ic)
 
       while (size--)
         {
-          MOVA (opGet (left, offset, FALSE, FALSE));
+          MOVA (opGet (left, offset, false, false));
           emitcode ("rlc", "a");
           if (AOP_SIZE (result) > 1)
             opPut (result, "a", offset++);
@@ -9010,13 +9348,13 @@ genRLC (iCode * ic)
      highest order byte of the result */
   if (AOP_SIZE (result) > 1)
     {
-      MOVA (opGet (result, 0, FALSE, FALSE));
+      MOVA (opGet (result, 0, false, false));
     }
   emitcode ("mov", "acc.0,c");
 
   opPut (result, "a", 0);
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9033,14 +9371,14 @@ genGetAbit (iCode * ic)
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, false);
 
   shCount = (int) ulFromVal (AOP (IC_RIGHT (ic))->aopu.aop_lit);
 
   /* get the needed byte into a */
-  MOVA (opGet (left, shCount / 8, FALSE, FALSE));
+  MOVA (opGet (left, shCount / 8, false, false));
   shCount %= 8;
   if (AOP_TYPE (result) == AOP_CRY)
     {
@@ -9086,9 +9424,9 @@ genGetAbit (iCode * ic)
       outAcc (result);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9105,16 +9443,16 @@ genGetByte (iCode * ic)
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, false);
 
   offset = (int) ulFromVal (AOP (right)->aopu.aop_lit) / 8;
-  opPut (result, opGet (left, offset, FALSE, FALSE), 0);
+  opPut (result, opGet (left, offset, false, false), 0);
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9131,9 +9469,9 @@ genGetWord (iCode * ic)
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (right, ic, false);
+  aopOp (result, ic, false);
 
   offset = (int) ulFromVal (AOP (right)->aopu.aop_lit) / 8;
 
@@ -9143,8 +9481,8 @@ genGetWord (iCode * ic)
       // the left operand has two or more regs.
       wassert (AOP (result)->size == 2 && (AOP (left)->size - offset) >= 2);
 
-      if (AOP (result)->aopu.aop_reg[0]->rIdx == AOP (left)->aopu.aop_reg[offset + 1]->rIdx
-            && AOP (result)->aopu.aop_reg[1]->rIdx == AOP (left)->aopu.aop_reg[offset]->rIdx)
+      if (AOP (result)->aopu.aop_reg[0]->rIdx == AOP (left)->aopu.aop_reg[offset + 1]->rIdx &&
+          AOP (result)->aopu.aop_reg[1]->rIdx == AOP (left)->aopu.aop_reg[offset + 0]->rIdx)
         {
           D (emitcode (";", "overlapping regs (1)"));
 
@@ -9152,9 +9490,9 @@ genGetWord (iCode * ic)
           // swap registers by ferrying them through the accumulator
           //
           //                 a    r0    r1
-          // xch  a,r0      r0    a
+          // xch  a,r0      r0     a
           // xch  a,r1      r1          r0
-          // xch  a,r0      a     r1
+          // xch  a,r0       a    r1
 
           emitcode ("xch", "a,%s", opGet (left, offset, false, false));
           emitcode ("xch", "a,%s", opGet (left, offset + 1, false, false));
@@ -9163,7 +9501,7 @@ genGetWord (iCode * ic)
         }
       else if (AOP (left)->aopu.aop_reg[offset+1]->rIdx == AOP (result)->aopu.aop_reg[0]->rIdx)
         {
-          D (emitcode (";", "overlapping regs (3)"));
+          D (emitcode (";", "overlapping regs (2)"));
 
           // [r0:r3] -> [r1:r0]
 
@@ -9173,13 +9511,13 @@ genGetWord (iCode * ic)
         }
     }
 
-  opPut (result, opGet (left, offset, FALSE, FALSE), 0);
-  opPut (result, opGet (left, offset + 1, FALSE, FALSE), 1);
+  opPut (result, opGet (left, offset, false, false), 0);
+  opPut (result, opGet (left, offset + 1, false, false), 1);
 
 done:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9194,34 +9532,34 @@ genSwap (iCode * ic)
 
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
   switch (AOP_SIZE (left))
     {
     case 2:                    /* swap bytes in word */
       if (AOP_TYPE (left) == AOP_REG && sameRegs (AOP (left), AOP (result)))
         {
-          MOVA (opGet (left, 0, FALSE, FALSE));
-          opPut (result, opGet (left, 1, FALSE, FALSE), 0);
+          MOVA (opGet (left, 0, false, false));
+          opPut (result, opGet (left, 1, false, false), 0);
           opPut (result, "a", 1);
         }
       else if (operandsEqu (left, result))
         {
           char *reg = "a";
           const char *src;
-          bool pushedB = FALSE, leftInB = FALSE;
+          bool pushedB = false, leftInB = false;
 
-          src = opGet (left, 0, FALSE, FALSE);
+          src = opGet (left, 0, false, false);
           MOVA (src);
           if (aopGetUsesAcc (left->aop, 1) || aopGetUsesAcc (result->aop, 0) || aopPutUsesAcc (result->aop, src, 0))
             {
               pushedB = pushB ();
               emitcode ("mov", "b,a");
               reg = "b";
-              leftInB = TRUE;
+              leftInB = true;
             }
-          opPut (result, opGet (left, 1, FALSE, FALSE), 0);
+          opPut (result, opGet (left, 1, false, false), 0);
           opPut (result, reg, 1);
 
           if (leftInB)
@@ -9229,16 +9567,16 @@ genSwap (iCode * ic)
         }
       else
         {
-          opPut (result, opGet (left, 1, FALSE, FALSE), 0);
-          opPut (result, opGet (left, 0, FALSE, FALSE), 1);
+          opPut (result, opGet (left, 1, false, false), 0);
+          opPut (result, opGet (left, 0, false, false), 1);
         }
       break;
     default:
       wassertl (FALSE, "unsupported SWAP operand size");
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9338,27 +9676,22 @@ AccSRsh (int shCount)
   symbol *tlbl;
   if (shCount != 0)
     {
-      if (shCount == 1)
-        {
-          emitcode ("mov", "c,acc.7");
-          emitcode ("rrc", "a");
-        }
-      else if (shCount == 2)
-        {
-          emitcode ("mov", "c,acc.7");
-          emitcode ("rrc", "a");
-          emitcode ("mov", "c,acc.7");
-          emitcode ("rrc", "a");
-        }
+      if (shCount <= 2 || optimize.nosidechannels)
+        while (shCount --> 0)
+          {
+            emitcode ("mov", "c,acc.7");
+            emitcode ("rrc", "a");
+          }
       else
         {
+          unsigned char imask = ~SRMask[shCount];
           tlbl = newiTempLabel (NULL);
           /* rotate right accumulator */
           AccRol (8 - shCount);
           /* and kill the higher order bits */
           emitcode ("anl", "a,#!constbyte", SRMask[shCount]);
           emitcode ("jnb", "acc.%d,!tlabel", 7 - shCount, labelKey2num (tlbl->key));
-          emitcode ("orl", "a,#!constbyte", (unsigned)(unsigned char)~SRMask[shCount]);
+          emitcode ("orl", "a,#!constbyte", imask);
           emitLabel (tlbl);
         }
     }
@@ -9370,7 +9703,7 @@ AccSRsh (int shCount)
 static void
 shiftR1Left2Result (operand * left, int offl, operand * result, int offr, int shCount, int sign)
 {
-  MOVA (opGet (left, offl, FALSE, FALSE));
+  MOVA (opGet (left, offl, false, false));
   /* shift right accumulator */
   if (sign)
     AccSRsh (shCount);
@@ -9385,7 +9718,7 @@ shiftR1Left2Result (operand * left, int offl, operand * result, int offr, int sh
 static void
 shiftL1Left2Result (operand * left, int offl, operand * result, int offr, int shCount)
 {
-  MOVA (opGet (left, offl, FALSE, FALSE));
+  MOVA (opGet (left, offl, false, false));
   /* shift left accumulator */
   AccLsh (shCount);
   opPut (result, "a", offr);
@@ -9400,7 +9733,7 @@ movLeft2Result (operand * left, int offl, operand * result, int offr, int sign)
   const char *l;
   if (!sameRegs (AOP (left), AOP (result)) || (offl != offr))
     {
-      l = opGet (left, offl, FALSE, FALSE);
+      l = opGet (left, offl, false, false);
 
       if (*l == '@' && (IS_AOP_PREG (result)))
         {
@@ -9468,7 +9801,7 @@ AccAXLsh1 (const char *x)
 static void
 AccAXLsh (const char *x, int shCount)
 {
-  unsigned int mask;
+  unsigned char mask;
 
   switch (shCount)
     {
@@ -9483,40 +9816,40 @@ AccAXLsh (const char *x, int shCount)
       break;
     case 3:
     case 4:
-    case 5:                    // AAAAABBB:CCCCCDDD
+    case 5:                                     // AAAAABBB:CCCCCDDD
       mask = SLMask[shCount];
-      AccRol (shCount);         // BBBAAAAA:CCCCCDDD
+      AccRol (shCount);                         // BBBAAAAA:CCCCCDDD
       emitcode ("anl", "a,#!constbyte", mask);  // BBB00000:CCCCCDDD
-      emitcode ("xch", "a,%s", x);      // CCCCCDDD:BBB00000
-      AccRol (shCount);         // DDDCCCCC:BBB00000
-      emitcode ("xch", "a,%s", x);      // BBB00000:DDDCCCCC
-      emitcode ("xrl", "a,%s", x);      // (BBB^DDD)CCCCC:DDDCCCCC
-      emitcode ("xch", "a,%s", x);      // DDDCCCCC:(BBB^DDD)CCCCC
+      emitcode ("xch", "a,%s", x);              // CCCCCDDD:BBB00000
+      AccRol (shCount);                         // DDDCCCCC:BBB00000
+      emitcode ("xch", "a,%s", x);              // BBB00000:DDDCCCCC
+      emitcode ("xrl", "a,%s", x);              // (BBB^DDD)CCCCC:DDDCCCCC
+      emitcode ("xch", "a,%s", x);              // DDDCCCCC:(BBB^DDD)CCCCC
       emitcode ("anl", "a,#!constbyte", mask);  // DDD00000:(BBB^DDD)CCCCC
-      emitcode ("xch", "a,%s", x);      // (BBB^DDD)CCCCC:DDD00000
-      emitcode ("xrl", "a,%s", x);      // BBBCCCCC:DDD00000
+      emitcode ("xch", "a,%s", x);              // (BBB^DDD)CCCCC:DDD00000
+      emitcode ("xrl", "a,%s", x);              // BBBCCCCC:DDD00000
       break;
-    case 6:                    // AAAAAABB:CCCCCCDD
+    case 6:                                     // AAAAAABC:DDDDDDEF
       mask = SRMask[shCount];
-      emitcode ("anl", "a,#!constbyte", mask);  // 000000BB:CCCCCCDD
-      emitcode ("mov", "c,acc.0");      // c = B
-      emitcode ("xch", "a,%s", x);      // CCCCCCDD:000000BB
-      emitcode ("rrc", "a");
-      emitcode ("xch", "a,%s", x);
-      emitcode ("rrc", "a");
-      emitcode ("mov", "c,acc.0");      //<< get correct bit
-      emitcode ("xch", "a,%s", x);
-      emitcode ("rrc", "a");
-      emitcode ("xch", "a,%s", x);
-      emitcode ("rrc", "a");
-      emitcode ("xch", "a,%s", x);
+      emitcode ("anl", "a,#!constbyte", mask);  // 000000BC:DDDDDDEF
+      emitcode ("mov", "c,acc.0");              // c = C
+      emitcode ("xch", "a,%s", x);              // DDDDDDEF:000000BC
+      emitcode ("rrc", "a");                    // CDDDDDDE:000000BC c=F
+      emitcode ("xch", "a,%s", x);              // 000000BC:CDDDDDDE
+      emitcode ("rrc", "a");                    // F000000B:CDDDDDDE c=C
+      emitcode ("mov", "c,acc.0");              // c = B, get correct bit
+      emitcode ("xch", "a,%s", x);              // CDDDDDDE:F000000B
+      emitcode ("rrc", "a");                    // BCDDDDDD:F000000B c=E
+      emitcode ("xch", "a,%s", x);              // F000000B:BCDDDDDD
+      emitcode ("rrc", "a");                    // EF000000:BCDDDDDD c=B
+      emitcode ("xch", "a,%s", x);              // BCDDDDDD:EF000000
       break;
-    case 7:                    // a:x <<= 7
+    case 7:                                     // a:x <<= 7
       mask = SRMask[shCount];
       emitcode ("anl", "a,#!constbyte", mask);  // 0000000B:CCCCCCCD
-      emitcode ("mov", "c,acc.0");      // c = B
-      emitcode ("xch", "a,%s", x);      // CCCCCCCD:0000000B
-      AccAXRrl1 (x);            // BCCCCCCC:D0000000
+      emitcode ("mov", "c,acc.0");              // c = B
+      emitcode ("xch", "a,%s", x);              // CCCCCCCD:0000000B
+      AccAXRrl1 (x);                            // BCCCCCCC:D0000000
       break;
     default:
       break;
@@ -9529,7 +9862,7 @@ AccAXLsh (const char *x, int shCount)
 static void
 AccAXRsh (const char *x, int shCount)
 {
-  unsigned int mask = SRMask[shCount];
+  unsigned char mask = SRMask[shCount];
 
   switch (shCount)
     {
@@ -9537,40 +9870,40 @@ AccAXRsh (const char *x, int shCount)
       break;
     case 1:
       CLRC;
-      AccAXRrl1 (x);            // 0->a:x
+      AccAXRrl1 (x);                            // 0->a:x
       break;
     case 2:
       CLRC;
-      AccAXRrl1 (x);            // 0->a:x
+      AccAXRrl1 (x);                            // 0->a:x
       CLRC;
-      AccAXRrl1 (x);            // 0->a:x
+      AccAXRrl1 (x);                            // 0->a:x
       break;
     case 3:
     case 4:
-    case 5:                    // AAAAABBB:CCCCCDDD = a:x
-      AccRol (8 - shCount);     // BBBAAAAA:DDDCCCCC
-      emitcode ("xch", "a,%s", x);      // CCCCCDDD:BBBAAAAA
-      AccRol (8 - shCount);     // DDDCCCCC:BBBAAAAA
+    case 5:                                     // AAAAABBB:CCCCCDDD = a:x
+      AccRol (8 - shCount);                     // BBBAAAAA:DDDCCCCC
+      emitcode ("xch", "a,%s", x);              // CCCCCDDD:BBBAAAAA
+      AccRol (8 - shCount);                     // DDDCCCCC:BBBAAAAA
       emitcode ("anl", "a,#!constbyte", mask);  // 000CCCCC:BBBAAAAA
-      emitcode ("xrl", "a,%s", x);      // BBB(CCCCC^AAAAA):BBBAAAAA
-      emitcode ("xch", "a,%s", x);      // BBBAAAAA:BBB(CCCCC^AAAAA)
+      emitcode ("xrl", "a,%s", x);              // BBB(CCCCC^AAAAA):BBBAAAAA
+      emitcode ("xch", "a,%s", x);              // BBBAAAAA:BBB(CCCCC^AAAAA)
       emitcode ("anl", "a,#!constbyte", mask);  // 000AAAAA:BBB(CCCCC^AAAAA)
-      emitcode ("xch", "a,%s", x);      // BBB(CCCCC^AAAAA):000AAAAA
-      emitcode ("xrl", "a,%s", x);      // BBBCCCCC:000AAAAA
-      emitcode ("xch", "a,%s", x);      // 000AAAAA:BBBCCCCC
+      emitcode ("xch", "a,%s", x);              // BBB(CCCCC^AAAAA):000AAAAA
+      emitcode ("xrl", "a,%s", x);              // BBBCCCCC:000AAAAA
+      emitcode ("xch", "a,%s", x);              // 000AAAAA:BBBCCCCC
       break;
-    case 6:                    // AABBBBBB:CCDDDDDD
+    case 6:                                     // AABBBBBB:CCDDDDDD
       emitcode ("mov", "c,acc.7");
-      AccAXLrl1 (x);            // ABBBBBBC:CDDDDDDA
+      AccAXLrl1 (x);                            // ABBBBBBC:CDDDDDDA
       emitcode ("mov", "c,acc.7");
-      AccAXLrl1 (x);            // BBBBBBCC:DDDDDDAA
-      emitcode ("xch", "a,%s", x);      // DDDDDDAA:BBBBBBCC
+      AccAXLrl1 (x);                            // BBBBBBCC:DDDDDDAA
+      emitcode ("xch", "a,%s", x);              // DDDDDDAA:BBBBBBCC
       emitcode ("anl", "a,#!constbyte", mask);  // 000000AA:BBBBBBCC
       break;
-    case 7:                    // ABBBBBBB:CDDDDDDD
-      emitcode ("mov", "c,acc.7");      // c = A
-      AccAXLrl1 (x);            // BBBBBBBC:DDDDDDDA
-      emitcode ("xch", "a,%s", x);      // DDDDDDDA:BBBBBBCC
+    case 7:                                     // ABBBBBBB:CDDDDDDD
+      emitcode ("mov", "c,acc.7");              // c = A
+      AccAXLrl1 (x);                            // BBBBBBBC:DDDDDDDA
+      emitcode ("xch", "a,%s", x);              // DDDDDDDA:BBBBBBCC
       emitcode ("anl", "a,#!constbyte", mask);  // 0000000A:BBBBBBBC
       break;
     default:
@@ -9585,64 +9918,61 @@ static void
 AccAXRshS (const char *x, int shCount)
 {
   symbol *tlbl;
-  unsigned int mask = SRMask[shCount];
+  unsigned char mask = SRMask[shCount];
+
+  if (optimize.nosidechannels && shCount != 7)
+    goto nosidechannels;
 
   switch (shCount)
     {
     case 0:
       break;
     case 1:
-      emitcode ("mov", "c,acc.7");
-      AccAXRrl1 (x);            // s->a:x
-      break;
     case 2:
-      emitcode ("mov", "c,acc.7");
-      AccAXRrl1 (x);            // s->a:x
-      emitcode ("mov", "c,acc.7");
-      AccAXRrl1 (x);            // s->a:x
+nosidechannels:
+      while (shCount --> 0)
+        {
+          emitcode ("mov", "c,acc.7");
+          AccAXRrl1 (x);                        // s->a:x
+        }
       break;
     case 3:
     case 4:
-    case 5:                    // AAAAABBB:CCCCCDDD = a:x
+    case 5:                                     // AAAAABBB:CCCCCDDD = a:x
       tlbl = newiTempLabel (NULL);
-      AccRol (8 - shCount);     // BBBAAAAA:CCCCCDDD
-      emitcode ("xch", "a,%s", x);      // CCCCCDDD:BBBAAAAA
-      AccRol (8 - shCount);     // DDDCCCCC:BBBAAAAA
+      AccRol (8 - shCount);                     // BBBAAAAA:CCCCCDDD
+      emitcode ("xch", "a,%s", x);              // CCCCCDDD:BBBAAAAA
+      AccRol (8 - shCount);                     // DDDCCCCC:BBBAAAAA
       emitcode ("anl", "a,#!constbyte", mask);  // 000CCCCC:BBBAAAAA
-      emitcode ("xrl", "a,%s", x);      // BBB(CCCCC^AAAAA):BBBAAAAA
-      emitcode ("xch", "a,%s", x);      // BBBAAAAA:BBB(CCCCC^AAAAA)
+      emitcode ("xrl", "a,%s", x);              // BBB(CCCCC^AAAAA):BBBAAAAA
+      emitcode ("xch", "a,%s", x);              // BBBAAAAA:BBB(CCCCC^AAAAA)
       emitcode ("anl", "a,#!constbyte", mask);  // 000AAAAA:BBB(CCCCC^AAAAA)
-      emitcode ("xch", "a,%s", x);      // BBB(CCCCC^AAAAA):000AAAAA
-      emitcode ("xrl", "a,%s", x);      // BBBCCCCC:000AAAAA
-      emitcode ("xch", "a,%s", x);      // 000SAAAA:BBBCCCCC
+      emitcode ("xch", "a,%s", x);              // BBB(CCCCC^AAAAA):000AAAAA
+      emitcode ("xrl", "a,%s", x);              // BBBCCCCC:000AAAAA
+      emitcode ("xch", "a,%s", x);              // 000SAAAA:BBBCCCCC
       emitcode ("jnb", "acc.%d,!tlabel", 7 - shCount, labelKey2num (tlbl->key));
       mask = ~SRMask[shCount];
       emitcode ("orl", "a,#!constbyte", mask);  // 111AAAAA:BBBCCCCC
       emitLabel (tlbl);
-      break;                    // SSSSAAAA:BBBCCCCC
-    case 6:                    // AABBBBBB:CCDDDDDD
+      break;                                    // SSSSAAAA:BBBCCCCC
+    case 6:                                     // AABBBBBB:CCDDDDDD
       tlbl = newiTempLabel (NULL);
       emitcode ("mov", "c,acc.7");
-      AccAXLrl1 (x);            // ABBBBBBC:CDDDDDDA
+      AccAXLrl1 (x);                            // ABBBBBBC:CDDDDDDA
       emitcode ("mov", "c,acc.7");
-      AccAXLrl1 (x);            // BBBBBBCC:DDDDDDAA
-      emitcode ("xch", "a,%s", x);      // DDDDDDAA:BBBBBBCC
+      AccAXLrl1 (x);                            // BBBBBBCC:DDDDDDAA
+      emitcode ("xch", "a,%s", x);              // DDDDDDAA:BBBBBBCC
       emitcode ("anl", "a,#!constbyte", mask);  // 000000AA:BBBBBBCC
       emitcode ("jnb", "acc.%d,!tlabel", 7 - shCount, labelKey2num (tlbl->key));
       mask = ~SRMask[shCount];
       emitcode ("orl", "a,#!constbyte", mask);  // 111111AA:BBBBBBCC
       emitLabel (tlbl);
       break;
-    case 7:                    // ABBBBBBB:CDDDDDDD
-      tlbl = newiTempLabel (NULL);
-      emitcode ("mov", "c,acc.7");      // c = A
-      AccAXLrl1 (x);            // BBBBBBBC:DDDDDDDA
-      emitcode ("xch", "a,%s", x);      // DDDDDDDA:BBBBBBCC
-      emitcode ("anl", "a,#!constbyte", mask);  // 0000000A:BBBBBBBC
-      emitcode ("jnb", "acc.%d,!tlabel", 7 - shCount, labelKey2num (tlbl->key));
-      mask = ~SRMask[shCount];
-      emitcode ("orl", "a,#!constbyte", mask);  // 1111111A:BBBBBBBC
-      emitLabel (tlbl);
+    case 7:                                     // ABBBBBBB:CDDDDDDD
+      emitcode ("mov", "c,acc.7");              // c = A
+      AccAXLrl1 (x);                            // BBBBBBBC:DDDDDDDA
+      emitcode ("xch", "a,%s", x);              // DDDDDDDA:BBBBBBBC
+      emitcode ("subb", "a,acc");               // AAAAAAAA:BBBBBBBC
       break;
     default:
       break;
@@ -9656,31 +9986,31 @@ static void
 shiftL2Left2Result (operand * left, int offl, operand * result, int offr, int shCount)
 {
   const char *x;
-  bool pushedB = FALSE;
-  bool usedB = FALSE;
+  bool pushedB = false;
+  bool usedB = false;
 
   if (sameRegs (AOP (result), AOP (left)) && ((offl + MSB16) == offr))
     {
       /* don't crash result[offr] */
-      MOVA (opGet (left, offl, FALSE, FALSE));
-      x = xch_a_aopGet (left, offl + MSB16, FALSE);
+      MOVA (opGet (left, offl, false, false));
+      x = xch_a_aopGet (left, offl + MSB16, false);
       usedB = !strncmp (x, "b", 1);
     }
   else if (aopGetUsesAcc (result->aop, offr))
     {
       movLeft2Result (left, offl, result, offr, 0);
       pushedB = pushB ();
-      usedB = TRUE;
-      emitcode ("mov", "b,%s", opGet (left, offl + MSB16, FALSE, FALSE));
-      MOVA (opGet (result, offr, FALSE, FALSE));
+      usedB = true;
+      emitcode ("mov", "b,%s", opGet (left, offl + MSB16, false, false));
+      MOVA (opGet (result, offr, false, false));
       emitcode ("xch", "a,b");
       x = "b";
     }
   else
     {
       movLeft2Result (left, offl, result, offr, 0);
-      MOVA (opGet (left, offl + MSB16, FALSE, FALSE));
-      x = opGet (result, offr, FALSE, FALSE);
+      MOVA (opGet (left, offl + MSB16, false, false));
+      x = opGet (result, offr, false, false);
     }
   /* ax << shCount (x = lsb(result)) */
   AccAXLsh (x, shCount);
@@ -9704,30 +10034,30 @@ static void
 shiftR2Left2Result (operand * left, int offl, operand * result, int offr, int shCount, int sign)
 {
   const char *x;
-  bool pushedB = FALSE;
-  bool usedB = FALSE;
+  bool pushedB = false;
+  bool usedB = false;
 
   if (sameRegs (AOP (result), AOP (left)) && ((offl + MSB16) == offr))
     {
       /* don't crash result[offr] */
-      MOVA (opGet (left, offl, FALSE, FALSE));
-      x = xch_a_aopGet (left, offl + MSB16, FALSE);
+      MOVA (opGet (left, offl, false, false));
+      x = xch_a_aopGet (left, offl + MSB16, false);
       usedB = !strncmp (x, "b", 1);
     }
   else if (aopGetUsesAcc (result->aop, offr))
     {
       movLeft2Result (left, offl, result, offr, 0);
       pushedB = pushB ();
-      usedB = TRUE;
-      emitcode ("mov", "b,%s", opGet (result, offr, FALSE, FALSE));
-      MOVA (opGet (left, offl + MSB16, FALSE, FALSE));
+      usedB = true;
+      emitcode ("mov", "b,%s", opGet (result, offr, false, false));
+      MOVA (opGet (left, offl + MSB16, false, false));
       x = "b";
     }
   else
     {
       movLeft2Result (left, offl, result, offr, 0);
-      MOVA (opGet (left, offl + MSB16, FALSE, FALSE));
-      x = opGet (result, offr, FALSE, FALSE);
+      MOVA (opGet (left, offl + MSB16, false, false));
+      x = opGet (result, offr, false, false);
     }
   /* a:x >> shCount (x = lsb(result)) */
   if (sign)
@@ -9751,19 +10081,19 @@ shiftR2Left2Result (operand * left, int offl, operand * result, int offr, int sh
 static void
 shiftLLeftOrResult (operand * left, int offl, operand * result, int offr, int shCount)
 {
-  MOVA (opGet (left, offl, FALSE, FALSE));
+  MOVA (opGet (left, offl, false, false));
   /* shift left accumulator */
   AccLsh (shCount);
   /* or with result */
   if (aopGetUsesAcc (result->aop, offr))
     {
       emitcode ("xch", "a,b");
-      MOVA (opGet (result, offr, FALSE, FALSE));
+      MOVA (opGet (result, offr, false, false));
       emitcode ("orl", "a,b");
     }
   else
     {
-      emitcode ("orl", "a,%s", opGet (result, offr, FALSE, FALSE));
+      emitcode ("orl", "a,%s", opGet (result, offr, false, false));
     }
   /* back to result */
   opPut (result, "a", offr);
@@ -9775,19 +10105,19 @@ shiftLLeftOrResult (operand * left, int offl, operand * result, int offr, int sh
 static void
 shiftRLeftOrResult (operand * left, int offl, operand * result, int offr, int shCount)
 {
-  MOVA (opGet (left, offl, FALSE, FALSE));
+  MOVA (opGet (left, offl, false, false));
   /* shift right accumulator */
   AccRsh (shCount);
   /* or with result */
   if (aopGetUsesAcc (result->aop, offr))
     {
       emitcode ("xch", "a,b");
-      MOVA (opGet (result, offr, FALSE, FALSE));
+      MOVA (opGet (result, offr, false, false));
       emitcode ("orl", "a,b");
     }
   else
     {
-      emitcode ("orl", "a,%s", opGet (result, offr, FALSE, FALSE));
+      emitcode ("orl", "a,%s", opGet (result, offr, false, false));
     }
   /* back to result */
   opPut (result, "a", offr);
@@ -9806,10 +10136,10 @@ shiftLLong (operand * left, operand * result, int offr)
 
   if (size > offl + offr)
     {
-      MOVA (opGet (left, offl, FALSE, FALSE));
+      MOVA (opGet (left, offl, false, false));
       emitcode ("add", "a,acc");
       if (useXch)
-        xch_a_aopGet (left, offl + offr, FALSE);
+        xch_a_aopGet (left, offl + offr, false);
       else
         opPut (result, "a", offl + offr);
     }
@@ -9819,10 +10149,10 @@ shiftLLong (operand * left, operand * result, int offr)
       if (size > offl + offr)
         {
           if (!useXch)
-            MOVA (opGet (left, offl, FALSE, FALSE));
+            MOVA (opGet (left, offl, false, false));
           emitcode ("rlc", "a");
           if (useXch)
-            xch_a_aopGet (left, offl + offr, FALSE);
+            xch_a_aopGet (left, offl + offr, false);
           else
             opPut (result, "a", offl + offr);
         }
@@ -9853,7 +10183,7 @@ genlshFixed (operand *result, operand *left, int shCount)
     {
       shiftLLong (left, result, full_bytes);
     }
-  else if ((shCount == 2) && (full_bytes == 0) && !isOperandVolatile (result, FALSE))
+  else if ((shCount == 2) && (full_bytes == 0) && !isOperandVolatile (result, false))
     {
       shiftLLong (left, result, full_bytes);
       shiftLLong (result, result, full_bytes);
@@ -9891,18 +10221,18 @@ genlshAny (operand *result, operand *left, int shCount)
 
   if (!operandsEqu (result, left))
     for (size2 = size, offset = 0; size2 > 0; size2--, offset++)
-      opPut (result, opGet (left, offset, FALSE, FALSE), offset);
+      opPut (result, opGet (left, offset, false, false), offset);
 
   while (shCount--)
     {
-      MOVA (opGet (result, LSB, FALSE, FALSE));
+      MOVA (opGet (result, LSB, false, false));
       emitcode ("add", "a,acc");
       opPut (result, "a", 0);
 
       for(size2 = size - 1, offset = 1; size2 > 0; size2--, offset++)
         {
 
-          MOVA (opGet (result, offset, FALSE, FALSE));
+          MOVA (opGet (result, offset, false, false));
           emitcode ("rlc", "a");
           opPut (result, "a", offset);
         }
@@ -9927,7 +10257,7 @@ genRot1 (iCode *ic)
 
   int s = operandLitValueUll (right) % 8;
 
-  MOVA (opGet (left, 0, FALSE, FALSE));
+  MOVA (opGet (left, 0, false, false));
   AccRol (s);
   opPut (result, "a", 0);
 
@@ -9969,10 +10299,10 @@ genLeftShiftLiteral (operand * left, operand * right, operand * result, iCode * 
 
   D (emitcode (";", "genLeftShiftLiteral (%d), size %d", shCount, size));
 
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (right, NULL, ic, true);
 
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
   sym_link *resulttype = operandType (result);
   unsigned topbytemask = (IS_BITINT (resulttype) && SPEC_USIGN (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8)) ?
@@ -9998,12 +10328,12 @@ genLeftShiftLiteral (operand * left, operand * right, operand * result, iCode * 
     }
   if (maskedtopbyte)
     {
-      MOVA (opGet (result, AOP_SIZE (result) - 1, FALSE, FALSE));
+      MOVA (opGet (result, AOP_SIZE (result) - 1, false, false));
       emitcode ("anl", "a,#!constbyte", topbytemask);
       opPut (result, "a", AOP_SIZE (result) - 1);
     }
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10028,7 +10358,7 @@ genLeftShift (iCode * ic)
     (0xff >> (8 - SPEC_BITINTWIDTH (resulttype) % 8)) : 0xff;
   bool maskedtopbyte = (topbytemask != 0xff);
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   /* if the shift count is known then do it
      as efficiently as possible */
@@ -10041,26 +10371,15 @@ genLeftShift (iCode * ic)
   /* shift count is unknown then we have to form
      a loop get the loop count in B : Note: we take
      only the lower order byte since shifting
-     more that 32 bits makes no sense anyway, ( the
-     largest size of an object can be only 32 bits ) */
+     more that 64 bits makes no sense anyway, ( the
+     largest size of an object can be only 64 bits ) */
 
   pushedB = pushB ();
-  if (AOP_TYPE (right) == AOP_LIT)
-    {
-      /* Really should be handled by genLeftShiftLiteral,
-       * but since I'm too lazy to fix that today, at least we can make
-       * some small improvement.
-       */
-      emitcode ("mov", "b,#!constbyte", (unsigned)(((int) ulFromVal (AOP (right)->aopu.aop_lit)) + 1));
-    }
-  else
-    {
-      MOVB (opGet (right, 0, FALSE, FALSE));
-      emitcode ("inc", "b");
-    }
-  freeAsmop (right, NULL, ic, TRUE);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  MOVB (opGet (right, 0, false, false));
+  emitcode ("inc", "b");
+  freeAsmop (right, NULL, ic, true);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
   /* now move the left to the result if they are not the same */
   if (!sameRegs (AOP (left), AOP (result)) && AOP_SIZE (result) > 1)
@@ -10069,7 +10388,7 @@ genLeftShift (iCode * ic)
       offset = 0;
       while (size--)
         {
-          const char *l = opGet (left, offset, FALSE, TRUE);
+          const char *l = opGet (left, offset, false, true);
           if (*l == '@' && (IS_AOP_PREG (result)))
             {
 
@@ -10090,7 +10409,7 @@ genLeftShift (iCode * ic)
   /* if it is only one byte then */
   if (size == 1)
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
       emitcode ("sjmp", "!tlabel", labelKey2num (tlbl1->key));
       emitLabel (tlbl);
       emitcode ("add", "a,acc");
@@ -10105,12 +10424,12 @@ genLeftShift (iCode * ic)
 
   emitcode ("sjmp", "!tlabel", labelKey2num (tlbl1->key));
   emitLabel (tlbl);
-  MOVA (opGet (result, offset, FALSE, FALSE));
+  MOVA (opGet (result, offset, false, false));
   emitcode ("add", "a,acc");
   opPut (result, "a", offset++);
   while (--size)
     {
-      MOVA (opGet (result, offset, FALSE, FALSE));
+      MOVA (opGet (result, offset, false, false));
       emitcode ("rlc", "a");
       opPut (result, "a", offset++);
     }
@@ -10123,13 +10442,13 @@ genLeftShift (iCode * ic)
 release:
   if (maskedtopbyte)
     {
-      MOVA (opGet (result, AOP_SIZE (result) - 1, FALSE, FALSE));
+      MOVA (opGet (result, AOP_SIZE (result) - 1, false, false));
       emitcode ("anl", "a,#!constbyte", topbytemask);
       opPut (result, "a", AOP_SIZE (result) - 1);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10184,7 +10503,7 @@ shiftRLong (operand * left, int offl, operand * result, int sign)
       werror (E_INTERNAL_ERROR, __FILE__, __LINE__);
     }
 
-  MOVA (opGet (left, MSB32, FALSE, FALSE));
+  MOVA (opGet (left, MSB32, false, false));
 
   if (offl == MSB16)
     {
@@ -10195,12 +10514,12 @@ shiftRLong (operand * left, int offl, operand * result, int sign)
           emitcode ("subb", "a,acc");
           if (overlapping && sameByte (AOP (left), MSB32, AOP (result), MSB32))
             {
-              xch_a_aopGet (left, MSB32, FALSE);
+              xch_a_aopGet (left, MSB32, false);
             }
           else
             {
               opPut (result, "a", MSB32);
-              MOVA (opGet (left, MSB32, FALSE, FALSE));
+              MOVA (opGet (left, MSB32, false, false));
             }
         }
       else
@@ -10231,23 +10550,23 @@ shiftRLong (operand * left, int offl, operand * result, int sign)
 
   if (overlapping && offl == MSB16 && sameByte (AOP (left), MSB24, AOP (result), MSB32 - offl))
     {
-      xch_a_aopGet (left, MSB24, FALSE);
+      xch_a_aopGet (left, MSB24, false);
     }
   else
     {
       opPut (result, "a", MSB32 - offl);
-      MOVA (opGet (left, MSB24, FALSE, FALSE));
+      MOVA (opGet (left, MSB24, false, false));
     }
 
   emitcode ("rrc", "a");
   if (overlapping && offl == MSB16 && sameByte (AOP (left), MSB16, AOP (result), MSB24 - offl))
     {
-      xch_a_aopGet (left, MSB16, FALSE);
+      xch_a_aopGet (left, MSB16, false);
     }
   else
     {
       opPut (result, "a", MSB24 - offl);
-      MOVA (opGet (left, MSB16, FALSE, FALSE));
+      MOVA (opGet (left, MSB16, false, false));
     }
 
   emitcode ("rrc", "a");
@@ -10259,12 +10578,12 @@ shiftRLong (operand * left, int offl, operand * result, int sign)
     {
       if (overlapping && sameByte (AOP (left), LSB, AOP (result), MSB16 - offl))
         {
-          xch_a_aopGet (left, LSB, FALSE);
+          xch_a_aopGet (left, LSB, false);
         }
       else
         {
           opPut (result, "a", MSB16 - offl);
-          MOVA (opGet (left, LSB, FALSE, FALSE));
+          MOVA (opGet (left, LSB, false, false));
         }
       emitcode ("rrc", "a");
       opPut (result, "a", LSB);
@@ -10356,11 +10675,11 @@ genrshAny (operand *result, operand *left, int shCount, int sign)
 
   if (!operandsEqu (result, left))
     for (size2 = size, offset = 0; size2 > 0; size2--, offset++)
-      opPut (result, opGet (left, offset, FALSE, FALSE), offset);
+      opPut (result, opGet (left, offset, false, false), offset);
 
   while (shCount--)
     {
-      MOVA (opGet (result, size - 1, FALSE, FALSE));
+      MOVA (opGet (result, size - 1, false, false));
       if (!sign)
         emitcode ("clr", "c");
       else
@@ -10371,7 +10690,7 @@ genrshAny (operand *result, operand *left, int shCount, int sign)
       for(size2 = size - 1, offset = size - 2; size2 > 0; size2--, offset--)
         {
 
-          MOVA (opGet (result, offset, FALSE, FALSE));
+          MOVA (opGet (result, offset, false, false));
           emitcode ("rrc", "a");
           opPut (result, "a", offset);
         }
@@ -10391,10 +10710,10 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
 
   D (emitcode (";", "genRightShiftLiteral (%d), size %d", shCount, size));
 
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (right, NULL, ic, true);
 
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
 #if VIEW_SIZE
   emitcode ("; shift right ", "result %d, left %d", AOP_SIZE (result), AOP_SIZE (left));
@@ -10416,7 +10735,7 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
       if (sign)
         {
           /* get sign in acc.7 */
-          MOVA (opGet (left, size - 1, FALSE, FALSE));
+          MOVA (opGet (left, size - 1, false, false));
         }
       addSign (result, LSB, sign);
     }
@@ -10441,8 +10760,8 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
           break;
         }
     }
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10465,47 +10784,35 @@ genSignedRightShift (iCode * ic)
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   if (AOP_TYPE (right) == AOP_LIT)
     {
       genRightShiftLiteral (left, right, result, ic, 1);
       return;
     }
+
   /* shift count is unknown then we have to form
      a loop get the loop count in B : Note: we take
      only the lower order byte since shifting
-     more that 32 bits make no sense anyway, ( the
-     largest size of an object can be only 32 bits ) */
+     more that 64 bits make no sense anyway, ( the
+     largest size of an object can be only 64 bits ) */
 
   pushedB = pushB ();
-  if (AOP_TYPE (right) == AOP_LIT)
-    {
-      /* Really should be handled by genRightShiftLiteral,
-       * but since I'm too lazy to fix that today, at least we can make
-       * some small improvement.
-       */
-      emitcode ("mov", "b,#!constbyte", (unsigned)(((int) ulFromVal (AOP (right)->aopu.aop_lit)) + 1));
-    }
-  else
-    {
-      MOVB (opGet (right, 0, FALSE, FALSE));
-      emitcode ("inc", "b");
-    }
-  freeAsmop (right, NULL, ic, TRUE);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  MOVB (opGet (right, 0, false, false));
+  emitcode ("inc", "b");
+  freeAsmop (right, NULL, ic, true);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
-  /* now move the left to the result if they are not the
-     same */
+  /* now move the left to the result if they are not the same */
   if (!sameRegs (AOP (left), AOP (result)) && AOP_SIZE (result) > 1)
     {
-
       size = AOP_SIZE (result);
       offset = 0;
       while (size--)
         {
-          const char *l = opGet (left, offset, FALSE, TRUE);
+          const char *l = opGet (left, offset, false, true);
           if (*l == '@' && IS_AOP_PREG (result))
             {
 
@@ -10524,13 +10831,13 @@ genSignedRightShift (iCode * ic)
 
   size = AOP_SIZE (result);
   offset = size - 1;
-  MOVA (opGet (left, offset, FALSE, FALSE));
+  MOVA (opGet (left, offset, false, false));
   emitcode ("rlc", "a");
   emitcode ("mov", "ov,c");
   /* if it is only one byte then */
   if (size == 1)
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
       emitcode ("sjmp", "!tlabel", labelKey2num (tlbl1->key));
       emitLabel (tlbl);
       emitcode ("mov", "c,ov");
@@ -10548,7 +10855,7 @@ genSignedRightShift (iCode * ic)
   emitcode ("mov", "c,ov");
   while (size--)
     {
-      MOVA (opGet (result, offset, FALSE, FALSE));
+      MOVA (opGet (result, offset, false, false));
       emitcode ("rrc", "a");
       opPut(result, "a", offset--);
     }
@@ -10558,8 +10865,8 @@ genSignedRightShift (iCode * ic)
   popB (pushedB);
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10597,7 +10904,7 @@ genRightShift (iCode * ic)
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   /* if the shift count is known then do it
      as efficiently as possible */
@@ -10610,36 +10917,24 @@ genRightShift (iCode * ic)
   /* shift count is unknown then we have to form
      a loop get the loop count in B : Note: we take
      only the lower order byte since shifting
-     more that 32 bits make no sense anyway, ( the
-     largest size of an object can be only 32 bits ) */
+     more that 64 bits make no sense anyway, ( the
+     largest size of an object can be only 64 bits ) */
 
   pushedB = pushB ();
-  if (AOP_TYPE (right) == AOP_LIT)
-    {
-      /* Really should be handled by genRightShiftLiteral,
-       * but since I'm too lazy to fix that today, at least we can make
-       * some small improvement.
-       */
-      emitcode ("mov", "b,#!constbyte", (unsigned)(((int) ulFromVal (AOP (right)->aopu.aop_lit)) + 1));
-    }
-  else
-    {
-      MOVB (opGet (right, 0, FALSE, FALSE));
-      emitcode ("inc", "b");
-    }
-  freeAsmop (right, NULL, ic, TRUE);
-  aopOp (left, ic, FALSE);
-  aopOp (result, ic, FALSE);
+  MOVB (opGet (right, 0, false, false));
+  emitcode ("inc", "b");
+  freeAsmop (right, NULL, ic, true);
+  aopOp (left, ic, false);
+  aopOp (result, ic, false);
 
-  /* now move the left to the result if they are not the
-     same */
+  /* now move the left to the result if they are not the same */
   if (!sameRegs (AOP (left), AOP (result)) && AOP_SIZE (result) > 1)
     {
       size = AOP_SIZE (result);
       offset = 0;
       while (size--)
         {
-          const char *l = opGet (left, offset, FALSE, TRUE);
+          const char *l = opGet (left, offset, false, true);
           if (*l == '@' && IS_AOP_PREG (result))
             {
 
@@ -10660,7 +10955,7 @@ genRightShift (iCode * ic)
   /* if it is only one byte then */
   if (size == 1)
     {
-      MOVA (opGet (left, 0, FALSE, FALSE));
+      MOVA (opGet (left, 0, false, false));
       emitcode ("sjmp", "!tlabel", labelKey2num (tlbl1->key));
       emitLabel (tlbl);
       CLRC;
@@ -10678,7 +10973,7 @@ genRightShift (iCode * ic)
   CLRC;
   while (size--)
     {
-      MOVA (opGet (result, offset, FALSE, FALSE));
+      MOVA (opGet (result, offset, false, false));
       emitcode ("rrc", "a");
       opPut(result, "a", offset--);
     }
@@ -10689,8 +10984,8 @@ genRightShift (iCode * ic)
   popB (pushedB);
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10780,11 +11075,44 @@ emitPtrByteSet (const char *rname, int p_type, const char *src)
 }
 
 /*-----------------------------------------------------------------*/
-/* genUnpackBits - generates code for unpacking bits               */
+/* genMaskExtendSign - generate masking code for masking top       */
+/* byte of bitfield and extending sign for signed bitfield         */
+/*-----------------------------------------------------------------*/
+static void
+genMaskExtendSign (bool sign, int len)
+{
+  if (!(len % 8))
+    return;
+
+  emitcode ("anl", "a,#!constbyte", 0xff >> (8 - len));
+
+  if (sign && len == 1)
+    {
+      emitcode ("rrc", "a");
+      emitcode ("subb", "a,acc");
+    }
+  else if (sign && (len >= 7 || optimize.nosidechannels))
+    {
+      emitcode ("mov", "c,acc.%d", len - 1);
+      for (int i = len; i < 8; i++)
+        emitcode ("mov", "acc.%d,c", i);
+    }
+  else if (sign)
+    {
+      symbol *tlbl = newiTempLabel (NULL);
+      emitcode ("jnb", "acc.%d,!tlabel", len - 1, labelKey2num (tlbl->key));
+      emitcode ("orl", "a,#0x%02x", (0xff << len) & 0xff);
+      emitLabel (tlbl);
+    }
+}
+
+/*-----------------------------------------------------------------*/
+/* genUnpackDBits - generates code for unpacking bits in data      */
 /*-----------------------------------------------------------------*/
 static char *
-genUnpackBits (operand * result, const char *rname, int ptype, iCode * ifx)
+genUnpackDBits (operand * result, operand * left, iCode * ifx)
 {
+  const char *l;
   int offset = 0;               /* result byte offset */
   int rsize;                    /* result size */
   int rlen = 0;                 /* remaining bitfield length */
@@ -10795,19 +11123,22 @@ genUnpackBits (operand * result, const char *rname, int ptype, iCode * ifx)
                                    "acc.4", "acc.5", "acc.6", "acc.7"
                                  };
 
-  D (emitcode (";", "genUnpackBits"));
+  D (emitcode (";", "genUnpackDBits"));
 
   etype = getSpec (operandType (result));
   rsize = getSize (operandType (result));
   blen = SPEC_BLEN (etype);
   bstr = SPEC_BSTR (etype);
 
+  /* get the string representation of the name */
+  l = opGet (left, 0, false, true) + 1;        // remove #
+
   if (ifx && blen <= 8)
     {
-      emitPtrByteGet (rname, ptype, FALSE);
+      emitcode ("mov", "a,%s", l);
       if (blen == 1)
         {
-          return accBits[bstr];;
+          return accBits[bstr];
         }
       else
         {
@@ -10821,18 +11152,9 @@ genUnpackBits (operand * result, const char *rname, int ptype, iCode * ifx)
   /* If the bitfield length is less than a byte */
   if (blen < 8)
     {
-      emitPtrByteGet (rname, ptype, FALSE);
+      emitcode ("mov", "a,%s", l);
       AccRol (8 - bstr);
-      emitcode ("anl", "a,#!constbyte", (unsigned)(((unsigned char)-1) >> (8 - blen)));
-      if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
-        {
-          /* signed bitfield */
-          symbol *tlbl = newiTempLabel (NULL);
-
-          emitcode ("jnb", "acc.%d,!tlabel", blen - 1, labelKey2num (tlbl->key));
-          emitcode ("orl", "a,#0x%02x", 0xffu << blen);
-          emitLabel (tlbl);
-        }
+      genMaskExtendSign (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype), blen);
       opPut(result, "a", offset++);
       goto finish;
     }
@@ -10840,26 +11162,15 @@ genUnpackBits (operand * result, const char *rname, int ptype, iCode * ifx)
   /* Bit field did not fit in a byte. Copy all but the partial byte at the end. */
   for (rlen = blen; rlen >= 8; rlen -= 8)
     {
-      emitPtrByteGet (rname, ptype, FALSE);
+      emitcode ("mov", "a,(%s + %d)", l, offset);
       opPut(result, "a", offset++);
-      if (rlen > 8)
-        emitcode ("inc", "%s", rname);
     }
 
   /* Handle the partial byte at the end */
   if (rlen)
     {
-      emitPtrByteGet (rname, ptype, FALSE);
-      emitcode ("anl", "a,#!constbyte", (unsigned)(((unsigned char)-1) >> (8 - rlen)));
-      if (!SPEC_USIGN (etype))
-        {
-          /* signed bitfield */
-          symbol *tlbl = newiTempLabel (NULL);
-
-          emitcode ("jnb", "acc.%d,!tlabel", rlen - 1, labelKey2num (tlbl->key));
-          emitcode ("orl", "a,#0x%02x", 0xffu << rlen);
-          emitLabel (tlbl);
-        }
+      emitcode ("mov", "a,(%s + %d)", l, offset);
+      genMaskExtendSign (!SPEC_USIGN (etype), rlen);
       opPut(result, "a", offset++);
     }
 
@@ -10885,42 +11196,157 @@ finish:
   return NULL;
 }
 
+/*-----------------------------------------------------------------*/
+/* genUnpackBits - generates code for unpacking bits               */
+/*-----------------------------------------------------------------*/
+static char *
+genUnpackBits (operand * result, const char *rname, int ptype, iCode * ifx)
+{
+  int offset = 0;               /* result byte offset */
+  int rsize;                    /* result size */
+  int rlen = 0;                 /* remaining bitfield length */
+  sym_link *etype;              /* bitfield type information */
+  unsigned blen;                /* bitfield length */
+  unsigned bstr;                /* bitfield starting bit within byte */
+  static char *const accBits[] = { "acc.0", "acc.1", "acc.2", "acc.3",
+                                   "acc.4", "acc.5", "acc.6", "acc.7"
+                                 };
+
+  D (emitcode (";", "genUnpackBits"));
+
+  etype = getSpec (operandType (result));
+  rsize = getSize (operandType (result));
+  blen = SPEC_BLEN (etype);
+  bstr = SPEC_BSTR (etype);
+
+  if (ifx && blen <= 8)
+    {
+      emitPtrByteGet (rname, ptype, false);
+      if (blen == 1)
+        {
+          return accBits[bstr];
+        }
+      else
+        {
+          if (blen < 8)
+            emitcode ("anl", "a,#!constbyte", (unsigned)((((unsigned char)-1) >> (8 - blen)) << bstr));
+          return "a";
+        }
+    }
+  wassert (!ifx);
+
+  /* If the bitfield length is less than a byte */
+  if (blen < 8)
+    {
+      emitPtrByteGet (rname, ptype, false);
+      AccRol (8 - bstr);
+      genMaskExtendSign (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype), blen);
+      opPut(result, "a", offset++);
+      goto finish;
+    }
+
+  /* Bit field did not fit in a byte. Copy all but the partial byte at the end. */
+  for (rlen = blen; rlen >= 8; rlen -= 8)
+    {
+      emitPtrByteGet (rname, ptype, false);
+      opPut(result, "a", offset++);
+      if (rlen > 8)
+        emitcode ("inc", "%s", rname);
+    }
+
+  /* Handle the partial byte at the end */
+  if (rlen)
+    {
+      emitPtrByteGet (rname, ptype, false);
+      genMaskExtendSign (!SPEC_USIGN (etype), rlen);
+      opPut(result, "a", offset++);
+    }
+
+finish:
+  if (offset < rsize)
+    {
+      char *source;
+
+      if (SPEC_USIGN (etype) || IS_BOOLEAN (etype))
+        source = zero;
+      else
+        {
+          /* signed bitfield: sign extension with 0x00 or 0xff */
+          emitcode ("rlc", "a");
+          emitcode ("subb", "a,acc");
+
+          source = "a";
+        }
+      rsize -= offset;
+      while (rsize--)
+        opPut(result, source, offset++);
+    }
+  return NULL;
+}
 
 /*-----------------------------------------------------------------*/
 /* genDataPointerGet - generates code when ptr offset is known     */
 /*-----------------------------------------------------------------*/
 static void
-genDataPointerGet (operand * left, operand * result, iCode * ic)
+genDataPointerGet (operand * left, operand * result, iCode * ic, iCode * ifx)
 {
   const char *l;
+  char *ifxCond = "a";
+  sym_link *rtype, *retype;
   int size, offset = 0;
 
   D (emitcode (";", "genDataPointerGet"));
 
-  aopOp (result, ic, TRUE);
+  rtype = operandType (result);
+  retype = getSpec (rtype);
 
-  /* get the string representation of the name */
-  l = opGet (left, 0, FALSE, TRUE) + 1;        // remove #
-  size = AOP_SIZE (result);
-  while (size--)
+  aopOp (result, ic, true);
+
+  /* if bitfield then unpack the bits */
+  if (IS_BITFIELD (retype))
     {
-      struct dbuf_s dbuf;
+      ifxCond = genUnpackDBits (result, left, ifx);
+    }
+  else
+    {
+      /* get the string representation of the name */
+      l = opGet (left, 0, false, true) + 1;        // remove #
+      size = AOP_SIZE (result);
+      while (size--)
+        {
+          struct dbuf_s dbuf;
 
-      dbuf_init (&dbuf, 128);
-      if (AOP_SIZE (result) > 1)
-        {
-          dbuf_printf (&dbuf, "(%s + %d)", l, offset);
+          dbuf_init (&dbuf, 128);
+          if (AOP_SIZE (result) > 1)
+            {
+              dbuf_printf (&dbuf, "(%s + %d)", l, offset);
+            }
+          else
+            {
+              dbuf_append_str (&dbuf, l);
+            }
+          if (ifx || IS_AOP_PREG (result) || AOP_TYPE (result) == AOP_STK)
+            {
+              emitcode ("mov", "a,%s", dbuf_c_str (&dbuf));
+              if (!ifx)
+                opPut(result, "a", offset);
+            }
+          else
+            {
+              opPut(result, dbuf_c_str (&dbuf), offset);
+            }
+          dbuf_destroy (&dbuf);
+          offset++;
         }
-      else
-        {
-          dbuf_append_str (&dbuf, l);
-        }
-      opPut(result, dbuf_c_str (&dbuf), offset++);
-      dbuf_destroy (&dbuf);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  if (ifx && !ifx->generated)
+    {
+      genIfxJump (ifx, ifxCond, left, NULL, result, ic->next);
+    }
+
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -10941,20 +11367,18 @@ genNearPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
   rtype = operandType (result);
   retype = getSpec (rtype);
 
-  aopOp (left, ic, FALSE);
+  aopOp (left, ic, false);
 
-  /* if left is rematerialisable and
-     result is not bitfield variable type and
-     the left is pointer to data space i.e
-     lower 128 bytes of space */
-  if (AOP_TYPE (left) == AOP_IMMD && !IS_BITFIELD (retype) && DCL_TYPE (ltype) == POINTER)
+  /* if left is rematerialisable and no post-increment and
+     the left is pointer to data space i.e lower 128 bytes of space */
+  if (AOP_TYPE (left) == AOP_IMMD && DCL_TYPE (ltype) == POINTER && !pi)
     {
-      genDataPointerGet (left, result, ic);
+      genDataPointerGet (left, result, ic, ifx);
       return;
     }
 
-  //aopOp (result, ic, FALSE);
-  aopOp (result, ic, result ? TRUE : FALSE);
+  //aopOp (result, ic, false);
+  aopOp (result, ic, result ? true : false);
 
   /* if the value is already in a pointer register
      then don't need anything more */
@@ -10963,7 +11387,7 @@ genNearPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
       if (IS_AOP_PREG (left))
         {
           // Aha, it is a pointer, just in disguise.
-          rname = opGet (left, 0, FALSE, FALSE);
+          rname = opGet (left, 0, false, false);
           if (EQ (rname, "a"))
             {
               // It's in pdata or on xstack
@@ -10985,17 +11409,19 @@ genNearPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
         {
           /* otherwise get a free pointer register */
           aop = newAsmop (0);
-          preg = getFreePtr (ic, aop, FALSE);
-          emitcode ("mov", "%s,%s", preg->name, opGet (left, 0, FALSE, TRUE));
+          preg = getFreePtr (ic, aop, false);
+          emitcode ("mov", "%s,%s", preg->name, opGet (left, 0, false, true));
           rname = preg->name;
         }
     }
   else
-    rname = opGet (left, 0, FALSE, FALSE);
+    rname = opGet (left, 0, false, false);
 
   /* if bitfield then unpack the bits */
   if (IS_BITFIELD (retype))
-    ifxCond = genUnpackBits (result, rname, POINTER, ifx);
+    {
+      ifxCond = genUnpackBits (result, rname, IPOINTER, ifx);
+    }
   else
     {
       /* we can just get the values */
@@ -11033,7 +11459,7 @@ genNearPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
           /* post increment present */
           opPut(left, rname, 0);
         }
-      freeAsmop (NULL, aop, ic, RESULTONSTACK (ic) ? FALSE : TRUE);
+      freeAsmop (NULL, aop, ic, RESULTONSTACK (ic) ? false : true);
     }
   else
     {
@@ -11056,8 +11482,8 @@ genNearPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
     }
 
   /* done */
-  freeAsmop (result, NULL, ic, RESULTONSTACK (ic) ? FALSE : TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, RESULTONSTACK (ic) ? false : true);
+  freeAsmop (left, NULL, ic, true);
   if (pi)
     pi->generated = 1;
 }
@@ -11079,7 +11505,7 @@ genPagedPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iC
   rtype = operandType (result);
   retype = getSpec (rtype);
 
-  aopOp (left, ic, FALSE);
+  aopOp (left, ic, false);
 
   /* if the value is already in a pointer register
      then don't need anything more */
@@ -11088,8 +11514,8 @@ genPagedPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iC
       const char *l;
       /* otherwise get a free pointer register */
       aop = newAsmop (0);
-      preg = getFreePtr (ic, aop, FALSE);
-      l = opGet (left, 0, FALSE, TRUE);
+      preg = getFreePtr (ic, aop, false);
+      l = opGet (left, 0, false, true);
       if (*l == '@')
         emitcode ("mov", "a%s,%s", preg->name, l);
       else
@@ -11098,10 +11524,10 @@ genPagedPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iC
     }
   else
     {
-      rname = opGet (left, 0, FALSE, FALSE);
+      rname = opGet (left, 0, false, false);
     }
 
-  aopOp (result, ic, TRUE);
+  aopOp (result, ic, true);
 
   /* if bitfield then unpack the bits */
   if (IS_BITFIELD (retype))
@@ -11149,12 +11575,12 @@ genPagedPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iC
     }
 
   /* done */
-  freeAsmop (result, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
   if (aop)
     {
-      freeAsmop (NULL, aop, ic, TRUE);
+      freeAsmop (NULL, aop, ic, true);
     }
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (left, NULL, ic, true);
 
   if (ifx && !ifx->generated)
     {
@@ -11177,15 +11603,17 @@ genFarPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCod
 
   D (emitcode (";", "genFarPointerGet"));
 
-  aopOp (left, ic, FALSE);
-  loadDptrFromOperand (left, FALSE);
+  aopOp (left, ic, false);
+  loadDptrFromOperand (left, false);
 
   /* so dptr now contains the address */
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
 
-  /* if bit then unpack */
+  /* if bitfield then unpack the bits */
   if (IS_BITFIELD (retype))
-    ifxCond = genUnpackBits (result, "dptr", FPOINTER, ifx);
+    {
+      ifxCond = genUnpackBits (result, "dptr", FPOINTER, ifx);
+    }
   else
     {
       size = AOP_SIZE (result);
@@ -11213,8 +11641,8 @@ genFarPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCod
       genIfxJump (ifx, ifxCond, left, NULL, result, ic->next);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11229,13 +11657,13 @@ genCodePointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
 
   D (emitcode (";", "genCodePointerGet"));
 
-  aopOp (left, ic, FALSE);
-  loadDptrFromOperand (left, FALSE);
+  aopOp (left, ic, false);
+  loadDptrFromOperand (left, false);
 
   /* so dptr now contains the address */
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
 
-  /* if bit then unpack */
+  /* if bitfield then unpack the bits */
   if (IS_BITFIELD (retype))
     ifxCond = genUnpackBits (result, "dptr", CPOINTER, ifx);
   else
@@ -11266,8 +11694,8 @@ genCodePointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCo
       genIfxJump (ifx, ifxCond, left, NULL, result, ic->next);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11282,13 +11710,13 @@ genGenPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCod
 
   D (emitcode (";", "genGenPointerGet"));
 
-  aopOp (left, ic, FALSE);
-  loadDptrFromOperand (left, TRUE);
+  aopOp (left, ic, false);
+  loadDptrFromOperand (left, true);
 
   /* so dptr-b now contains the address */
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
 
-  /* if bit then unpack */
+  /* if bitfield then unpack the bits */
   if (IS_BITFIELD (retype))
     {
       ifxCond = genUnpackBits (result, "dptr", GPOINTER, ifx);
@@ -11320,8 +11748,8 @@ genGenPointerGet (operand * left, operand * result, iCode * ic, iCode * pi, iCod
       genIfxJump (ifx, ifxCond, left, NULL, result, ic->next);
     }
 
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (left, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11364,8 +11792,7 @@ genPointerGet (iCode * ic, iCode * pi, iCode * ifx)
       type = operandType (left);
       p_type = DCL_TYPE (type);
     }
-  /* now that we have the pointer type we assign
-     the pointer values */
+  /* now that we have the pointer type we assign the pointer values */
   switch (p_type)
     {
     case POINTER:
@@ -11391,6 +11818,111 @@ genPointerGet (iCode * ic, iCode * pi, iCode * ifx)
     }
 }
 
+
+/*-----------------------------------------------------------------*/
+/* genPackDBits - generates code for packed bit storage in data    */
+/*-----------------------------------------------------------------*/
+static void
+genPackDBits (operand * result, operand * right)
+{
+  int offset = 0;               /* source byte offset */
+  int rlen = 0;                 /* remaining bitfield length */
+  unsigned blen;                /* bitfield length */
+  unsigned bstr;                /* bitfield starting bit within byte */
+  unsigned long long  litval;   /* source literal value (if AOP_LIT) */
+  unsigned char mask;           /* bitmask within current byte */
+  sym_link * etype = operandType (result)->next;
+
+  D (emitcode (";", "genPackDBits"));
+
+  blen = SPEC_BLEN (etype);
+  bstr = SPEC_BSTR (etype);
+
+  char *dname = Safe_strdup (opGet (result, 0, false, true) + 1);   //remove #
+
+  /* If the bitfield length is less than a byte */
+  if (blen < 8)
+    {
+      mask = ((unsigned char) (0xFF << (blen + bstr)) | (unsigned char) (0xFF >> (8 - bstr)));
+
+      if (AOP_TYPE (right) == AOP_LIT)
+        {
+          /* Case with a bitfield length <8 and literal source */
+          litval = ullFromVal (AOP (right)->aopu.aop_lit);
+          litval <<= bstr;
+          litval &= (~mask) & 0xff;
+          if ((mask | litval) != 0xff)
+            emitcode ("anl", "%s,#!constbyte", dname, (unsigned)mask);
+          if (litval)
+            emitcode ("orl", "%s,#!constbyte", dname, (unsigned)litval);
+        }
+      else if (blen == 1)
+        {
+          /* Case with a bitfield length == 1 and no generic pointer */
+          if (AOP_TYPE (right) == AOP_CRY)
+            emitcode ("mov", "c,%s", AOP (right)->aopu.aop_dir);
+          else
+            {
+              MOVA (opGet (right, 0, false, false));
+              emitcode ("rrc", "a");
+            }
+          emitcode ("mov", "a,%s", dname);
+          emitcode ("mov", "acc.%d,c", bstr);
+          emitcode ("mov", "%s,a", dname);
+        }
+      else
+        {
+          /* Case with a bitfield length < 8 and arbitrary source */
+          MOVA (opGet (right, 0, false, false));
+          /* shift and mask source value */
+          AccLsh (bstr);
+          emitcode ("anl", "a,#!constbyte", (unsigned)((~mask) & 0xffu));
+          emitcode ("anl", "%s,#!constbyte", dname, (unsigned)mask);
+          emitcode ("orl", "%s,a", dname);
+        }
+      Safe_free (dname);
+      return;
+    }
+
+  /* Bit length is greater than 7 bits. In this case, copy  */
+  /* all except the partial byte at the end                 */
+  if (blen >= 8)
+    {
+      for (rlen = blen; rlen >= 8; rlen -= 8)
+        {
+          emitcode ("mov", "(%s + %d),%s", dname, offset, opGet (right, offset, false, false));
+          offset++;
+        }
+    }
+
+  /* If there was a partial byte at the end */
+  if (rlen)
+    {
+      mask = (((unsigned char) - 1 << rlen) & 0xff);
+
+      if (AOP_TYPE (right) == AOP_LIT)
+        {
+          /* Case with partial byte and literal source */
+          litval = ullFromVal (AOP (right)->aopu.aop_lit);
+          litval >>= (blen - rlen);
+          litval &= (~mask) & 0xff;
+          if ((mask | litval) != 0xff)
+            emitcode ("anl", "(%s + %d),#!constbyte", dname, offset, (unsigned)mask);
+          if (litval)
+            emitcode ("orl", "(%s + %d),#!constbyte", dname, offset, (unsigned)litval);
+        }
+      else
+        {
+          /* Case with partial byte and arbitrary source */
+          MOVA (opGet (right, blen / 8, false, false));
+          /* mask source value */
+          emitcode ("anl", "a,#!constbyte", (unsigned)((~mask) & 0xffu));
+          emitcode ("anl", "(%s + %d),#!constbyte", dname, offset, (unsigned)mask);
+          emitcode ("orl", "(%s + %d),a", dname, offset);
+        }
+    }
+  Safe_free (dname);
+}
 
 /*-----------------------------------------------------------------*/
 /* genPackBits - generates code for packed bit storage             */
@@ -11421,7 +11953,7 @@ genPackBits (sym_link * etype, operand * right, const char *rname, int p_type)
           litval = ullFromVal (AOP (right)->aopu.aop_lit);
           litval <<= bstr;
           litval &= (~mask) & 0xff;
-          emitPtrByteGet (rname, p_type, FALSE);
+          emitPtrByteGet (rname, p_type, false);
           if ((mask | litval) != 0xff)
             emitcode ("anl", "a,#!constbyte", (unsigned)mask);
           if (litval)
@@ -11436,24 +11968,24 @@ genPackBits (sym_link * etype, operand * right, const char *rname, int p_type)
                 emitcode ("mov", "c,%s", AOP (right)->aopu.aop_dir);
               else
                 {
-                  MOVA (opGet (right, 0, FALSE, FALSE));
+                  MOVA (opGet (right, 0, false, false));
                   emitcode ("rrc", "a");
                 }
-              emitPtrByteGet (rname, p_type, FALSE);
+              emitPtrByteGet (rname, p_type, false);
               emitcode ("mov", "acc.%d,c", bstr);
             }
           else
             {
               bool pushedB;
               /* Case with a bitfield length < 8 and arbitrary source */
-              MOVA (opGet (right, 0, FALSE, FALSE));
+              MOVA (opGet (right, 0, false, false));
               /* shift and mask source value */
               AccLsh (bstr);
               emitcode ("anl", "a,#!constbyte", (unsigned)((~mask) & 0xffu));
 
               pushedB = pushB ();
               /* transfer A to B and get next byte */
-              emitPtrByteGet (rname, p_type, TRUE);
+              emitPtrByteGet (rname, p_type, true);
 
               emitcode ("anl", "a,#!constbyte", (unsigned)mask);
               emitcode ("orl", "a,b");
@@ -11472,7 +12004,7 @@ genPackBits (sym_link * etype, operand * right, const char *rname, int p_type)
   /* all except the partial byte at the end                 */
   for (rlen = blen; rlen >= 8; rlen -= 8)
     {
-      emitPtrByteSet (rname, p_type, opGet (right, offset++, FALSE, TRUE));
+      emitPtrByteSet (rname, p_type, opGet (right, offset++, false, true));
       if (rlen > 8)
         emitcode ("inc", "%s", rname);
     }
@@ -11488,7 +12020,7 @@ genPackBits (sym_link * etype, operand * right, const char *rname, int p_type)
           litval = ullFromVal (AOP (right)->aopu.aop_lit);
           litval >>= (blen - rlen);
           litval &= (~mask) & 0xff;
-          emitPtrByteGet (rname, p_type, FALSE);
+          emitPtrByteGet (rname, p_type, false);
           if ((mask | litval) != 0xff)
             emitcode ("anl", "a,#!constbyte", (unsigned)mask);
           if (litval)
@@ -11498,12 +12030,12 @@ genPackBits (sym_link * etype, operand * right, const char *rname, int p_type)
         {
           bool pushedB;
           /* Case with partial byte and arbitrary source */
-          MOVA (opGet (right, offset++, FALSE, FALSE));
+          MOVA (opGet (right, offset++, false, false));
           emitcode ("anl", "a,#!constbyte", (unsigned)((~mask) & 0xffu));
 
           pushedB = pushB ();
           /* transfer A to B and get next byte */
-          emitPtrByteGet (rname, p_type, TRUE);
+          emitPtrByteGet (rname, p_type, true);
 
           emitcode ("anl", "a,#!constbyte", (unsigned)mask);
           emitcode ("orl", "a,b");
@@ -11571,7 +12103,8 @@ genLiteralAssign (operand * result, operand * right, int size, bool (*output_fn)
       int clr_num_bytes_saved = -1 +    /* size of clr a */
                                 (int) ((((lit >> 0) & 0xff) == 0) && (size >= 1)) +
                                 (int) ((((lit >> 8) & 0xff) == 0) && (size >= 2)) +
-                                (int) ((((lit >> 16) & 0xff) == 0) && (size >= 3)) + (int) ((((lit >> 24) & 0xff) == 0) && (size >= 4));
+                                (int) ((((lit >> 16) & 0xff) == 0) && (size >= 3)) +
+                                (int) ((((lit >> 24) & 0xff) == 0) && (size >= 4));
 
       /* mov a,#something needs two extra bytes. If three bytes are identical it starts to pay off */
       int mov_num_bytes_saved = -2 +    /* size of mov a,#something */
@@ -11604,8 +12137,8 @@ genLiteralAssign (operand * result, operand * right, int size, bool (*output_fn)
           if ((lit & 0xff) != accumulator_value)
             {
               accumulator_value = lit & 0xff;
-//              emitcode ("mov", "a,%s", opGet (right, offset, FALSE, FALSE));
-              MOVA (opGet (right, offset, FALSE, FALSE));
+//              emitcode ("mov", "a,%s", opGet (right, offset, false, false));
+              MOVA (opGet (right, offset, false, false));
             }
         }
 
@@ -11618,7 +12151,7 @@ genLiteralAssign (operand * result, operand * right, int size, bool (*output_fn)
       else
         {
           /* otherwise use the normal path that should always work */
-          char *r = Safe_strdup (opGet (right, offset, FALSE, FALSE));
+          char *r = Safe_strdup (opGet (right, offset, false, false));
           output_fn (result, r, offset);
           Safe_free (r);
         }
@@ -11631,13 +12164,13 @@ genLiteralAssign (operand * result, operand * right, int size, bool (*output_fn)
 }
 
 /*-----------------------------------------------------------------*/
-/* dataPut - puts a string for a aop and indicates if acc is in use */
+/* litPut - puts a string for a aop and indicates if acc is in use */
 /*-----------------------------------------------------------------*/
 static bool
 litPut (operand * result, const char *s, int offset)
 {
-  emitcode ("mov", "(%s + %d),%s", opGet (result, 0, FALSE, TRUE) + 1, offset, s);
-  return FALSE;
+  emitcode ("mov", "(%s + %d),%s", opGet (result, 0, false, true) + 1, offset, s);
+  return false;
 }
 
 /*-----------------------------------------------------------------*/
@@ -11650,17 +12183,21 @@ genDataPointerSet (operand * right, operand * result, iCode * ic)
 
   D (emitcode (";", "genDataPointerSet"));
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   size = max (AOP_SIZE (right), AOP_SIZE (result));
-  if ((size > 1) && IS_OP_LITERAL (right))
+  /* if bitfield then pack the bits */
+  if (IS_BITVAR (operandType (result)->next))
+    {
+      genPackDBits (result, right);
+    }
+  else if ((size > 1) && IS_OP_LITERAL (right))
     {
       genLiteralAssign (result, right, size, litPut);
     }
   else
     {
-      //remove #
-      char *l = Safe_strdup (opGet (result, 0, FALSE, TRUE) + 1);      //remove #
+      char *l = Safe_strdup (opGet (result, 0, false, true) + 1);   //remove #
       for (offset = 0; offset < size; offset++)
         {
           struct dbuf_s dbuf;
@@ -11670,14 +12207,14 @@ genDataPointerSet (operand * right, operand * result, iCode * ic)
             dbuf_printf (&dbuf, "(%s + %d)", l, offset);
           else
             dbuf_append_str (&dbuf, l);
-          emitcode ("mov", "%s,%s", dbuf_c_str (&dbuf), opGet (right, offset, FALSE, FALSE));
+          emitcode ("mov", "%s,%s", dbuf_c_str (&dbuf), opGet (right, offset, false, false));
           dbuf_destroy (&dbuf);
         }
       Safe_free (l);
     }
 
-  freeAsmop (right, NULL, ic, TRUE);
-  freeAsmop (result, NULL, ic, TRUE);
+  freeAsmop (right, NULL, ic, true);
+  freeAsmop (result, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11689,16 +12226,14 @@ genNearPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
   asmop *aop = NULL;
   reg_info *preg = NULL;
   const char *rname;
-  bool bit_field = IS_BITVAR (operandType (result)->next);
   sym_link *ptype = operandType (result);
 
   D (emitcode (";", "genNearPointerSet"));
 
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
 
-  /* if the result is rematerializable &
-     in data space & not a bit variable */
-  if (AOP_TYPE (result) == AOP_IMMD && DCL_TYPE (ptype) == POINTER && !bit_field)
+  /* if the result is rematerializable & in data space */
+  if (AOP_TYPE (result) == AOP_IMMD && DCL_TYPE (ptype) == POINTER)
     {
       genDataPointerSet (right, result, ic);
       return;
@@ -11711,7 +12246,7 @@ genNearPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
       if (IS_AOP_PREG (result))
         {
           // Aha, it is a pointer, just in disguise.
-          rname = opGet (result, 0, FALSE, FALSE);
+          rname = opGet (result, 0, false, false);
           if (EQ (rname, "a"))
             {
               // It's in pdata or on xstack
@@ -11733,22 +12268,24 @@ genNearPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
         {
           /* otherwise get a free pointer register */
           aop = newAsmop (0);
-          preg = getFreePtr (ic, aop, FALSE);
-          emitcode ("mov", "%s,%s", preg->name, opGet (result, 0, FALSE, TRUE));
+          preg = getFreePtr (ic, aop, false);
+          emitcode ("mov", "%s,%s", preg->name, opGet (result, 0, false, true));
           rname = preg->name;
         }
     }
   else
     {
-      rname = opGet (result, 0, FALSE, FALSE);
+      rname = opGet (result, 0, false, false);
     }
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   rname = Safe_strdup (rname);
-  /* if bit-field then pack the bits */
-  if (bit_field)
-    genPackBits (operandType (result)->next, right, rname, POINTER);
+  /* if bitfield then pack the bits */
+  if (IS_BITVAR (operandType (result)->next))
+    {
+      genPackBits (operandType (result)->next, right, rname, IPOINTER);
+    }
   else
     {
       /* we can just get the values */
@@ -11757,7 +12294,7 @@ genNearPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
       while (size--)
         {
-          const char *l = opGet (right, offset, FALSE, TRUE);
+          const char *l = opGet (right, offset, false, true);
           if ((*l == '@') || (EQ (l, "acc")))
             {
               MOVA (l);
@@ -11814,7 +12351,7 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
   D (emitcode (";", "genPagedPointerSet"));
 
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
 
   /* if the value is already in a pointer register
      then don't need anything more */
@@ -11823,7 +12360,7 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
       if (IS_AOP_PREG (result))
         {
           // Aha, it is a pointer, just in disguise.
-          rname = opGet (result, 0, FALSE, FALSE);
+          rname = opGet (result, 0, false, false);
           if (AOP (result)->paged && EQ (rname, "a"))
             {
               rname = AOP (result)->aopu.aop_ptr->name;
@@ -11843,22 +12380,24 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
         {
           /* otherwise get a free pointer register */
           aop = newAsmop (0);
-          preg = getFreePtr (ic, aop, FALSE);
-          emitcode ("mov", "%s,%s", preg->name, opGet (result, 0, FALSE, TRUE));
+          preg = getFreePtr (ic, aop, false);
+          emitcode ("mov", "%s,%s", preg->name, opGet (result, 0, false, true));
           rname = preg->name;
         }
     }
   else
     {
-      rname = opGet (result, 0, FALSE, FALSE);
+      rname = opGet (result, 0, false, false);
     }
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   rname = Safe_strdup (rname);
-  /* if bit-field then pack the bits */
-  if (IS_BITFIELD (operandType (result)->next))
-    genPackBits (operandType (result)->next, right, rname, PPOINTER);
+  /* if bitfield then pack the bits */
+  if (IS_BITVAR (operandType (result)->next))
+    {
+      genPackBits (operandType (result)->next, right, rname, PPOINTER);
+    }
   else
     {
       /* we can just get the values */
@@ -11867,7 +12406,7 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
       while (size--)
         {
-          MOVA (opGet (right, offset, FALSE, TRUE));
+          MOVA (opGet (right, offset, false, true));
           emitcode ("movx", "@%s,a", rname);
           if (size || pi)
             emitcode ("inc", "%s", rname);
@@ -11880,7 +12419,7 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
     {
       if (pi)
         opPut(result, rname, 0);
-      freeAsmop (NULL, aop, ic, TRUE);
+      freeAsmop (NULL, aop, ic, true);
     }
   else
     {
@@ -11901,8 +12440,8 @@ genPagedPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
   /* done */
   if (pi)
     pi->generated = 1;
-  freeAsmop (right, NULL, ic, TRUE);
-  freeAsmop (result, NULL, ic, TRUE);
+  freeAsmop (right, NULL, ic, true);
+  freeAsmop (result, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11915,15 +12454,17 @@ genFarPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
   D (emitcode (";", "genFarPointerSet"));
 
-  aopOp (result, ic, FALSE);
-  loadDptrFromOperand (result, FALSE);
+  aopOp (result, ic, false);
+  loadDptrFromOperand (result, false);
 
   /* so dptr now contains the address */
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
-  /* if bit-field then pack */
+  /* if bitfield then pack the bits */
   if (IS_BITVAR (operandType (result)->next))
-    genPackBits (operandType (result)->next, right, "dptr", FPOINTER);
+    {
+      genPackBits (operandType (result)->next, right, "dptr", FPOINTER);
+    }
   else
     {
       size = AOP_SIZE (right);
@@ -11931,7 +12472,7 @@ genFarPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
       while (size--)
         {
-          MOVA (opGet (right, offset, FALSE, FALSE));
+          MOVA (opGet (right, offset, false, false));
           if (offset++ > 0)
             emitcode ("inc", "dptr");
           emitcode ("movx", "@dptr,a");
@@ -11945,8 +12486,8 @@ genFarPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
       opPut(result, "dph", 1);
       pi->generated = 1;
     }
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -11958,13 +12499,13 @@ genGenPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
   int size, offset;
   D (emitcode (";", "genGenPointerSet"));
 
-  aopOp (result, ic, FALSE);
-  loadDptrFromOperand (result, TRUE);
+  aopOp (result, ic, false);
+  loadDptrFromOperand (result, true);
 
   /* so dptr-b now contains the address */
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
-  /* if bit-field then unpack */
+  /* if bitfield then pack the bits */
   if (IS_BITVAR (operandType (result)->next))
     {
       genPackBits (operandType (result)->next, right, "dptr", GPOINTER);
@@ -11976,7 +12517,7 @@ genGenPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
 
       while (size--)
         {
-          MOVA (opGet (right, offset++, FALSE, FALSE));
+          MOVA (opGet (right, offset++, false, false));
           emitcode ("lcall", "__gptrput");
           if (size || pi)
             emitcode ("inc", "dptr");
@@ -11989,8 +12530,8 @@ genGenPointerSet (operand * right, operand * result, iCode * ic, iCode * pi)
       opPut(result, "dph", 1);
       pi->generated = 1;
     }
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12075,7 +12616,7 @@ genIfx (iCode * ic, iCode * popIc)
 
   D (emitcode (";", "genIfx"));
 
-  aopOp (cond, ic, FALSE);
+  aopOp (cond, ic, false);
 
   /* get the value into acc */
   if (AOP_TYPE (cond) != AOP_CRY)
@@ -12090,7 +12631,7 @@ genIfx (iCode * ic, iCode * popIc)
     }
 
   /* the result is now in the accumulator or a directly addressable bit */
-  freeAsmop (cond, NULL, ic, TRUE);
+  freeAsmop (cond, NULL, ic, true);
 
   /* if the condition is a bit variable */
   if (isbit && dup)
@@ -12121,25 +12662,25 @@ genAddrOf (iCode * ic)
 
   D (emitcode (";", "genAddrOf"));
 
-  aopOp (IC_RESULT (ic), ic, FALSE);
+  aopOp (IC_RESULT (ic), ic, false);
 
   /* if the operand is on the stack then we
      need to get the stack offset of this
      variable */
   if (sym->onStack)
     {
-      int stack_offset = stackoffset (sym);
+      const int stack_offset = stackoffset (sym);
 
       /* if it has an offset then we need to compute it */
       if (stack_offset)
         {
-          if ((abs (stack_offset) == 1) && !AOP_NEEDSACC (IC_RESULT (ic)) && !isOperandVolatile (IC_RESULT (ic), FALSE))
+          if ((abs (stack_offset) == 1) && !AOP_NEEDSACC (IC_RESULT (ic)) && !isOperandVolatile (IC_RESULT (ic), false))
             {
               opPut(IC_RESULT (ic), SYM_BP (sym), 0);
               if (stack_offset > 0)
-                emitcode ("inc", "%s", opGet (IC_RESULT (ic), LSB, FALSE, FALSE));
+                emitcode ("inc", "%s", opGet (IC_RESULT (ic), LSB, false, false));
               else
-                emitcode ("dec", "%s", opGet (IC_RESULT (ic), LSB, FALSE, FALSE));
+                emitcode ("dec", "%s", opGet (IC_RESULT (ic), LSB, false, false));
             }
           else
             {
@@ -12150,7 +12691,7 @@ genAddrOf (iCode * ic)
         }
       else
         {
-          /* we can just move _bp */
+          /* we can just move bp */
           opPut(IC_RESULT (ic), SYM_BP (sym), 0);
         }
       /* fill the result with zero */
@@ -12189,13 +12730,13 @@ genAddrOf (iCode * ic)
       struct dbuf_s dbuf;
 
       dbuf_init (&dbuf, 128);
-      dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (getSpec (operandType (IC_LEFT (ic)))), NULL, NULL));
+      dbuf_printf (&dbuf, "#0x%02x", pointerTypeToGPByte (pointerCode (IC_LEFT (ic)), NULL, NULL));
       opPut(IC_RESULT (ic), dbuf_c_str (&dbuf), GPTRSIZE - 1);
       dbuf_destroy (&dbuf);
     }
 
 release:
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12212,20 +12753,20 @@ genFarFarAssign (operand * result, operand * right, iCode * ic)
   /* first push the right side on to the stack */
   while (size--)
     {
-      MOVA (opGet (right, offset++, FALSE, FALSE));
+      MOVA (opGet (right, offset++, false, false));
       emitpush ("acc");
     }
 
-  freeAsmop (right, NULL, ic, FALSE);
+  freeAsmop (right, NULL, ic, false);
   /* now assign DPTR to result */
-  aopOp (result, ic, FALSE);
+  aopOp (result, ic, false);
   size = AOP_SIZE (result);
   while (size--)
     {
       emitpop ("acc");
       opPut(result, "a", --offset);
     }
-  freeAsmop (result, NULL, ic, FALSE);
+  freeAsmop (result, NULL, ic, false);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12243,10 +12784,10 @@ genAssign (iCode * ic)
   right = IC_RIGHT (ic);
 
   /* if they are the same */
-  if (operandsEqu (result, right) && !isOperandVolatile (result, FALSE) && !isOperandVolatile (right, FALSE))
+  if (operandsEqu (result, right) && !isOperandVolatile (result, false) && !isOperandVolatile (right, false))
     return;
 
-  aopOp (right, ic, FALSE);
+  aopOp (right, ic, false);
 
   /* special case both in far space */
   if (AOP_TYPE (right) == AOP_DPTR && IS_TRUE_SYMOP (result) && isOperandInFarSpace (result))
@@ -12255,10 +12796,10 @@ genAssign (iCode * ic)
       return;
     }
 
-  aopOp (result, ic, TRUE);
+  aopOp (result, ic, true);
 
   /* if they are the same registers */
-  if (sameRegs (AOP (right), AOP (result)) && !isOperandVolatile (result, FALSE) && !isOperandVolatile (right, FALSE))
+  if (sameRegs (AOP (right), AOP (result)) && !isOperandVolatile (result, false) && !isOperandVolatile (right, false))
     goto release;
 
   /* if the result is a bit */
@@ -12274,7 +12815,7 @@ genAssign (iCode * ic)
   size = getDataSize (result);
 
   if ((size > 1) && (AOP_TYPE (result) != AOP_REG) &&   /* for registers too? (regression test passes) */
-      (AOP_TYPE (right) == AOP_LIT) && !aopPutUsesAcc (result->aop, opGet (right, 0, FALSE, FALSE), 0))
+      (AOP_TYPE (right) == AOP_LIT) && !aopPutUsesAcc (result->aop, opGet (right, 0, false, false), 0))
     {
       genLiteralAssign (result, right, size, opPut);
     }
@@ -12298,15 +12839,15 @@ genAssign (iCode * ic)
               if (result->aop->aopu.aop_reg[i]->rIdx == right->aop->aopu.aop_reg[offset]->rIdx)
                 wassert (0);
 
-          opPut(result, opGet (right, offset, FALSE, FALSE), offset);
+          opPut(result, opGet (right, offset, false, false), offset);
           offset++;
         }
     }
   adjustArithmeticResult (ic);
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12319,7 +12860,7 @@ genJumpTab (iCode * ic)
   symbol *jtab, *jtablo, *jtabhi;
   unsigned int count;
   const char *l;
-  bool useB = FALSE;
+  bool useB = false;
 
   D (emitcode (";", "genJumpTab"));
 
@@ -12335,9 +12876,9 @@ genJumpTab (iCode * ic)
       /* Peephole may not convert ljmp to sjmp or ret
          labelIsReturnOnly & labelInRange must check
          currPl->ic->op != JUMPTABLE */
-      aopOp (cond, ic, FALSE);
+      aopOp (cond, ic, false);
       /* get the condition into accumulator */
-      l = opGet (cond, 0, FALSE, FALSE);
+      l = opGet (cond, 0, false, false);
       MOVA (l);
       /* multiply by three */
       if ((AOP_TYPE (cond) == AOP_REG) || (IS_AOP_PREG (cond) && !AOP (cond)->paged && !IS_VOLATILE (operandType (cond))))
@@ -12358,7 +12899,7 @@ genJumpTab (iCode * ic)
               emitcode ("add", "a,acc");
             }
         }
-      freeAsmop (cond, NULL, ic, TRUE);
+      freeAsmop (cond, NULL, ic, true);
 
       jtab = newiTempLabel (NULL);
       emitcode ("mov", "dptr,#!tlabel", labelKey2num (jtab->key));
@@ -12381,8 +12922,8 @@ genJumpTab (iCode * ic)
 
       /* get the condition into accumulator.
          Using b as temporary storage, if register push/pop is needed */
-      aopOp (cond, ic, FALSE);
-      l = opGet (cond, 0, FALSE, FALSE);
+      aopOp (cond, ic, false);
+      l = opGet (cond, 0, false, false);
       if ((AOP_TYPE (cond) == AOP_R0 && _G.r0Pushed) ||
           (AOP_TYPE (cond) == AOP_R1 && _G.r1Pushed) ||
           EQ (l, "a") || EQ (l, "acc") ||
@@ -12393,9 +12934,9 @@ genJumpTab (iCode * ic)
           wassertl (!BINUSE, "B was in use");
           MOVB (l);
           l = "b";
-          useB = TRUE;
+          useB = true;
         }
-      freeAsmop (cond, NULL, ic, TRUE);
+      freeAsmop (cond, NULL, ic, true);
       MOVA (l);
       if (count <= 125)
         {
@@ -12472,11 +13013,8 @@ genCast (iCode * ic)
   if (operandsEqu (result, right))
     return;
 
-  aopOp (right, ic, FALSE);
-  aopOp (result, ic, TRUE);
-
-  unsigned topbytemask = (IS_BITINT (ctype) && (SPEC_BITINTWIDTH (ctype) % 8)) ?
-    (0xff >> (8 - SPEC_BITINTWIDTH (ctype) % 8)) : 0xff;
+  aopOp (right, ic, false);
+  aopOp (result, ic, true);
 
   right_boolean = IS_BOOLEAN (rtype) || IS_BITFIELD (rtype) &&  SPEC_BLEN (getSpec (rtype)) == 1;
 
@@ -12487,41 +13025,68 @@ genCast (iCode * ic)
       goto release;
     }
 
-  /* if they are the same size : or less */
+  /* if they are the same size or less */
   if (AOP_SIZE (result) <= AOP_SIZE (right))
     {
       bool masktopbyte = IS_BITINT (ctype) && (SPEC_BITINTWIDTH (ctype) % 8) && bitsForType (ctype) < bitsForType (rtype);
 
-      /* if they are in the same place */
-      if (!masktopbyte && sameRegs (AOP (right), AOP (result)))
-        goto release;
-
-      /* if they are in different places then copy */
       size = AOP_SIZE (result);
-      offset = 0;
-      while (size--)
+      /* for all but the last top byte check for overlapping registers */
+      for (offset = size - 2; offset >= 0; offset--)
         {
-          if (!size && masktopbyte)
+          int reg = findOpRegInOtherOp (result, offset, right);
+          if (reg > offset)
             {
-              MOVA (opGet (right, offset, FALSE, FALSE));
-              emitcode ("anl", "a,#!constbyte", topbytemask);
-              if (!SPEC_USIGN (ctype)) // Sign-extend
-                {
-                  symbol *tlbl = newiTempLabel (0);
-                  emitcode ("jnb", "acc.%d,!tlabel", (int)(SPEC_BITINTWIDTH (ctype) % 8 - 1), labelKey2num (tlbl->key));
-                  emitcode ("orl", "a,#!constbyte", ~topbytemask & 0xffu);
-                  emitLabel (tlbl);
-                }
-              opPut(result, "a", offset);
+              D (emitcode (";", "overlapping regs (3)"));
+              emitpush (opGet (right, reg, false, true));
+            }
+        }
+      for (offset = 0; offset <= size - 2; offset++)
+        {
+          int reg = findOpRegInOtherOp (right, offset, result);
+          if (reg >= 0 && reg < offset)
+            {
+              D (emitcode (";", "overlapping regs (4)"));
+              emitpop (opGet (result, offset, false, true));
+            }
+          else if (!sameByte (AOP (result), offset, AOP (right), offset))
+            {
+              opPut (result, opGet (right, offset, false, false), offset);
+            }
+        }
+
+      int reg = findOpRegInOtherOp (right, offset, result);
+      if (masktopbyte)
+        {
+          if (reg >= 0 && reg < offset)
+            {
+              D (emitcode (";", "overlapping regs (5)"));
+              emitpop ("acc");
             }
           else
-            opPut(result, opGet (right, offset, FALSE, FALSE), offset);
-          offset++;
+            {
+              MOVA (opGet (right, offset, false, false));
+            }
+          genMaskExtendSign (!SPEC_USIGN (ctype), SPEC_BITINTWIDTH (ctype) % 8);
+          opPut(result, "a", offset);
         }
+      else
+        {
+          if (reg >= 0 && reg < offset)
+            {
+              D (emitcode (";", "overlapping regs (6)"));
+              emitpop (opGet (result, offset, false, true));
+            }
+          else if (!sameByte (AOP (result), offset, AOP (right), offset))
+            {
+              opPut (result, opGet (right, offset, false, false), offset);
+            }
+        }
+
       goto release;
     }
 
-  /* if the either is of type pointer */
+  /* if either is of type pointer */
   if ((IS_PTR (ctype) || IS_PTR (rtype)) && !IS_INTEGRAL (rtype))
     {
       int p_type;
@@ -12554,7 +13119,7 @@ genCast (iCode * ic)
           offset = 0;
           while (size--)
             {
-              opPut(result, opGet (right, offset, FALSE, FALSE), offset);
+              opPut(result, opGet (right, offset, false, false), offset);
               offset++;
             }
           /* the third byte depending on type */
@@ -12571,7 +13136,7 @@ genCast (iCode * ic)
             if (gpVal == -1)
               {
                 // pointerTypeToGPByte will have warned, just copy.
-                opPut(result, opGet (right, offset, FALSE, FALSE), offset);
+                opPut(result, opGet (right, offset, false, false), offset);
               }
             else
               {
@@ -12600,7 +13165,7 @@ genCast (iCode * ic)
       offset = 0;
       while (size--)
         {
-          opPut(result, opGet (right, offset, FALSE, FALSE), offset);
+          opPut(result, opGet (right, offset, false, false), offset);
           offset++;
         }
       goto release;
@@ -12613,7 +13178,7 @@ genCast (iCode * ic)
   offset = 0;
   while (size--)
     {
-      opPut(result, opGet (right, offset, FALSE, FALSE), offset);
+      opPut(result, opGet (right, offset, false, false), offset);
       offset++;
     }
 
@@ -12622,17 +13187,25 @@ genCast (iCode * ic)
   /* if unsigned or not an integral type */
   if (!IS_SPEC (rtype) || SPEC_USIGN (rtype) || AOP_TYPE (right) == AOP_CRY)
     {
-      while (size--)
+      if (size > 1)
+        {
+          emitcode ("clr", "a");
+          while (size--)
+            opPut(result, "a", offset++);
+        }
+      else
         {
           opPut(result, zero, offset++);
         }
     }
   else
     {
+      unsigned topbytemask = (IS_BITINT (ctype) && (SPEC_BITINTWIDTH (ctype) % 8)) ?
+        (0xff >> (8 - SPEC_BITINTWIDTH (ctype) % 8)) : 0xff;
       bool masktopbyte = IS_BITINT (ctype) && (SPEC_BITINTWIDTH (ctype) % 8) && SPEC_USIGN (ctype);
 
       /* we need to extend the sign :{ */
-      MOVA (opGet (right, AOP_SIZE (right) - 1, FALSE, FALSE));
+      MOVA (opGet (right, AOP_SIZE (right) - 1, false, false));
       emitcode ("rlc", "a");
       emitcode ("subb", "a,acc");
       while (size--)
@@ -12646,8 +13219,8 @@ genCast (iCode * ic)
   /* we are done hurray !!!! */
 
 release:
-  freeAsmop (result, NULL, ic, TRUE);
-  freeAsmop (right, NULL, ic, TRUE);
+  freeAsmop (result, NULL, ic, true);
+  freeAsmop (right, NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12678,14 +13251,14 @@ genDjnz (iCode * ic, iCode * ifx)
 
   /* otherwise we can save BIG */
 
-  popForBranch (ic->next, TRUE);
+  popForBranch (ic->next, true);
 
   D (emitcode (";", "genDjnz"));
 
   lbl = newiTempLabel (NULL);
   lbl1 = newiTempLabel (NULL);
 
-  aopOp (IC_RESULT (ic), ic, FALSE);
+  aopOp (IC_RESULT (ic), ic, false);
 
   if (AOP_NEEDSACC (IC_RESULT (ic)))
     {
@@ -12693,7 +13266,7 @@ genDjnz (iCode * ic, iCode * ifx)
        * the accumulator, we must explicitly write
        * it back after the decrement.
        */
-      const char *rByte = opGet (IC_RESULT (ic), 0, FALSE, FALSE);
+      const char *rByte = opGet (IC_RESULT (ic), 0, false, false);
 
       if (!EQ (rByte, "a"))
         {
@@ -12702,7 +13275,7 @@ genDjnz (iCode * ic, iCode * ifx)
           /* We can just give up; the generated code will be inefficient,
            * but what the hey.
            */
-          freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+          freeAsmop (IC_RESULT (ic), NULL, ic, true);
           return 0;
         }
       emitcode ("dec", "%s", rByte);
@@ -12711,15 +13284,15 @@ genDjnz (iCode * ic, iCode * ifx)
     }
   else if (IS_AOP_PREG (IC_RESULT (ic)))
     {
-      emitcode ("dec", "%s", opGet (IC_RESULT (ic), 0, FALSE, FALSE));
-      MOVA (opGet (IC_RESULT (ic), 0, FALSE, FALSE));
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      emitcode ("dec", "%s", opGet (IC_RESULT (ic), 0, false, false));
+      MOVA (opGet (IC_RESULT (ic), 0, false, false));
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
       ifx->generated = 1;
       emitcode ("jnz", "!tlabel", labelKey2num (lbl->key));
     }
   else
     {
-      emitcode ("djnz", "%s,!tlabel", opGet (IC_RESULT (ic), 0, FALSE, FALSE), labelKey2num (lbl->key));
+      emitcode ("djnz", "%s,!tlabel", opGet (IC_RESULT (ic), 0, false, false), labelKey2num (lbl->key));
     }
   emitcode ("sjmp", "!tlabel", labelKey2num (lbl1->key));
   emitLabel (lbl);
@@ -12727,7 +13300,7 @@ genDjnz (iCode * ic, iCode * ifx)
   emitLabel (lbl1);
 
   if (!ifx->generated)
-    freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+    freeAsmop (IC_RESULT (ic), NULL, ic, true);
   ifx->generated = 1;
   return 1;
 }
@@ -12768,7 +13341,7 @@ genReceive (iCode * ic)
                     emitcode ("mov", "%s,%s", tempRegs[roffset++]->name, argaop->aopu.aop_reg[offset]->name);
                   emitcode ("mov", "a,%s", argaop->aopu.aop_reg[0]->name);
                   _G.accInUse++;
-                  aopOp (IC_RESULT (ic), ic, FALSE);
+                  aopOp (IC_RESULT (ic), ic, false);
                   _G.accInUse--;
                   opPut(IC_RESULT (ic), "a", offset);
                   for (offset = 1; offset < size; offset++)
@@ -12778,11 +13351,12 @@ genReceive (iCode * ic)
             }
           else
             {
-              if (getTempRegs (tempRegs, size, ic) && size <= 4 /* Workaround for issue: For size >= 4, getTempRegs will give us regs in use for param, making us overwrite param bytes still needed */)
+              /* Workaround for issue: For size >= 4, getTempRegs will give us regs in use for param, making us overwrite param bytes still needed */
+              if (getTempRegs (tempRegs, size, ic) && size <= 4)
                 {
                   for (offset = 0; offset < size; offset++)
                     emitcode ("mov", "%s,%s", tempRegs[offset]->name, argaop->aopu.aop_reg[offset]->name);
-                  aopOp (IC_RESULT (ic), ic, FALSE);
+                  aopOp (IC_RESULT (ic), ic, false);
                   for (offset = 0; offset < size; offset++)
                     opPut(IC_RESULT (ic), tempRegs[offset]->name, offset);
                   goto release;
@@ -12795,7 +13369,7 @@ genReceive (iCode * ic)
               emitpush ((!EQ (fReturn[fReturnSizeMCS51 - offset - 1], "a") ? fReturn[fReturnSizeMCS51 - offset - 1] : "acc"));
               offset++;
             }
-          aopOp (IC_RESULT (ic), ic, FALSE);
+          aopOp (IC_RESULT (ic), ic, false);
           size = AOP_SIZE (IC_RESULT (ic));
           offset = 0;
           while (size--)
@@ -12807,7 +13381,7 @@ genReceive (iCode * ic)
       else
         {
           _G.accInUse++;
-          aopOp (IC_RESULT (ic), ic, FALSE);
+          aopOp (IC_RESULT (ic), ic, false);
           _G.accInUse--;
           genMove (ic->result->aop, argaop, true);
         }
@@ -12820,7 +13394,7 @@ genReceive (iCode * ic)
       BitBankUsed = 1;
       if (!reg || reg->rIdx != ic->argreg - 993)
         {
-          aopOp (IC_RESULT (ic), ic, FALSE);
+          aopOp (IC_RESULT (ic), ic, false);
           emitcode ("mov", "c,%s", rb1regs[ic->argreg - 993]);
           outBitC (IC_RESULT (ic));
         }
@@ -12829,7 +13403,7 @@ genReceive (iCode * ic)
     {
       /* other parameters */
       int rb1off;
-      aopOp (IC_RESULT (ic), ic, FALSE);
+      aopOp (IC_RESULT (ic), ic, false);
       rb1off = ic->argreg;
       while (size--)
         {
@@ -12838,7 +13412,7 @@ genReceive (iCode * ic)
     }
 
 release:
-  freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+  freeAsmop (IC_RESULT (ic), NULL, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
@@ -12855,7 +13429,7 @@ genDummyRead (iCode * ic)
   op = IC_RIGHT (ic);
   if (op && IS_SYMOP (op))
     {
-      aopOp (op, ic, FALSE);
+      aopOp (op, ic, false);
 
       /* if the result is a bit */
       if (AOP_TYPE (op) == AOP_CRY)
@@ -12868,18 +13442,18 @@ genDummyRead (iCode * ic)
           offset = 0;
           while (size--)
             {
-              MOVA (opGet (op, offset, FALSE, FALSE));
+              MOVA (opGet (op, offset, false, false));
               offset++;
             }
         }
 
-      freeAsmop (op, NULL, ic, TRUE);
+      freeAsmop (op, NULL, ic, true);
     }
 
   op = IC_LEFT (ic);
   if (op && IS_SYMOP (op))
     {
-      aopOp (op, ic, FALSE);
+      aopOp (op, ic, false);
 
       /* if the result is a bit */
       if (AOP_TYPE (op) == AOP_CRY)
@@ -12892,12 +13466,12 @@ genDummyRead (iCode * ic)
           offset = 0;
           while (size--)
             {
-              MOVA (opGet (op, offset, FALSE, FALSE));
+              MOVA (opGet (op, offset, false, false));
               offset++;
             }
         }
 
-      freeAsmop (op, NULL, ic, TRUE);
+      freeAsmop (op, NULL, ic, true);
     }
 }
 
@@ -12913,12 +13487,12 @@ genCritical (iCode * ic)
 
   if (IC_RESULT (ic))
     {
-      aopOp (IC_RESULT (ic), ic, TRUE);
+      aopOp (IC_RESULT (ic), ic, true);
       opPut(IC_RESULT (ic), one, 0);  /* save old ea in an operand */
       emitcode ("jbc", "ea,!tlabel", labelKey2num (tlbl->key)); /* atomic test & clear */
       opPut(IC_RESULT (ic), zero, 0);
       emitLabel (tlbl);
-      freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RESULT (ic), NULL, ic, true);
     }
   else
     {
@@ -12940,7 +13514,7 @@ genEndCritical (iCode * ic)
 
   if (IC_RIGHT (ic))
     {
-      aopOp (IC_RIGHT (ic), ic, FALSE);
+      aopOp (IC_RIGHT (ic), ic, false);
       if (AOP_TYPE (IC_RIGHT (ic)) == AOP_CRY)
         {
           emitcode ("mov", "c,%s", IC_RIGHT (ic)->aop->aopu.aop_dir);
@@ -12949,11 +13523,11 @@ genEndCritical (iCode * ic)
       else
         {
           if (AOP_TYPE (IC_RIGHT (ic)) != AOP_DUMMY)
-            MOVA (opGet (IC_RIGHT (ic), 0, FALSE, FALSE));
+            MOVA (opGet (IC_RIGHT (ic), 0, false, false));
           emitcode ("rrc", "a");
           emitcode ("mov", "ea,c");
         }
-      freeAsmop (IC_RIGHT (ic), NULL, ic, TRUE);
+      freeAsmop (IC_RIGHT (ic), NULL, ic, true);
     }
   else
     {
@@ -12986,7 +13560,7 @@ gen51Code (iCode * lic)
     }
   /* stack pointer name */
   if (options.useXstack)
-    spname = "_spx";
+    spname = "spx";
   else
     spname = "sp";
 
@@ -13071,7 +13645,7 @@ gen51Code (iCode * lic)
         case IPOP:
         {
           iCode *ifxIc, *popIc;
-          bool CommonRegs = FALSE;
+          bool CommonRegs = false;
 
           /* IPOP happens only when trying to restore a
              spilt live range, if there is an ifx statement
@@ -13284,7 +13858,8 @@ mcs51IsReturned (const char *what)
   if (!retaop)
     return false;
   for (int i = 0; i < retaop->size; i++)
-    if (!strcmp(retaop->aopu.aop_reg[i]->name, what))
+    if (!strcmp(retaop->aopu.aop_reg[i]->name, what) ||
+        !strcmp(retaop->aopu.aop_reg[i]->dname, what))
       return true;
   return false;
 }
@@ -13306,7 +13881,8 @@ mcs51IsRegArg (struct sym_link *ftype, int i, const char *what)
     return true;
 
   for (int i = 0; i < argaop->size; i++)
-    if (!strcmp(argaop->aopu.aop_reg[i]->name, what))
+    if (!strcmp(argaop->aopu.aop_reg[i]->name, what) ||
+        !strcmp(argaop->aopu.aop_reg[i]->dname, what))
       return true;
 
   return false;

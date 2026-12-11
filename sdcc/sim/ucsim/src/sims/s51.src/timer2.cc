@@ -40,7 +40,7 @@ cl_timer2::cl_timer2(class cl_uc *auc, int aid, const char *aid_string,
   mask_TCLK= bmTCLK;
   mask_CP_RL2= bmCP_RL2;
   make_partner(HW_UART, 0);
-  sfr= uc->address_space(MEM_SFR_ID);
+  sfr= ((cl_51core*)uc)->sfr;
   if (features & (t2_down|t2_clock_out))
     {
       cell_t2mod= register_cell(sfr, T2MOD);
@@ -61,20 +61,20 @@ cl_timer2::init(void)
 void
 cl_timer2::added_to_uc(void)
 {
-  class cl_address_space *sfr= uc->address_space(MEM_SFR_ID);
+  class cl_address_space *sfr= ((cl_51core*)uc)->sfr;
   class cl_it_src *is;
   
   uc->it_sources->add(is= new cl_it_src(uc, bmET2,
 					sfr->get_cell(IE), bmET2,
 					sfr->get_cell(T2CON), bmTF2,
 					0x002b, false, false,
-					"timer #2 TF2", 7));
+					"timer #2 TF2", 7, NULL));
   is->init();
   exf2it= new cl_it_src(uc, bmET2,
 			sfr->get_cell(IE), bmET2,
 			sfr->get_cell(T2CON), bmEXF2,
 			0x002b, false, false,
-			"timer #2 EXF2", 7);
+			"timer #2 EXF2", 7, NULL);
   exf2it->init();
   uc->it_sources->add(exf2it);
 }

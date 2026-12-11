@@ -1,12 +1,13 @@
 /*-------------------------------------------------------------------------
   gen.c - source file for code generation for the 68HC08
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
   Bug Fixes - Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
   Hacked for the 68HC08:
-  Copyright (C) 2003, Erik Petrich
+  Copyright (c) 2003, Erik Petrich
   Copyright (c) 2023, Philipp Klaus Krause philipp@colecovision.eu
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -29,16 +30,25 @@
 #define DD(x)
 //#define DD(x) x
 
+#define UNIMPLEMENTED do {wassertl (regalloc_dry_run, "Unimplemented"); regalloc_dry_run_cost += 100;} while(0)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
 #include "common.h"
-#include "hc08.h"
+#include "subport.h"
 #include "ralloc.h"
 #include "gen.h"
 #include "dbuf_string.h"
+
+//#define DBG_MSG (REGALLOC)
+#define DBG_MSG (REGALLOC|TRACEGEN|COST)
+//#define DBG_MSG (REGALLOC|TRACEGEN|REGOPS/*|COST*/)
+//#define DBG_MSG (REGALLOC|TRACEGEN|TRACE_STACK/*|COST*/)
+//#define DBG_MSG (DEBUG_ALL/*|VVDBG*/)
+//#define DBG_MSG ((DEBUG_ALL|VVDBG)&~COST)
 
 extern int allocInfo;
 static int pushReg (reg_info * reg, bool freereg);
@@ -62,11 +72,26 @@ static struct
   short regsinuse;
   set *sendSet;
   int tsxStackPushes;
+  int paramOffset;
 }
 _G;
 
 static asmop *hc08_aop_pass[8];
 static asmop tsxaop;
+
+/* Values larger than 8 bytes are returned through a hidden pointer. */
+static bool
+isBigReturn (sym_link *ftype)
+{
+  return (getSize (ftype->next) > 8);
+}
+
+/* With a big return value, stack parameters are 2 bytes further away. */
+static int
+stackOfsOfSym (const symbol *sym)
+{
+  return (sym->stack + (sym->stack > 0 ? _G.paramOffset : 0));
+}
 
 extern int hc08_ptrRegReq;
 extern int hc08_nRegs;
@@ -108,11 +133,11 @@ static bool regalloc_dry_run;
 static unsigned int regalloc_dry_run_cost;
 
 static void
-emitBranch (char *branchop, symbol * tlbl)
+emitBranch (const char *branchop, const symbol *tlbl)
 {
   if (!regalloc_dry_run)
     emitcode (branchop, "%05d$", labelKey2num (tlbl->key));
-  regalloc_dry_run_cost += (!strcmp(branchop, "jmp") || !strcmp(branchop, "brclr") || !strcmp(branchop, "brset") ? 3 : 2);
+  regalloc_dry_run_cost += (!strcmp (branchop, "jmp") || !strcmp (branchop, "brclr") || !strcmp (branchop, "brset") ? 3 : 2);
 }
 
 /*-----------------------------------------------------------------*/
@@ -551,14 +576,13 @@ adjustStack (int n)
     }
 }
 
-#if DD(1) -1 == 0
-/*--------------------------------------------------------------------------*/
-/* aopName - Return a string with debugging information about an asmop.     */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * Return a string with debugging information about an asmop.
+ *************************************************************************/
 static char *
 aopName (asmop * aop)
 {
-  static char buffer[256];
+  static char buffer[276];
   char *buf = buffer;
 
   if (!aop)
@@ -579,7 +603,7 @@ aopName (asmop * aop)
       sprintf (buf, "EXT(%s)", aop->aopu.aop_dir);
       return buf;
     case AOP_SOF:
-      sprintf (buf, "SOF(%s)", OP_SYMBOL (aop->op)->name);
+      sprintf (buf, "SOF(%s)", aop->op ? OP_SYMBOL (aop->op)->name : "-");
       return buf;
     case AOP_REG:
       sprintf (buf, "REG(%s,%s,%s,%s)",
@@ -597,16 +621,18 @@ aopName (asmop * aop)
 
   return "?";
 }
-#endif
 
-/*--------------------------------------------------------------------------*/
-/* loadRegFromAop - Load register reg from logical offset loffset of aop.   */
-/*                  For multi-byte registers, loffset is of the lsb reg.    */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * Load register reg from logical offset loffset of aop.
+ * For multi-byte registers, loffset is of the lsb reg.
+ *************************************************************************/
 static void
 loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
 {
   int regidx = reg->rIdx;
+
+  emitComment (REGOPS, "      %s (%s, %s, %d)", __func__,
+                     reg->name, aopName (aop), loffset);
 
   if (aop->stacked && aop->stk_aop[loffset])
     {
@@ -614,20 +640,17 @@ loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
       return;
     }
 
-  DD (emitcode ("", ";     loadRegFromAop (%s, %s, %d)", reg->name, aopName (aop), loffset));
-
-#if 0
+#if 1
   /* If operand is volatile, we cannot optimize. */
   if (!aop->op || isOperandVolatile (aop->op, false))
     goto forceload;
-
 
   /* If this register already has this offset of the operand
      then we need only mark it as in use. */
   if (reg->aop && reg->aop->op && aop->op && operandsEqu (reg->aop->op, aop->op) && (reg->aopofs == loffset))
     {
       hc08_useReg (reg);
-      DD (emitcode ("", "; already had correct value for %s", reg->name));
+      emitComment (REGOPS, "  already had correct value for %s", reg->name);
       return;
     }
 
@@ -636,7 +659,7 @@ loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
   if (hc08_reg_h->aop && hc08_reg_h->aop->op && aop->op
       && operandsEqu (hc08_reg_h->aop->op, aop->op) && (hc08_reg_h->aopofs == loffset))
     {
-      DD (emitcode ("", "; found correct value for %s in h", reg->name));
+      emitComment (REGOPS, "  found correct value for %s in h", reg->name);
       transferRegReg (hc08_reg_h, reg, false);
       hc08_useReg (reg);
       return;
@@ -646,7 +669,7 @@ loadRegFromAop (reg_info * reg, asmop * aop, int loffset)
   if (hc08_reg_x->aop && hc08_reg_x->aop->op && aop->op
       && operandsEqu (hc08_reg_x->aop->op, aop->op) && (hc08_reg_x->aopofs == loffset))
     {
-      DD (emitcode ("", "; found correct value for %s in x", reg->name));
+      emitComment (REGOPS, "  found correct value for %s in x", reg->name);
       transferRegReg (hc08_reg_x, reg, false);
       hc08_useReg (reg);
       return;
@@ -674,19 +697,16 @@ forceload:
           else
             loadRegFromConst (reg, 0); /* TODO: handle sign extension */
         }
+      else if (aop->type == AOP_LIT)
+        {
+          loadRegFromConst (reg, byteOfVal (aop->aopu.aop_lit, loffset));
+        }
       else
         {
-          if (aop->type == AOP_LIT)
-            {
-              loadRegFromConst (reg, byteOfVal (aop->aopu.aop_lit, loffset));
-            }
-          else
-            {
-              const char *l = aopAdrStr (aop, loffset, false);
-              emitcode ("lda", "%s", l);
-              regalloc_dry_run_cost += ((aop->type == AOP_DIR || aop->type == AOP_IMMD || aop->type == AOP_LIT) ? 2 : 3);
-              hc08_dirtyReg (reg, false);
-            }
+          const char *l = aopAdrStr (aop, loffset, false);
+          emitcode ("lda", "%s", l);
+          regalloc_dry_run_cost += ((aop->type == AOP_DIR || aop->type == AOP_IMMD || aop->type == AOP_LIT) ? 2 : 3);
+          hc08_dirtyReg (reg, false);
         }
       break;
     case X_IDX:
@@ -943,7 +963,7 @@ loadRegHXAfromAop(asmop * aopH, int ofsH, asmop * aopX, int ofsX, asmop * aopA, 
 /*                   be copied to the original aop location.                */
 /*--------------------------------------------------------------------------*/
 static asmop *
-forceStackedAop (asmop * aop, bool copyOrig)
+forceStackedAop (asmop *aop, bool copyOrig)
 {
   reg_info *reg;
   int loffset;
@@ -989,10 +1009,10 @@ forceStackedAop (asmop * aop, bool copyOrig)
 }
 
 
-/*--------------------------------------------------------------------------*/
-/* storeRegToAop - Store register reg to logical offset loffset of aop.     */
-/*                 For multi-byte registers, loffset is of the lsb reg.     */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * storeRegToAop - Store register reg to logical offset loffset of aop.
+ *                 For multi-byte registers, loffset is of the lsb reg.
+ *************************************************************************/
 static void
 storeRegToAop (reg_info *reg, asmop * aop, int loffset)
 {
@@ -1162,9 +1182,9 @@ storeRegToAop (reg_info *reg, asmop * aop, int loffset)
 #endif
 }
 
-/*--------------------------------------------------------------------------*/
-/* loadRegFromConst - Load register reg from constant c.                    */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * loadRegFromConst - Load register reg from constant c.
+ *************************************************************************/
 static void
 loadRegFromConst (reg_info * reg, int c)
 {
@@ -1326,12 +1346,14 @@ loadRegFromConst (reg_info * reg, int c)
   hc08_useReg (reg);
 }
 
-/*--------------------------------------------------------------------------*/
-/* loadRegFromImm - Load register reg from immediate value c.               */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * loadRegFromImm - Load register reg from immediate value c.
+ *************************************************************************/
 static void
 loadRegFromImm (reg_info * reg, char * c)
 {
+  emitComment (REGOPS, __func__ );
+
   if (*c == '#')
     c++;
   switch (reg->rIdx)
@@ -1380,12 +1402,15 @@ loadRegFromImm (reg_info * reg, char * c)
   hc08_useReg (reg);
 }
 
-/*--------------------------------------------------------------------------*/
-/* storeConstToAop- Store constant c to logical offset loffset of asmop aop.*/
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * storeConstToAop - Store constant c to logical offset loffset of
+ *                   asmop aop.
+ *************************************************************************/
 static void
 storeConstToAop (int c, asmop * aop, int loffset)
 {
+  emitComment (REGOPS, __func__ );
+
   if (aop->stacked && aop->stk_aop[loffset])
     {
       storeConstToAop (c, aop->stk_aop[loffset], 0);
@@ -1452,12 +1477,18 @@ storeConstToAop (int c, asmop * aop, int loffset)
     }
 }
 
-/*--------------------------------------------------------------------------*/
-/* storeImmToAop- Store immediate value c to logical offset loffset of asmop aop.*/
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * Store immediate value to asmop
+ *
+ * @param c pointer to the immediate value
+ * @param aop pointer to the asmop
+ * @param loffset asmop offset
+ *************************************************************************/
 static void
 storeImmToAop (char *c, asmop * aop, int loffset)
 {
+  emitComment (TRACE_AOP, __func__ );
+
   if (aop->stacked && aop->stk_aop[loffset])
     {
       storeImmToAop (c, aop->stk_aop[loffset], 0);
@@ -1512,21 +1543,21 @@ storeImmToAop (char *c, asmop * aop, int loffset)
     }
 }
 
-
-/*--------------------------------------------------------------------------*/
-/* storeRegSignToUpperAop - If isSigned is true, the sign bit of register   */
-/*                          reg is extended to fill logical offsets loffset */
-/*                          and above of asmop aop. Otherwise, logical      */
-/*                          offsets loffset and above of asmop aop are      */
-/*                          zeroed. reg must be an 8-bit register.          */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * storeRegSignToUpperAop - If isSigned is true, the sign bit of register
+ *                          reg is extended to fill logical offsets loffset
+ *                          and above of asmop aop. Otherwise, logical
+ *                          offsets loffset and above of asmop aop are
+ *                          zeroed. reg must be an 8-bit register.
+ *************************************************************************/
 static void
 storeRegSignToUpperAop (reg_info * reg, asmop * aop, int loffset, bool isSigned)
 {
-//  int regidx = reg->rIdx;
+  emitComment (TRACE_AOP, __func__ );
+
   int size = aop->size;
 
-  if (size <= loffset)
+  if (loffset >= size)
     return;
 
   if (!isSigned)
@@ -1550,11 +1581,11 @@ storeRegSignToUpperAop (reg_info * reg, asmop * aop, int loffset, bool isSigned)
     }
 }
 
-/*--------------------------------------------------------------------------*/
-/* storeRegToFullAop - Store register reg to asmop aop with appropriate     */
-/*                     padding and/or truncation as needed. If isSigned is  */
-/*                     true, sign extension will take place in the padding. */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * storeRegToFullAop - Store register reg to asmop aop with appropriate
+ *                     padding and/or truncation as needed. If isSigned is
+ *                     true, sign extension will take place in the padding.
+ *************************************************************************/
 static void
 storeRegToFullAop (reg_info *reg, asmop *aop, bool isSigned)
 {
@@ -1600,10 +1631,10 @@ storeRegToFullAop (reg_info *reg, asmop *aop, bool isSigned)
     }
 }
 
-/*--------------------------------------------------------------------------*/
-/* transferAopAop - Transfer the value at logical offset srcofs of asmop    */
-/*                  srcaop to logical offset dstofs of asmop dstaop.        */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_transferAopAop - Transfer the value at logical offset srcofs of asmop
+ *                  srcaop to logical offset dstofs of asmop dstaop.
+ *************************************************************************/
 static void
 transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
 {
@@ -1611,6 +1642,8 @@ transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
   reg_info *reg = NULL;
   bool keepreg = false;
   bool afree;
+
+  emitComment (TRACE_AOP, __func__ );
 
   wassert (srcaop && dstaop);
 
@@ -1705,11 +1738,11 @@ accopWithMisc (char *accop, char *param)
     hc08_dirtyReg (hc08_reg_a, false);
 }
 
-/*--------------------------------------------------------------------------*/
-/* accopWithAop - Emit accumulator modifying instruction accop with the     */
-/*                byte at logical offset loffset of asmop aop.              */
-/*                Supports: adc, add, and, bit, cmp, eor, ora, sbc, sub     */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_accopWithAop - Emit accumulator modifying instruction accop with
+ *                the byte at logical offset loffset of asmop aop.
+ *                Supports: adc, and, cmp, eor, ora, sbc
+ *************************************************************************/
 static void
 accopWithAop (char *accop, asmop *aop, int loffset)
 {
@@ -1749,12 +1782,12 @@ accopWithAop (char *accop, asmop *aop, int loffset)
 }
 
 
-/*--------------------------------------------------------------------------*/
-/* rmwWithReg - Emit read/modify/write instruction rmwop with register reg. */
-/*              byte at logical offset loffset of asmop aop. Register reg   */
-/*              must be 8-bit.                                              */
-/*              Supports: com, dec, inc, lsl, lsr, neg, rol, ror            */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_rmwWithReg - Emit read/modify/write instruction rmwop with register reg.
+ *              byte at logical offset loffset of asmop aop. Register reg
+ *              must be 8-bit.
+ *              Supports: com, dec, inc, lsl, lsr, neg, rol, ror
+ *************************************************************************/
 static void
 rmwWithReg (char *rmwop, reg_info * reg)
 {
@@ -1785,11 +1818,11 @@ rmwWithReg (char *rmwop, reg_info * reg)
     }
 }
 
-/*--------------------------------------------------------------------------*/
-/* rmwWithAop - Emit read/modify/write instruction rmwop with the byte at   */
-/*                logical offset loffset of asmop aop.                      */
-/*                Supports: com, dec, inc, lsl, lsr, neg, rol, ror, tst     */
-/*--------------------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_rmwWithAop - Emit read/modify/write instruction rmwop with the byte at
+ *                logical offset loffset of asmop aop.
+ *                Supports: com, dec, inc, lsl, lsr, neg, rol, ror, tst
+ *************************************************************************/
 static void
 rmwWithAop (char *rmwop, asmop * aop, int loffset)
 {
@@ -1867,9 +1900,9 @@ loadRegIndexed (reg_info * reg, int offset, char * rematOfs)
     rematOfs = NULL;
 
   /* force offset to signed 16-bit range */
-  offset &= 0xffff;
-  if (offset & 0x8000)
-    offset = 0x10000 - offset;
+  //offset &= 0xffff;
+  //if (offset & 0x8000)
+  //  offset = 0x10000 - offset;
 
   switch (reg->rIdx)
     {
@@ -1986,9 +2019,9 @@ storeRegIndexed (reg_info * reg, int offset, char * rematOfs)
     rematOfs = NULL;
 
   /* force offset to signed 16-bit range */
-  offset &= 0xffff;
-  if (offset & 0x8000)
-    offset = offset - 0x10000;
+  //offset &= 0xffff;
+  //if (offset & 0x8000)
+  //  offset = offset - 0x10000;
 
   switch (reg->rIdx)
     {
@@ -2058,10 +2091,9 @@ storeRegIndexed (reg_info * reg, int offset, char * rematOfs)
     }
 }
 
-
-/*-----------------------------------------------------------------*/
-/* newAsmop - creates a new asmOp                                  */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * newAsmop - creates a new asmOp
+ *************************************************************************/
 static asmop *
 newAsmop (short type)
 {
@@ -2074,10 +2106,9 @@ newAsmop (short type)
   return aop;
 }
 
-
-/*-----------------------------------------------------------------*/
-/* operandConflictsWithHX - true if operand in h and/or x register */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * operandConflictsWithXY - true if operand in y and/or x register
+ *************************************************************************/
 static bool
 operandConflictsWithHX (operand *op)
 {
@@ -2098,9 +2129,9 @@ operandConflictsWithHX (operand *op)
   return false;
 }
 
-/*-----------------------------------------------------------------*/
-/* operandOnStack - returns True if operand is on the stack        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * operandOnStack - returns True if operand is on the stack
+ *************************************************************************/
 static bool
 operandOnStack(operand *op)
 {
@@ -2108,9 +2139,11 @@ operandOnStack(operand *op)
 
   if (!op || !IS_SYMOP (op))
     return false;
+
   sym = OP_SYMBOL (op);
   if (!sym->isspilt && sym->onStack)
     return true;
+
   if (sym->isspilt)
     {
       sym = sym->usl.spillLoc;
@@ -2120,10 +2153,10 @@ operandOnStack(operand *op)
   return false;
 }
 
-/*-----------------------------------------------------------------*/
-/* tsxUseful - returns True if tsx could help at least two         */
-/*             anticipated stack references                        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * tsxUseful - returns True if tsx could help at least two
+ *             anticipated stack references
+ *************************************************************************/
 static bool
 tsxUseful(iCode *ic)
 {
@@ -2179,10 +2212,9 @@ tsxUseful(iCode *ic)
   return uses>=2;
 }
 
-
-/*-----------------------------------------------------------------*/
-/* aopForSym - for a true symbol                                   */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * aopForSym - for a true symbol
+ *************************************************************************/
 static asmop *
 aopForSym (iCode * ic, symbol * sym, bool result)
 {
@@ -2218,7 +2250,7 @@ aopForSym (iCode * ic, symbol * sym, bool result)
       sym->aop = aop = newAsmop (AOP_SOF);
 //      aop->aopu.aop_dir = sym->rname;
       aop->size = getSize (sym->type);
-      aop->aopu.aop_stk = sym->stack;
+      aop->aopu.aop_stk = stackOfsOfSym (sym);
 
       if (!regalloc_dry_run && hc08_reg_hx->isFree && hc08_reg_hx->aop != &tsxaop)
         {
@@ -2270,9 +2302,9 @@ aopForSym (iCode * ic, symbol * sym, bool result)
   return aop;
 }
 
-/*-----------------------------------------------------------------*/
-/* aopForRemat - rematerializes an object                          */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * aopForRemat - rematerializes an object
+ *************************************************************************/
 static asmop *
 aopForRemat (symbol * sym)
 {
@@ -2334,9 +2366,9 @@ aopForRemat (symbol * sym)
   return aop;
 }
 
-/*-----------------------------------------------------------------*/
-/* regsInCommon - two operands have some registers in common       */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * regsInCommon - two operands have some registers in common
+ *************************************************************************/
 static bool
 regsInCommon (operand * op1, operand * op2)
 {
@@ -2372,9 +2404,9 @@ regsInCommon (operand * op1, operand * op2)
   return false;
 }
 
-/*-----------------------------------------------------------------*/
-/* operandsEqu - equivalent                                        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * operandsEqu - equivalent
+ *************************************************************************/
 static bool
 operandsEqu (operand *op1, operand *op2)
 {
@@ -2410,11 +2442,11 @@ operandsEqu (operand *op1, operand *op2)
   return false;
 }
 
-/*-----------------------------------------------------------------*/
-/* sameRegs - two asmops have the same registers                   */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_sameRegs - two asmops have the same registers
+ *************************************************************************/
 static bool
-sameRegs (asmop *aop1, asmop *aop2)
+sameRegs (const asmop *aop1, const asmop *aop2)
 {
   int i;
 
@@ -2448,9 +2480,9 @@ sameRegs (asmop *aop1, asmop *aop2)
   return false;
 }
 
-/*-----------------------------------------------------------------*/
-/* aopOp - allocates an asmop for an operand  :                    */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * aopOp - allocates an asmop for an operand
+ *************************************************************************/
 static void
 aopOp (operand *op, iCode * ic, bool result)
 {
@@ -2476,7 +2508,7 @@ aopOp (operand *op, iCode * ic, bool result)
       aop->size = getSize (operandType (op));
       aop->op = op;
       if (!result)
-        aop->valinfo = getOperandValinfo (ic, op);
+        aop->valinfo = getOperandValinfo (ic, op, false);
       return;
     }
 
@@ -2510,7 +2542,7 @@ aopOp (operand *op, iCode * ic, bool result)
       op->aop = aop = aopForSym (ic, OP_SYMBOL (op), result);
       aop->op = op;
       if (!result)
-        aop->valinfo = getOperandValinfo (ic, op);
+        aop->valinfo = getOperandValinfo (ic, op, false);
       //printf ("new symbol %s\n", OP_SYMBOL (op)->name);
       //printf (" with size = %d\n", aop->size);
       return;
@@ -2536,7 +2568,7 @@ aopOp (operand *op, iCode * ic, bool result)
       aop->size = 0;
       aop->op = op;
       if (!result)
-        aop->valinfo = getOperandValinfo (ic, op);
+        aop->valinfo = getOperandValinfo (ic, op, false);
       return;
     }
 
@@ -2554,7 +2586,7 @@ aopOp (operand *op, iCode * ic, bool result)
           aop->size = getSize (sym->type);
           aop->op = op;
           if (!result)
-            aop->valinfo = getOperandValinfo (ic, op);
+            aop->valinfo = getOperandValinfo (ic, op, false);
           return;
         }
 
@@ -2572,7 +2604,7 @@ aopOp (operand *op, iCode * ic, bool result)
           aop->size = getSize (sym->type);
           aop->op = op;
           if (!result)
-            aop->valinfo = getOperandValinfo (ic, op);
+            aop->valinfo = getOperandValinfo (ic, op, false);
           return;
         }
 
@@ -2599,7 +2631,7 @@ aopOp (operand *op, iCode * ic, bool result)
           //printf ("spill symbol %s\n", OP_SYMBOL (op)->name);
           //printf (" with size = %d\n", aop->size);
           if (!result)
-            aop->valinfo = getOperandValinfo (ic, op);
+            aop->valinfo = getOperandValinfo (ic, op, false);
           return;
         }
 
@@ -2608,7 +2640,7 @@ aopOp (operand *op, iCode * ic, bool result)
       aop->size = getSize (sym->type);
       aop->op = op;
       if (!result)
-        aop->valinfo = getOperandValinfo (ic, op);
+        aop->valinfo = getOperandValinfo (ic, op, false);
       return;
     }
 
@@ -2628,16 +2660,18 @@ aopOp (operand *op, iCode * ic, bool result)
     aop->regmask |= HC08MASK_REV;
   aop->op = op;
   if (!result)
-    aop->valinfo = getOperandValinfo (ic, op);
+    aop->valinfo = getOperandValinfo (ic, op, false);
 }
 
-/*-----------------------------------------------------------------*/
-/* freeAsmop - free up the asmop given to an operand               */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * m6502_freeAsmop - free up the asmop given to an operand
+ *************************************************************************/
 static void
 freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
 {
   asmop *aop;
+
+  emitComment (TRACE_AOP, "%s", __func__);
 
   if (!op)
     aop = aaop;
@@ -2657,7 +2691,7 @@ freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
       int stackAdjust;
       int loffset;
 
-      DD (emitcode ("", "; freeAsmop restoring stacked %s", aopName (aop)));
+      emitComment (TRACE_AOP, "%s -  restoring stacked %s", __func__, aopName (aop));
       aop->stacked = 0;
       stackAdjust = 0;
       for (loffset = 0; loffset < aop->size; loffset++)
@@ -2685,10 +2719,10 @@ dealloc:
 }
 
 
-/*-----------------------------------------------------------------*/
-/* aopDerefAop - treating the aop parameter as a pointer, return   */
-/*               an asmop for the object it references             */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * aopDerefAop - treating the aop parameter as a pointer, return an asmop
+ *               for the object it references
+ *************************************************************************/
 asmop *
 aopDerefAop (asmop * aop, int offset)
 {
@@ -2698,10 +2732,9 @@ aopDerefAop (asmop * aop, int offset)
   int p_type;
   struct dbuf_s dbuf;
 
-  DD (emitcode ("", ";     aopDerefAop(%s)", aopName (aop)));
+  emitComment (TRACE_AOP, "%s - aop:%s", __func__, aopName (aop));
   if (aop->op)
     {
-
       type = operandType (aop->op);
       etype = getSpec (type);
       /* if op is of type of pointer then it is simple */
@@ -2843,9 +2876,9 @@ aopOpExtToIdx(asmop * result, asmop *left, asmop *right)
 }
 
 
-/*-----------------------------------------------------------------*/
-/* aopAdrStr - for referencing the address of the aop              */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * aopAdrStr - for referencing the address of the aop
+ *************************************************************************/
 /* loffset seems to have a weird meaning here. It seems to be nonzero in some places where one would expect an offset to be zero */
 static const char *
 aopAdrStr (asmop * aop, int loffset, bool bit16)
@@ -2866,6 +2899,9 @@ aopAdrStr (asmop * aop, int loffset, bool bit16)
     case AOP_DUMMY:
       return zero;
 
+    case AOP_REG:
+      return aop->aopu.aop_reg[loffset]->name;
+
     case AOP_IMMD:
       if (loffset)
         {
@@ -2876,9 +2912,16 @@ aopAdrStr (asmop * aop, int loffset, bool bit16)
         }
       else
         sprintf (s, "#%s", aop->aopu.aop_immd);
+
       rs = Safe_calloc (1, strlen (s) + 1);
       strcpy (rs, s);
       return rs;
+
+    case AOP_LIT:
+      if (bit16)
+        return aopLiteralLong (aop->aopu.aop_lit, loffset, 2);
+      else
+        return aopLiteral (aop->aopu.aop_lit, loffset);
 
     case AOP_DIR:
       if (regalloc_dry_run)
@@ -2901,15 +2944,6 @@ aopAdrStr (asmop * aop, int loffset, bool bit16)
       rs = Safe_calloc (1, strlen (s) + 1);
       strcpy (rs, s);
       return rs;
-
-    case AOP_REG:
-      return aop->aopu.aop_reg[loffset]->name;
-
-    case AOP_LIT:
-      if (bit16)
-        return aopLiteralLong (aop->aopu.aop_lit, loffset, 2);
-      else
-        return aopLiteral (aop->aopu.aop_lit, loffset);
 
     case AOP_SOF:
       if (!regalloc_dry_run && hc08_reg_hx->aop == &tsxaop)
@@ -2959,16 +2993,16 @@ getDataSize (operand *op)
 }
 
 
-/*-----------------------------------------------------------------*/
-/* asmopToBool - Emit code to convert an asmop to a boolean.       */
-/*               Result left in A (0=false, 1=true) if ResultInA,  */
-/*               otherwise result left in Z flag (1=false, 0=true) */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * asmopToBool - Emit code to convert an asmop to a boolean.
+ *               Result left in A (0=false, 1=true) if ResultInA,
+ *               otherwise result left in Z flag (1=false, 0=true)
+ *************************************************************************/
 static void
 asmopToBool (asmop *aop, bool resultInA)
 {
   bool isFloat; 
-  symbol *tlbl, *tlbl1;
+  symbol *tlbl;
   int size = aop->size;
   bool needpula = false;
   bool flagsonly = true;
@@ -3099,12 +3133,13 @@ asmopToBool (asmop *aop, bool resultInA)
       break;
     case AOP_LIT:
       /* Higher levels should optimize this case away but let's be safe */
+      wassert (resultInA);
       if (ulFromVal (aop->aopu.aop_lit))
         loadRegFromConst (hc08_reg_a, 1);
       else
         loadRegFromConst (hc08_reg_a, 0);
       hc08_freeReg (hc08_reg_a);
-      break;
+      return;
     default:
       if (size == 1)
         {
@@ -3166,11 +3201,10 @@ asmopToBool (asmop *aop, bool resultInA)
 
   if (resultInA)
     {
-      tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
-
       if (flagsonly)
         {
-          tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
+          tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
+          symbol *tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
           emitBranch ("bne", tlbl1);
           loadRegFromConst (hc08_reg_a, 0);
           emitBranch ("bra", tlbl);
@@ -3178,23 +3212,24 @@ asmopToBool (asmop *aop, bool resultInA)
             emitLabel (tlbl1);
           hc08_dirtyReg (hc08_reg_a, false);
           loadRegFromConst (hc08_reg_a, 1);
+          if (!regalloc_dry_run)
+            emitLabel (tlbl);
         }
       else
         {
-          emitBranch ("beq", tlbl);
-          loadRegFromConst (hc08_reg_a, 1);
+          rmwWithReg ("neg", hc08_reg_a);
+          loadRegFromConst (hc08_reg_a, 0);
+          rmwWithReg ("rol", hc08_reg_a);
         }
-      if (!regalloc_dry_run)
-        emitLabel (tlbl);
       hc08_dirtyReg (hc08_reg_a, false);
       hc08_useReg (hc08_reg_a);
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genCopy - Copy the value from one operand to another            */
-/*           The caller is responsible for aopOp and freeAsmop     */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genCopy - Copy the value from one operand to another
+ *           The caller is responsible for m6502_aopOp and m6502_freeAsmop
+ *************************************************************************/
 static void
 genCopy (operand *result, operand *source)
 {
@@ -3367,15 +3402,15 @@ genCopy (operand *result, operand *source)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genNot - generate code for ! operation                          */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genNot - generate code for ! operation
+ *************************************************************************/
 static void
 genNot (iCode * ic)
 {
   bool needpulla;
 
-  D (emitcode (";     genNot", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign asmOps to operand & result */
   aopOp (IC_LEFT (ic), ic, false);
@@ -3406,7 +3441,7 @@ genCpl (iCode * ic)
   reg_info *reg;
   bool needpullreg;
 
-  D (emitcode (";     genCpl", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign asmOps to operand & result */
   aopOp (IC_LEFT (ic), ic, false);
@@ -3482,7 +3517,7 @@ genUminusFloat (operand * op, operand * result)
   int size, offset = 0;
   bool needpula;
 
-  D (emitcode (";     genUminusFloat", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* for this we just copy and then flip the bit */
 
@@ -3520,7 +3555,7 @@ genUminus (iCode * ic)
     (0xff >> (8 - SPEC_BITINTWIDTH (resulttype) % 8)) : 0xff;
   bool maskedtopbyte = (topbytemask != 0xff);
 
-  D (emitcode (";     genUminus", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign asmops */
   aopOp (IC_LEFT (ic), ic, false);
@@ -3628,14 +3663,16 @@ release:
   freeAsmop (IC_LEFT (ic), NULL, ic, false);
 }
 
-/*-----------------------------------------------------------------*/
-/* saveRegisters - will look for a call and save the registers     */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * saveRegisters - will look for a call and save the registers
+ *************************************************************************/
 static void
 saveRegisters (iCode *lic)
 {
   int i;
   iCode *ic;
+
+  emitComment (TRACEGEN|VVDBG, "%s", __func__);
 
   /* look for call */
   for (ic = lic; ic; ic = ic->next)
@@ -3652,6 +3689,7 @@ saveRegisters (iCode *lic)
      do nothing */
   if (ic->regsSaved)
     return;
+
   if (IS_SYMOP (IC_LEFT (ic)) &&
       (IFFUNC_CALLEESAVES (OP_SYMBOL (IC_LEFT (ic))->type) || IFFUNC_ISNAKED (OP_SYM_TYPE (IC_LEFT (ic)))))
     return;
@@ -3665,9 +3703,9 @@ saveRegisters (iCode *lic)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* unsaveRegisters - pop the pushed registers                      */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * unsaveRegisters - pop the pushed registers
+ *************************************************************************/
 static void
 unsaveRegisters (iCode *ic)
 {
@@ -3731,9 +3769,9 @@ pushSide (operand *oper, int size, iCode *ic)
     hc08_freeReg (hc08_reg_x);
 }
 
-/*-----------------------------------------------------------------*/
-/* assignResultValue -                                             */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * assignResultValue
+ *************************************************************************/
 static void
 assignResultValue (operand * oper)
 {
@@ -3757,15 +3795,15 @@ assignResultValue (operand * oper)
     pullReg (hc08_reg_x);
 }
 
-/*-----------------------------------------------------------------*/
-/* genIpush - generate code for pushing this gets a little complex */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genIpush - generate code for pushing
+ *************************************************************************/
 static void
 genIpush (iCode * ic)
 {
   int size, offset = 0;
 
-  D (emitcode (";", "genIpush"));
+  emitComment (TRACEGEN, __func__);
 
   /* if this is not a parm push : ie. it is spill push
      and spill push is always done on the local stack */
@@ -3828,15 +3866,15 @@ release:
   freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genPointerPush - generate code for pushing                      */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPointerPush - generate code for pushing
+ *************************************************************************/
 static void
 genPointerPush (iCode *ic)
 {
   operand *left = IC_LEFT (ic);
 
-  D (emitcode (";     genPointerPush", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (left, ic, false);
 
@@ -3865,7 +3903,7 @@ genIpop (iCode * ic)
 {
   int size, offset;
 
-  D (emitcode (";", "genIpop"));
+  emitComment (TRACEGEN, __func__);
 
   /* if the temp was not pushed then */
   if (OP_SYMBOL (IC_LEFT (ic))->isspilt)
@@ -3883,16 +3921,16 @@ genIpop (iCode * ic)
   freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genSend - gen code for SEND                                     */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genSend - gen code for SEND
+ *************************************************************************/
 static void
 genSend (set *sendSet)
 {
   iCode *send1;
   iCode *send2;
 
-  D (emitcode (";", "genSend"));
+  emitComment (TRACEGEN, "  %s", __func__);
 
   /* case 1: single parameter in A
    * case 2: single parameter in XA
@@ -3963,9 +4001,10 @@ genSend (set *sendSet)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* pushbigreturn - emit code to push hidden pointer for struct return */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * pushbigreturn - push the hidden pointer for a big return value. Keeps
+ *                 registers that are still in use.
+ *************************************************************************/
 static void
 pushbigreturn (operand *result)
 {
@@ -3974,10 +4013,25 @@ pushbigreturn (operand *result)
   symbol *sym = OP_SYMBOL (result);
   wassert (sym);
 
+  /* The pointer must be next to the return address. If hx is in use, */
+  /* reserve space for the pointer first, then save the registers.    */
+  bool hxinuse = !hc08_reg_h->isFree || !hc08_reg_x->isFree;
+  int reservedpushes = 0;
+  bool needpullx = false, needpullh = false, needpulla = false;
+  if (hxinuse)
+    {
+      adjustStack (-2);
+      reservedpushes = _G.stackPushes;
+      needpullx = pushRegIfUsed (hc08_reg_x);
+      needpullh = pushRegIfUsed (hc08_reg_h);
+      /* hc08 needs a to store h. */
+      needpulla = !IS_S08 && pushRegIfUsed (hc08_reg_a);
+    }
+
   if (sym->onStack)
     {
       /* if it has an offset then we need to compute it */
-      int offset = _G.stackOfs + _G.stackPushes + sym->stack;
+      int offset = _G.stackOfs + _G.stackPushes + stackOfsOfSym (sym);
       hc08_useReg (hc08_reg_hx);
       emitcode ("tsx", "");
       hc08_dirtyReg (hc08_reg_hx, false);
@@ -4003,12 +4057,38 @@ pushbigreturn (operand *result)
   else
     loadRegFromImm (hc08_reg_hx, sym->rname);
 
-  pushReg (hc08_reg_hx, true);
+  if (!hxinuse)
+    {
+      pushReg (hc08_reg_hx, true);
+      return;
+    }
+
+  /* Write hx into the reserved space: h at ofs,s, x at ofs+1,s. */
+  int ofs = _G.stackPushes - reservedpushes + 1;
+  if (IS_S08)
+    {
+      emitcode ("sthx", "%d,s", ofs);
+      regalloc_dry_run_cost += 3;
+    }
+  else
+    {
+      /* hc08 has no sthx n,s: store x, then h via a. */
+      emitcode ("stx", "%d,s", ofs + 1);
+      regalloc_dry_run_cost += 3;
+      transferRegReg (hc08_reg_h, hc08_reg_a, true);
+      emitcode ("sta", "%d,s", ofs);
+      regalloc_dry_run_cost += 3;
+      pullOrFreeReg (hc08_reg_a, needpulla);
+    }
+
+  hc08_freeReg (hc08_reg_hx);
+  pullOrFreeReg (hc08_reg_h, needpullh);
+  pullOrFreeReg (hc08_reg_x, needpullx);
 }
 
-/*-----------------------------------------------------------------*/
-/* genCall - generates a call statement                            */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genCall - generates a call statement
+ *************************************************************************/
 static void
 genCall (iCode * ic)
 {
@@ -4017,7 +4097,7 @@ genCall (iCode * ic)
 //  bool restoreBank = false;
 //  bool swapBanks = false;
 
-  D (emitcode (";", "genCall"));
+  emitComment (TRACEGEN, __func__);
 
   /* if caller saves & we have not saved then */
   if (!ic->regsSaved)
@@ -4025,7 +4105,7 @@ genCall (iCode * ic)
 
   dtype = operandType (IC_LEFT (ic));
   etype = getSpec (dtype);
-  const bool bigreturn = IS_STRUCT (dtype->next);
+  const bool bigreturn = isBigReturn (dtype);
 
   /* if send set is not empty then assign */
   if (_G.sendSet && !regalloc_dry_run)
@@ -4106,10 +4186,11 @@ genPcall (iCode * ic)
   symbol *tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
   iCode * sendic;
 
-  D (emitcode (";", "genPcall"));
+  emitComment (TRACEGEN, __func__);
 
   dtype = operandType (IC_LEFT (ic))->next;
   etype = getSpec (dtype);
+  const bool bigreturn = isBigReturn (dtype);
   /* if caller saves & we have not saved then */
   if (!ic->regsSaved)
     saveRegisters (ic);
@@ -4120,7 +4201,14 @@ genPcall (iCode * ic)
     {
       updateiTempRegisterUse (IC_LEFT (sendic));
     }
-  
+
+  // Push the hidden pointer first, it must be next to the return address.
+  if (bigreturn)
+    {
+      updateiTempRegisterUse (IC_LEFT (ic));
+      pushbigreturn (IC_RESULT (ic));
+    }
+
   if (!IS_LITERAL (etype))
     {
       /* push the return address on to the stack */
@@ -4162,8 +4250,12 @@ genPcall (iCode * ic)
   hc08_dirtyReg (hc08_reg_a, false);
   hc08_dirtyReg (hc08_reg_hx, false);
 
+  // Adjust stack pointer for the hidden pointer parameter.
+  if (bigreturn)
+    adjustStack (2);
+
   /* if we need assign a result value */
-  if ((IS_ITEMP (IC_RESULT (ic)) &&
+  else if ((IS_ITEMP (IC_RESULT (ic)) &&
        (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic)))
     {
       hc08_useReg (hc08_reg_a);
@@ -4180,27 +4272,27 @@ genPcall (iCode * ic)
 
   /* adjust the stack for parameters if required */
   if (ic->parmBytes)
-    {
-      pullNull (ic->parmBytes);
-    }
+    pullNull (ic->parmBytes);
 
   /* if we had saved some registers then unsave them */
   if (ic->regsSaved && !IFFUNC_CALLEESAVES (dtype))
     unsaveRegisters (ic);
 }
 
-/*-----------------------------------------------------------------*/
-/* resultRemat - result  is rematerializable                       */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * resultRemat - result  is rematerializable
+ *************************************************************************/
 static int
 resultRemat (iCode * ic)
 {
+  operand *result = IC_RESULT (ic);
+
   if (SKIP_IC (ic) || ic->op == IFX)
     return 0;
 
-  if (IC_RESULT (ic) && IS_ITEMP (IC_RESULT (ic)))
+  if (result && IS_ITEMP (result))
     {
-      symbol *sym = OP_SYMBOL (IC_RESULT (ic));
+      symbol *sym = OP_SYMBOL (result);
       if (sym->remat && !POINTER_SET (ic))
         return 1;
     }
@@ -4208,9 +4300,9 @@ resultRemat (iCode * ic)
   return 0;
 }
 
-/*-----------------------------------------------------------------*/
-/* inExcludeList - return 1 if the string is in exclude Reg list   */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * inExcludeList - return 1 if the string is in exclude Reg list
+ *************************************************************************/
 static int
 regsCmp (void *p1, void *p2)
 {
@@ -4229,9 +4321,9 @@ inExcludeList (char *s)
   return isinSetWith (options.excludeRegsSet, s, regsCmp);
 }
 
-/*-----------------------------------------------------------------*/
-/* genFunction - generated code for function entry                 */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genFunction - generated code for function entry
+ *************************************************************************/
 static void
 genFunction (iCode * ic)
 {
@@ -4244,11 +4336,11 @@ genFunction (iCode * ic)
   _G.nRegsSaved = 0;
   _G.stackPushes = 0;
   /* create the function header */
-  emitcode (";", "-----------------------------------------");
-  emitcode (";", " function %s", sym->name);
-  emitcode (";", "-----------------------------------------");
-  emitcode (";", hc08_assignment_optimal ? "Register assignment is optimal." : "Register assignment might be sub-optimal.");
-  emitcode (";", "Stack space usage: %d bytes.", sym->stack);
+  emitComment (ALWAYS, "-----------------------------------------");
+  emitComment (ALWAYS, " function %s", sym->name);
+  emitComment (ALWAYS, "-----------------------------------------");
+  emitComment (ALWAYS, hc08_assignment_optimal ? "Register assignment is optimal." : "Register assignment might be sub-optimal.");
+  emitComment (ALWAYS, "Stack space usage: %d bytes.", sym->stack);
 
   emitcode ("", "%s:", sym->rname);
   genLine.lineCurr->isLabel = 1;
@@ -4256,12 +4348,13 @@ genFunction (iCode * ic)
 
   _G.stackOfs = 0;
   _G.stackPushes = 0;
+  _G.paramOffset = isBigReturn (ftype) ? 2 : 0;
   if (options.debug && !regalloc_dry_run)
     debugFile->writeFrameAddress (NULL, hc08_reg_sp, 0);
 
   if (IFFUNC_ISNAKED (ftype))
     {
-      emitcode (";", "naked function: no prologue.");
+      emitComment (ALWAYS, "naked function: no prologue.");
       return;
     }
 
@@ -4299,7 +4392,7 @@ genFunction (iCode * ic)
           int ofs;
 
           genLine.lineElement.ic = ric;
-          D (emitcode (";     genReceive", ""));
+	  emitComment (TRACEGEN, "genReceive: size=%d", rsymSize);
           for (ofs = 0; ofs < rsymSize; ofs++)
             {
               reg_info *reg = hc08_aop_pass[ofs + (ric->argreg - 1)]->aopu.aop_reg[0];
@@ -4348,9 +4441,9 @@ genFunction (iCode * ic)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genEndFunction - generates epilogue for functions               */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genEndFunction - generates epilogue for functions
+ *************************************************************************/
 static void
 genEndFunction (iCode * ic)
 {
@@ -4358,7 +4451,7 @@ genEndFunction (iCode * ic)
 
   if (IFFUNC_ISNAKED (sym->type))
     {
-      emitcode (";", "naked function: no epilogue.");
+      emitComment (ALWAYS, "naked function: no epilogue.");
       if (options.debug && currFunc && !regalloc_dry_run)
         debugFile->writeEndFunction (currFunc, ic, 0);
       return;
@@ -4445,52 +4538,123 @@ genEndFunction (iCode * ic)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genRet - generate code for return statement                     */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * retValObject - for return f (), RETURN gets the address of the value
+ *                (iTemp = &[obj]). Returns obj, or NULL (e.g. return *p).
+ *************************************************************************/
+static operand *
+retValObject (operand *op)
+{
+  if (!IS_ITEMP (op))
+    return NULL;
+
+  symbol *sym = OP_SYMBOL (op);
+  iCode *dic = NULL;
+  if (sym->remat)
+    dic = sym->rematiCode;
+  else if (bitVectnBitsOn (OP_DEFS (op)) == 1)
+    dic = hTabItemWithKey (iCodehTab, bitVectFirstBit (OP_DEFS (op)));
+
+  /* Must be the address of the start of an object. */
+  if (!dic || dic->op != ADDRESS_OF || operandLitValue (IC_RIGHT (dic)))
+    return NULL;
+  return IC_LEFT (dic);
+}
+
+/**************************************************************************
+ * genRetBig - copy a big return value to the hidden pointer
+ *************************************************************************/
+static void
+genRetBig (operand *left, iCode *ic)
+{
+  int size = getSize (currFunc->type->next);
+
+  /* For return f (); RETURN gets the address of the value. */
+  operand *val = left;
+  if (IS_PTR (operandType (left)))
+    {
+      val = retValObject (left);
+      if (!val) /* e.g. return *p; */
+        {
+          UNIMPLEMENTED;
+          return;
+        }
+      aopOp (val, ic, false);
+    }
+  asmop *srcaop = AOP (val);
+
+  /* The hidden pointer is right above the return address. */
+  asmop *ptraop = newAsmop (AOP_SOF);
+  ptraop->size = 2;
+  ptraop->aopu.aop_stk = 2;
+
+  loadRegFromAop (hc08_reg_hx, ptraop, 0);
+  for (int i = 0; i < size; i++)
+    {
+      int loffset = size - 1 - i; /* The msb is at the lowest address. */
+      if (srcaop->type == AOP_DIR)
+        {
+          emitcode ("mov", "%s,x+", aopAdrStr (srcaop, loffset, false));
+          regalloc_dry_run_cost += 2;
+        }
+      else
+        {
+          loadRegFromAop (hc08_reg_a, srcaop, loffset);
+          storeRegIndexed (hc08_reg_a, i, NULL);
+          hc08_freeReg (hc08_reg_a);
+        }
+    }
+  Safe_free (ptraop);
+
+  if (val != left)
+    freeAsmop (val, NULL, ic, true);
+}
+
+/**************************************************************************
+ * genRet - generate code for return statement
+ *************************************************************************/
 static void
 genRet (iCode * ic)
 {
+  operand *left   = IC_LEFT (ic);
+
   int size, offset = 0;
 //  int pushed = 0;
   bool delayed_x = false;
 
-  D (emitcode (";     genRet", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if we have no return value then
      just generate the "ret" */
-  if (!IC_LEFT (ic))
+  if (!left)
     goto jumpret;
 
   /* we have something to return then
      move the return value into place */
   aopOp (IC_LEFT (ic), ic, false);
-  size = AOP_SIZE (IC_LEFT (ic));
-  const bool bigreturn = IS_STRUCT (operandType (IC_LEFT (ic)));
+  size = AOP_SIZE (left);
 
-  if (bigreturn) // todo: implement!
+  if (isBigReturn (currFunc->type))
     {
-      if (!regalloc_dry_run)
-        werror ( E_FUNC_AGGR);
+      genRetBig (left, ic);
+      freeAsmop (left, NULL, ic, true);
       goto jumpret;
     }
 
-  if (AOP_TYPE (IC_LEFT (ic)) == AOP_LIT)
+  if (AOP_TYPE (left) == AOP_LIT)
     {
       /* If returning a literal, we can load the bytes of the return value */
       /* in any order. By loading A and X first, any other bytes that match */
       /* can use the shorter sta and stx instructions. */
-      offset = 0;
-      while (size--)
+      for(offset=0; offset<size; offset++)
         {
-          transferAopAop (AOP (IC_LEFT (ic)), offset, hc08_aop_pass[offset], 0);
-          offset++;
+          transferAopAop (AOP (left), offset, hc08_aop_pass[offset], 0);
         }
     }
   else
     {
       /* Take care when swapping a and x */
-      if (AOP_TYPE (IC_LEFT (ic)) == AOP_REG && size > 1 && AOP (IC_LEFT (ic))->aopu.aop_reg[0]->rIdx == X_IDX)
+      if (AOP_TYPE (left) == AOP_REG && size > 1 && AOP (left)->aopu.aop_reg[0]->rIdx == X_IDX)
         {
           delayed_x = true;
           pushReg (hc08_reg_x, true);
@@ -4500,7 +4664,7 @@ genRet (iCode * ic)
       while (size--)
         {
           if (!(delayed_x && !offset))
-            transferAopAop (AOP (IC_LEFT (ic)), offset, hc08_aop_pass[offset], 0);
+            transferAopAop (AOP (left), offset, hc08_aop_pass[offset], 0);
           offset--;
         }
 
@@ -4508,7 +4672,7 @@ genRet (iCode * ic)
         pullReg (hc08_reg_a);
     }
 
-  freeAsmop (IC_LEFT (ic), NULL, ic, true);
+  freeAsmop (left, NULL, ic, true);
 
 jumpret:
   /* generate a jump to the return label
@@ -4520,9 +4684,9 @@ jumpret:
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genLabel - generates a label                                    */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genLabel - generates a label
+ *************************************************************************/
 static void
 genLabel (iCode * ic)
 {
@@ -4552,9 +4716,9 @@ genLabel (iCode * ic)
 
 }
 
-/*-----------------------------------------------------------------*/
-/* genGoto - generates a jmp                                      */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genGoto - generates a jmp
+ *************************************************************************/
 static void
 genGoto (iCode * ic)
 {
@@ -4693,7 +4857,7 @@ genPlus (iCode *ic)
 
   /* special cases :- */
 
-  D (emitcode (";     genPlus", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (IC_LEFT (ic), ic, false);
   aopOp (IC_RIGHT (ic), ic, false);
@@ -4827,7 +4991,7 @@ genMinusDec (iCode * ic)
   if (size != 1)
     return false;
 
-  D (emitcode (";     genMinusDec", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOpExtToIdx (AOP (result), AOP (left), NULL);
 
@@ -4881,7 +5045,7 @@ genMinus (iCode * ic)
 
   asmop *leftOp, *rightOp;
 
-  D (emitcode (";     genMinus", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (IC_LEFT (ic), ic, false);
   aopOp (IC_RIGHT (ic), ic, false);
@@ -4989,7 +5153,7 @@ genMultOneByte (operand * left, operand * right, operand * result)
   bool lUnsigned, rUnsigned;
   bool needpulla, needpullx;
 
-  D (emitcode (";     genMultOneByte", ""));
+  emitComment (TRACEGEN, __func__);
 
   if (size < 1 || size > 2)
     {
@@ -5180,7 +5344,7 @@ genMult (iCode * ic)
   operand *right = IC_RIGHT (ic);
   operand *result = IC_RESULT (ic);
 
-  D (emitcode (";     genMult", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign the amsops */
   aopOp (left, ic, false);
@@ -5225,7 +5389,7 @@ genDivOneByte (operand * left, operand * right, operand * result)
   lUnsigned = SPEC_USIGN (getSpec (operandType (left)));
   rUnsigned = SPEC_USIGN (getSpec (operandType (right)));
 
-  D (emitcode (";     genDivOneByte", ""));
+  emitComment (TRACEGEN, __func__);
 
   needpulla = pushRegIfSurv (hc08_reg_a);
   needpullh = pushRegIfSurv (hc08_reg_h);
@@ -5451,7 +5615,7 @@ genDiv (iCode * ic)
   operand *right = IC_RIGHT (ic);
   operand *result = IC_RESULT (ic);
 
-  D (emitcode (";     genDiv", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign the amsops */
   aopOp (left, ic, false);
@@ -5491,7 +5655,7 @@ genModOneByte (operand * left, operand * right, operand * result)
   lUnsigned = SPEC_USIGN (getSpec (operandType (left)));
   rUnsigned = SPEC_USIGN (getSpec (operandType (right)));
 
-  D (emitcode (";     genModOneByte", ""));
+  emitComment (TRACEGEN, __func__);
 
   size = AOP_SIZE (result);
 
@@ -5686,7 +5850,7 @@ genMod (iCode * ic)
   operand *right = IC_RIGHT (ic);
   operand *result = IC_RESULT (ic);
 
-  D (emitcode (";     genMod", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* assign the amsops */
   aopOp (left, ic, false);
@@ -5720,7 +5884,7 @@ genIfxJump (iCode * ic, char *jval)
   symbol *tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
   char *inst;
 
-  D (emitcode (";     genIfxJump", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if true label then we jump if condition
      supplied is true */
@@ -5759,10 +5923,10 @@ genIfxJump (iCode * ic, char *jval)
 }
 
 
-/*-----------------------------------------------------------------*/
-/* exchangedCmp : returns the opcode need if the two operands are  */
-/*                exchanged in a comparison                        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * exchangedCmp : returns the opcode need if the two operands are
+ *                exchanged in a comparison
+ *************************************************************************/
 static int
 exchangedCmp (int opcode)
 {
@@ -5786,10 +5950,10 @@ exchangedCmp (int opcode)
   return EQ_OP;                 /* shouldn't happen, but need to return something */
 }
 
-/*------------------------------------------------------------------*/
-/* negatedCmp : returns the equivalent opcode for when a comparison */
-/*              if not true                                         */
-/*------------------------------------------------------------------*/
+/**************************************************************************
+ * negatedCmp : returns the equivalent opcode for when a comparison
+ *              if not true
+ *************************************************************************/
 static int
 negatedCmp (int opcode)
 {
@@ -5813,9 +5977,9 @@ negatedCmp (int opcode)
   return EQ_OP;                 /* shouldn't happen, but need to return something */
 }
 
-/*------------------------------------------------------------------*/
-/* nameCmp : helper function for human readable debug output        */
-/*------------------------------------------------------------------*/
+/**************************************************************************
+ * nameCmp : helper function for human readable debug output
+ *************************************************************************/
 static char *
 nameCmp (int opcode)
 {
@@ -5838,10 +6002,10 @@ nameCmp (int opcode)
     }
 }
 
-/*------------------------------------------------------------------*/
-/* branchInstCmp : returns the conditional branch instruction that  */
-/*                 will branch if the comparison is true            */
-/*------------------------------------------------------------------*/
+/**************************************************************************
+ * branchInstCmp : returns the conditional branch instruction that
+ *                 will branch if the comparison is true
+ *************************************************************************/
 static char *
 branchInstCmp (int opcode, int sign)
 {
@@ -5878,9 +6042,9 @@ branchInstCmp (int opcode, int sign)
 }
 
 
-/*------------------------------------------------------------------*/
-/* genCmp :- greater or less than (and maybe with equal) comparison */
-/*------------------------------------------------------------------*/
+/**************************************************************************
+ * genCmp :- greater or less than (and maybe with equal) comparison
+ *************************************************************************/
 static void
 genCmp (iCode * ic, iCode * ifx)
 {
@@ -6033,33 +6197,64 @@ genCmp (iCode * ic, iCode * ifx)
     }
   else
     {
-      symbol *tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
-      symbol *tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
-
       if (!needpulla)
         needpulla = pushRegIfSurv (hc08_reg_a);
 
-      emitBranch (branchInstCmp (opcode, sign), tlbl1);
-      loadRegFromConst (hc08_reg_a, 0);
-      emitBranch ("bra", tlbl2);
-      if (!regalloc_dry_run)
-        emitLabel (tlbl1);
-      hc08_dirtyReg (hc08_reg_a, false);
-      loadRegFromConst (hc08_reg_a, 1);
-      if (!regalloc_dry_run)
-        emitLabel (tlbl2);
-      hc08_dirtyReg (hc08_reg_a, false);
+      const char *branchinst = branchInstCmp (opcode, sign);
+
+      if ((!strcmp (branchinst, "blt") || !strcmp (branchinst, "bge")) && optimize.nosidechannels) // transform blt to bcs
+        {
+          emitcode ("tpa", "");
+          regalloc_dry_run_cost++;
+          pushReg (hc08_reg_a, true);
+          emitcode ("nsa", "");
+          emitcode ("rola", "");
+          emitcode ("eor", "1,s");
+          emitcode ("rola", "");
+          regalloc_dry_run_cost += 5;
+          adjustStack (1);
+          branchinst = strcmp (branchinst, "blt") ? "bcs" : "bcc";
+        }
+
+      if (!strcmp (branchinst, "bcs") || !strcmp (branchinst, "bcc"))
+        {
+          emitcode ("clra", "");
+          emitcode ("rola", "");
+          regalloc_dry_run_cost += 2;
+          if (!strcmp (branchInstCmp (opcode, sign), "bcc"))
+            {
+              emitcode ("eor", one);
+              regalloc_dry_run_cost += 2;
+            }
+          hc08_dirtyReg (hc08_reg_a, false);
+        }
+      else
+        {
+          symbol *tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
+          symbol *tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
+          emitBranch (branchinst, tlbl1);
+          loadRegFromConst (hc08_reg_a, 0);
+          emitBranch ("bra", tlbl2);
+          if (!regalloc_dry_run)
+            emitLabel (tlbl1);
+          hc08_dirtyReg (hc08_reg_a, false);
+          loadRegFromConst (hc08_reg_a, 1);
+          if (!regalloc_dry_run)
+            emitLabel (tlbl2);
+          hc08_dirtyReg (hc08_reg_a, false);
+        }
       storeRegToFullAop (hc08_reg_a, AOP (result), false);
+
       pullOrFreeReg (hc08_reg_a, needpulla);
       freeAsmop (result, NULL, ic, true);
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genCmpEQorNE - equal or not equal comparison                    */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genCmpEQorNE - equal or not equal comparison
+ *************************************************************************/
 static void
-genCmpEQorNE (iCode * ic, iCode * ifx)
+genCmpEQorNE (iCode *ic, iCode *ifx)
 {
   operand *left, *right, *result;
   int opcode;
@@ -6071,7 +6266,8 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
 
   opcode = ic->op;
 
-  D (emitcode (";     genCmpEQorNE", "(%s)", nameCmp (opcode)));
+  emitComment (TRACEGEN, "%s - (%s) ifx:%d",
+		     __func__, nameCmp (opcode), ifx?1:0);
 
   result = IC_RESULT (ic);
   left = IC_LEFT (ic);
@@ -6091,6 +6287,57 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
       opcode = exchangedCmp (opcode);
     }
 
+  size = max (AOP_SIZE (left), AOP_SIZE (right));
+
+  if (!ifx && (optimize.nosidechannels || size == 1))
+    {
+      if (IS_AOP_AX (left->aop) || IS_AOP_AX (right->aop) || right->aop->type == AOP_REG && left->aop->aopu.aop_reg[0]->rIdx == A_IDX)
+        UNIMPLEMENTED;
+      needpulla = pushRegIfSurv (hc08_reg_a);
+
+      loadRegFromAop (hc08_reg_a, left->aop, 0);
+      if (!aopIsLitVal (right->aop, 0, 1, 0x00))
+        accopWithAop ("sub", right->aop, 0);
+
+      if (size > 1)
+        {
+          pushReg (hc08_reg_a, true);
+          for (int i = 1; i < size; i++)
+            {
+              if (right->aop->type == AOP_LIT && aopIsLitVal (left->aop, i, 1, byteOfVal (right->aop->aopu.aop_lit, i)))
+                continue;
+              loadRegFromAop (hc08_reg_a, left->aop, i);
+              if (aopIsLitVal (right->aop, i, 1, 0x00))
+                ;
+              else
+                accopWithAop ("sub", right->aop, i);
+              emitcode ("ora", "1,s");
+              regalloc_dry_run_cost += 2;
+              if (i + 1 < size)
+                {
+                  emitcode ("sta", "1,s");
+                  regalloc_dry_run_cost += 2;
+                }
+            }
+          adjustStack (1);
+        }
+
+      rmwWithReg ("neg", hc08_reg_a);
+      loadRegFromConst (hc08_reg_a, 0);
+      rmwWithReg ("rol", hc08_reg_a);
+      if (ic->op == EQ_OP)
+        {
+          emitcode ("eor", one);
+          regalloc_dry_run_cost += 2;
+        }
+      storeRegToFullAop (hc08_reg_a, result->aop, false);
+      pullOrFreeReg (hc08_reg_a, needpulla);
+      freeAsmop (right, NULL, ic, false);
+      freeAsmop (left, NULL, ic, false);
+      freeAsmop (result, NULL, ic, true);
+      return;
+    }
+
   if (ifx)
     {
       if (IC_TRUE (ifx))
@@ -6104,8 +6351,6 @@ genCmpEQorNE (iCode * ic, iCode * ifx)
           jlbl = IC_FALSE (ifx);
         }
     }
-
-  size = max (AOP_SIZE (left), AOP_SIZE (right));
 
   if ((size == 2)
       && ((AOP_TYPE (left) == AOP_DIR || IS_AOP_HX (AOP (left))) && (AOP_SIZE (left) == 2))
@@ -6290,7 +6535,7 @@ genAndOp (iCode * ic)
   symbol *tlbl, *tlbl0;
   bool needpulla;
 
-  D (emitcode (";     genAndOp", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* note here that && operations that are in an
      if statement are taken away by backPatchLabels
@@ -6339,7 +6584,7 @@ genOrOp (iCode * ic)
   symbol *tlbl, *tlbl0;
   bool needpulla;
 
-  D (emitcode (";     genOrOp", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* note here that || operations that are in an
      if statement are taken away by backPatchLabels
@@ -6456,7 +6701,7 @@ genAnd (iCode * ic, iCode * ifx)
   bool needpulla = false;
   bool earlystore = false;
 
-  D (emitcode (";     genAnd", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp ((left = IC_LEFT (ic)), ic, false);
   aopOp ((right = IC_RIGHT (ic)), ic, false);
@@ -6532,18 +6777,20 @@ genAnd (iCode * ic, iCode * ifx)
     {
       needpulla = pushRegIfSurv (hc08_reg_a);
 
-      /* this generates ugly code, but meets volatility requirements */
-      loadRegFromConst (hc08_reg_a, 0);
-      pushReg (hc08_reg_a, true);
-
+      // This generates ugly code, but meets volatility requirements
       offset = 0;
       while (size--)
         {
           loadRegFromAop (hc08_reg_a, AOP (left), offset);
           accopWithAop ("and", AOP (right), offset);
-          emitcode ("ora", "1,s");
-          emitcode ("sta", "1,s");
-          regalloc_dry_run_cost += 6;
+          if (!offset)
+            pushReg (hc08_reg_a, true);
+          else
+            {
+              emitcode ("ora", "1,s");
+              emitcode ("sta", "1,s");
+              regalloc_dry_run_cost += 6;
+            }
           offset++;
         }
 
@@ -6707,7 +6954,7 @@ genOr (iCode * ic, iCode * ifx)
   bool needpulla = false;
   bool earlystore = false;
 
-  D (emitcode (";     genOr", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp ((left = IC_LEFT (ic)), ic, false);
   aopOp ((right = IC_RIGHT (ic)), ic, false);
@@ -6744,17 +6991,19 @@ genOr (iCode * ic, iCode * ifx)
       needpulla = pushRegIfSurv (hc08_reg_a);
 
       /* this generates ugly code, but meets volatility requirements */
-      loadRegFromConst (hc08_reg_a, 0);
-      pushReg (hc08_reg_a, true);
-
       offset = 0;
       while (size--)
         {
           loadRegFromAop (hc08_reg_a, AOP (left), offset);
           accopWithAop ("ora", AOP (right), offset);
-          emitcode ("ora", "1,s");
-          emitcode ("sta", "1,s");
-          regalloc_dry_run_cost += 6;
+          if (!offset)
+            pushReg (hc08_reg_a, true);
+          else
+            {
+              emitcode ("ora", "1,s");
+              emitcode ("sta", "1,s");
+              regalloc_dry_run_cost += 6;
+            }
           offset++;
         }
 
@@ -6888,7 +7137,7 @@ genXor (iCode * ic, iCode * ifx)
   bool needpulla = false;
   bool earlystore = false;
 
-  D (emitcode (";     genXor", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp ((left = IC_LEFT (ic)), ic, false);
   aopOp ((right = IC_RIGHT (ic)), ic, false);
@@ -7064,9 +7313,9 @@ expand_symbols (iCode * ic, const char *inlin)
   return dbuf_detach_c_str (&dbuf);
 }
 
-/*-----------------------------------------------------------------*/
-/* genInline - write the inline code out                           */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genInline - write the inline code out
+ *************************************************************************/
 static void
 hc08_genInline (iCode * ic)
 {
@@ -7074,7 +7323,7 @@ hc08_genInline (iCode * ic)
   const char *expanded;
   bool inComment = false;
 
-  D (emitcode (";", "genInline"));
+  emitComment (TRACEGEN, __func__);
 
   genLine.lineElement.isInline += (!options.asmpeep);
 
@@ -7142,7 +7391,7 @@ genRRC (iCode * ic)
   bool resultInA = false;
   char *shift;
 
-  D (emitcode (";     genRRC", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* rotate right with carry */
   left = IC_LEFT (ic);
@@ -7220,7 +7469,7 @@ genRLC (iCode * ic)
   bool resultInA = false;
   bool needpula = false;
 
-  D (emitcode (";     genRLC", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* rotate right with carry */
   left = IC_LEFT (ic);
@@ -7294,7 +7543,7 @@ genGetAbit (iCode * ic)
   int shCount;
   bool needpulla;
 
-  D (emitcode (";     genGetAbit", ""));
+  emitComment (TRACEGEN, __func__);
 
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
@@ -7375,7 +7624,7 @@ genGetByte (iCode * ic)
   operand *left, *right, *result;
   int offset;
 
-  D (emitcode (";", "genGetByte"));
+  emitComment (TRACEGEN, __func__);
 
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
@@ -7401,7 +7650,7 @@ genGetWord (iCode * ic)
   operand *left, *right, *result;
   int offset;
 
-  D (emitcode (";", "genGetWord"));
+  emitComment (TRACEGEN, __func__);
 
   left = IC_LEFT (ic);
   right = IC_RIGHT (ic);
@@ -7428,7 +7677,7 @@ genSwap (iCode * ic)
   operand *left, *result;
   bool needpulla;
 
-  D (emitcode (";     genSwap", ""));
+  emitComment (TRACEGEN, __func__);
 
   left = IC_LEFT (ic);
   result = IC_RESULT (ic);
@@ -8015,7 +8264,7 @@ shiftRLeftOrResult (operand * left, int offl, operand * result, int offr, int sh
 static void
 genlshOne (operand * result, operand * left, int shCount)
 {
-  D (emitcode (";     genlshOne", ""));
+  emitComment (TRACEGEN, __func__);
 
   shiftL1Left2Result (left, LSB, result, LSB, shCount);
 }
@@ -8034,7 +8283,7 @@ genlshTwo (operand *result, operand *left, int shCount)
     (0xff >> (8 - SPEC_BITINTWIDTH (resulttype) % 8)) : 0xff;
   bool maskedtopbyte = (topbytemask != 0xff);
 
-  D (emitcode (";     genlshTwo", ""));
+  emitComment (TRACEGEN, __func__);
 
   size = getDataSize (result);
 
@@ -8145,7 +8394,7 @@ genlshFour (operand * result, operand * left, int shCount)
     (0xff >> (8 - SPEC_BITINTWIDTH (resulttype) % 8)) : 0xff;
   bool maskedtopbyte = (topbytemask != 0xff);
 
-  D (emitcode (";     genlshFour", ""));
+  emitComment (TRACEGEN, __func__);
 
   size = AOP_SIZE (result);
 
@@ -8297,7 +8546,7 @@ genLeftShiftLiteral (operand * left, operand * right, operand * result, iCode * 
   int shCount = (int) ulFromVal (AOP (right)->aopu.aop_lit);
   int size;
 
-  D (emitcode (";     genLeftShiftLiteral", ""));
+  emitComment (TRACEGEN, __func__);
 
   freeAsmop (right, NULL, ic, true);
 
@@ -8360,7 +8609,7 @@ genLeftShift (iCode *ic)
   bool needpullcountreg;
   reg_info *countreg = NULL;
 
-  D (emitcode (";     genLeftShift", ""));
+  emitComment (TRACEGEN, __func__);
 
   right = IC_RIGHT (ic);
   left = IC_LEFT (ic);
@@ -8509,7 +8758,7 @@ static void
 genrshOne (operand * result, operand * left, int shCount, int sign)
 {
   bool needpulla;
-  D (emitcode (";     genrshOne", ""));
+  emitComment (TRACEGEN, __func__);
   needpulla = pushRegIfSurv (hc08_reg_a);
   loadRegFromAop (hc08_reg_a, AOP (left), 0);
   AccRsh (shCount, sign);
@@ -8524,7 +8773,7 @@ static void
 genrshTwo (operand * result, operand * left, int shCount, int sign)
 {
   bool needpulla, needpullx;
-  D (emitcode (";     genrshTwo", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if shCount >= 8 */
   if (shCount >= 8)
@@ -8622,7 +8871,7 @@ genrshFour (operand * result, operand * left, int shCount, int sign)
 
   /* TODO: handle cases where left == result */
 
-  D (emitcode (";     genrshFour", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if shifting more that 3 bytes */
   if (shCount >= 24)
@@ -8713,7 +8962,7 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
   int shCount = (int) ulFromVal (AOP (right)->aopu.aop_lit);
   int size;
 
-  D (emitcode (";     genRightShiftLiteral", ""));
+  emitComment (TRACEGEN, __func__);
 
   freeAsmop (right, NULL, ic, true);
 
@@ -8784,7 +9033,7 @@ genRightShift (iCode * ic)
   bool needpullcountreg;
   reg_info *countreg = NULL;
 
-  D (emitcode (";     genRightShift", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* signed & unsigned types are treated the same : i.e. the
      signed is NOT propagated inwards : quoting from the
@@ -8864,7 +9113,7 @@ genRightShift (iCode * ic)
     countreg = hc08_reg_a;
   needpullcountreg = (countreg && pushRegIfSurv (countreg));
   wassert (right->aop); // This can fail is left and right are the same, resulting in a segfault later (bug #3598).
-  if(countreg)
+  if (countreg)
     {
       countreg->isFree = false;
       loadRegFromAop (countreg, AOP (right), 0);
@@ -8946,10 +9195,58 @@ decodePointerOffset (operand * opOffset, int * litOffset, char ** rematOffset)
     wassertl (0, "Pointer get/set with non-constant offset");
 }
 
+/*-----------------------------------------------------------------*/
+/* genMaskExtendSign - generate masking code for masking top       */
+/* byte of bit-field and extending sign for signed bitfield        */
+/*-----------------------------------------------------------------*/
+static void
+genMaskExtendSign (bool sign, int len)
+{
+  if (!(len % 8))
+    return;
 
-/*-----------------------------------------------------------------*/
-/* genUnpackBits - generates code for unpacking bits               */
-/*-----------------------------------------------------------------*/
+  if (sign && len == 1)
+    {
+      emitcode ("rora", "");
+      emitcode ("clra", "");
+      emitcode ("sbc", zero);
+      regalloc_dry_run_cost += 4;
+    }
+  else if (sign && (len >= 6 || optimize.nosidechannels))
+    {
+      for (int i = len; i < 8; i++)
+        {
+          emitcode ("lsla", "");
+          regalloc_dry_run_cost++;
+        }
+      for (int i = len; i < 8; i++)
+        {
+          emitcode ("asra", "");
+          regalloc_dry_run_cost++;
+        }
+    }
+  else
+    {
+      emitcode ("and", "#0x%02x", 0xff >> (8 - len));
+      regalloc_dry_run_cost += 2;
+      
+      if (sign)
+        {
+          symbol *tlbl = regalloc_dry_run ? 0 : newiTempLabel (0);
+          emitcode ("bit", "#0x%02x", 1u << (len % 8 - 1));
+          if (!regalloc_dry_run)
+            emitcode ("beq", "!tlabel", labelKey2num (tlbl->key));
+          emitcode ("ora", "#0x%02x", (0xff << len) & 0xff);
+          regalloc_dry_run_cost += 6;
+          emitLabel (tlbl);
+        }
+    }
+  hc08_dirtyReg (hc08_reg_a, false);
+}
+
+/**************************************************************************
+ * genUnpackBits - generates code for unpacking bits
+ *************************************************************************/
 static void
 genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
 {
@@ -8965,7 +9262,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
   int litOffset = 0;
   char * rematOffset = NULL;
 
-  D (emitcode (";     genUnpackBits", ""));
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   etype = getSpec (operandType (result));
@@ -9007,21 +9304,7 @@ genUnpackBits (operand * result, operand * left, operand * right, iCode * ifx)
     {
       loadRegIndexed (hc08_reg_a, litOffset, rematOffset);
       AccRsh (bstr, false);
-      emitcode ("and", "#0x%02x", ((unsigned char) - 1) >> (8 - blen));
-      regalloc_dry_run_cost += 2;
-      if (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype))
-        {
-          /* signed bitfield */
-          symbol *tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
-
-          emitcode ("bit", "#0x%02x", 1 << (blen - 1));
-          if (!regalloc_dry_run)
-            emitcode ("beq", "%05d$", labelKey2num (tlbl->key));
-          emitcode ("ora", "#0x%02x", (unsigned char) (0xff << blen));
-          regalloc_dry_run_cost += 6;
-          if (!regalloc_dry_run)
-            emitLabel (tlbl);
-        }
+      genMaskExtendSign (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype), blen);
       storeRegToAop (hc08_reg_a, AOP (result), offset++);
       goto finish;
     }
@@ -9094,10 +9377,9 @@ finish:
   pullOrFreeReg (hc08_reg_a, needpulla);
 }
 
-
-/*-----------------------------------------------------------------*/
-/* genUnpackBitsImmed - generates code for unpacking bits          */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genUnpackBitsImmed - generates code for unpacking bits
+ *************************************************************************/
 static void
 genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic, iCode * ifx)
 {
@@ -9115,7 +9397,7 @@ genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic
   bool assigned_a = false;
   bool needpulla = false;
 
-  D (emitcode (";     genUnpackBitsImmed", ""));
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   wassert (rematOffset==NULL);
@@ -9137,7 +9419,7 @@ genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic
   /* if the bitfield is a single bit in the direct page */
   if (blen == 1 && derefaop->type == AOP_DIR)
     {
-      if (!ifx && bstr)
+      if (!ifx && bstr && !optimize.nosidechannels)
         {
           symbol *tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
 
@@ -9193,22 +9475,7 @@ genUnpackBitsImmed (operand * left, operand *right, operand * result, iCode * ic
       if (!ifx)
         {
           AccRsh (bstr, false);
-          emitcode ("and", "#0x%02x", ((unsigned char) - 1) >> (8 - blen));
-          regalloc_dry_run_cost += 2;
-          hc08_dirtyReg (hc08_reg_a, false);
-          if (!SPEC_USIGN (etype))
-            {
-              /* signed bitfield */
-              symbol *tlbl = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
-
-              emitcode ("bit", "#0x%02x", 1 << (blen - 1));
-              if (!regalloc_dry_run)
-                emitcode ("beq", "%05d$", labelKey2num (tlbl->key));
-              emitcode ("ora", "#0x%02x", (unsigned char) (0xff << blen));
-              regalloc_dry_run_cost += 6;
-              if (!regalloc_dry_run)
-                emitLabel (tlbl);
-            }
+          genMaskExtendSign (!SPEC_USIGN (etype) && !IS_BOOLEAN (etype), blen);
           storeRegToAop (hc08_reg_a, AOP (result), offset);
           if (AOP_TYPE (result) == AOP_REG && AOP(result)->aopu.aop_reg[offset]->rIdx == A_IDX)
             assigned_a = true;
@@ -9318,10 +9585,9 @@ finish:
   pullOrFreeReg (hc08_reg_a, needpulla);
 }
 
-
-/*-----------------------------------------------------------------*/
-/* genDataPointerGet - generates code when ptr offset is known     */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genDataPointerGet - generates code when ptr offset is known
+ *************************************************************************/
 static void
 genDataPointerGet (operand * left, operand * right, operand * result, iCode * ic, iCode * ifx)
 {
@@ -9331,7 +9597,7 @@ genDataPointerGet (operand * left, operand * right, operand * result, iCode * ic
   asmop *derefaop;
   bool needpulla = false;
 
-  D (emitcode (";     genDataPointerGet", ""));
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (right, &litOffset, &rematOffset);
   wassert (rematOffset==NULL);
@@ -9367,15 +9633,14 @@ genDataPointerGet (operand * left, operand * right, operand * result, iCode * ic
     }
 }
 
-
-/*-----------------------------------------------------------------*/
-/* genPointerGet - generate code for pointer get                   */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPointerGet - generate code for pointer get
+ *************************************************************************/
 static void
 genPointerGet (iCode * ic, iCode * pi, iCode * ifx)
 {
-  operand *left = IC_LEFT (ic);
   operand *right = IC_RIGHT (ic);
+  operand *left = IC_LEFT (ic);
   operand *result = IC_RESULT (ic);
   int size, offset, xoffset;
   int litOffset = 0;
@@ -9386,7 +9651,7 @@ genPointerGet (iCode * ic, iCode * pi, iCode * ifx)
   bool needpullx = false;
   bool vol = false;
 
-  D (emitcode (";     genPointerGet", ""));
+  emitComment (TRACEGEN, __func__);
 
   if ((size = getSize (operandType (result))) > 1)
     ifx = NULL;
@@ -9568,14 +9833,12 @@ release:
   pullOrFreeReg (hc08_reg_x, needpullx);
 
   if (ifx && !ifx->generated)
-    {
       genIfxJump (ifx, "a");
-    }
 }
 
-/*-----------------------------------------------------------------*/
-/* genPackBits - generates code for packed bit storage             */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPackBits - generates code for packed bit storage
+ *************************************************************************/
 static void
 genPackBits (operand * result, operand * left, sym_link * etype, operand * right)
 {
@@ -9583,13 +9846,13 @@ genPackBits (operand * result, operand * left, sym_link * etype, operand * right
   int rlen = 0;                 /* remaining bitfield length */
   unsigned blen;                /* bitfield length */
   unsigned bstr;                /* bitfield starting bit within byte */
-  int litval;                   /* source literal value (if AOP_LIT) */
+  unsigned long long  litval;   /* source literal value (if AOP_LIT) */
   unsigned char mask;           /* bitmask within current byte */
   int litOffset = 0;
   char *rematOffset = NULL;
   bool needpulla;
 
-  D (emitcode (";     genPackBits", ""));
+  emitComment (TRACEGEN, __func__);
 
   decodePointerOffset (left, &litOffset, &rematOffset);
   blen = SPEC_BLEN (etype);
@@ -9736,9 +9999,9 @@ genPackBits (operand * result, operand * left, sym_link * etype, operand * right
   pullOrFreeReg (hc08_reg_a, needpulla);
 }
 
-/*-----------------------------------------------------------------*/
-/* genPackBitsImmed - generates code for packed bit storage        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPackBitsImmed - generates code for packed bit storage
+ *************************************************************************/
 static void
 genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * right, iCode * ic)
 {
@@ -9754,7 +10017,7 @@ genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * 
   int litOffset = 0;
   char *rematOffset = NULL;
 
-  D (emitcode (";     genPackBitsImmed", ""));
+  emitComment (TRACEGEN, __func__);
 
   blen = SPEC_BLEN (etype);
   bstr = SPEC_BSTR (etype);
@@ -9920,9 +10183,9 @@ release:
   freeAsmop (NULL, derefaop, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genDataPointerSet - remat pointer to data space                 */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genDataPointerSet - remat pointer to data space
+ *************************************************************************/
 static void
 genDataPointerSet (operand * left, operand * right, operand * result, iCode * ic)
 {
@@ -9931,7 +10194,7 @@ genDataPointerSet (operand * left, operand * right, operand * result, iCode * ic
   int litOffset = 0;
   char *rematOffset = NULL;
 
-  D (emitcode (";     genDataPointerSet", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (right, ic, false);
   size = AOP_SIZE (right);
@@ -9958,10 +10221,9 @@ genDataPointerSet (operand * left, operand * right, operand * result, iCode * ic
   freeAsmop (NULL, derefaop, ic, true);
 }
 
-
-/*-----------------------------------------------------------------*/
-/* genPointerSet - stores the value into a pointer location        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genPointerSet - stores the value into a pointer location
+ *************************************************************************/
 static void
 genPointerSet (iCode * ic, iCode * pi)
 {
@@ -9978,7 +10240,7 @@ genPointerSet (iCode * ic, iCode * pi)
   wassert (operandType (result)->next);
   bool bit_field = IS_BITVAR (operandType (result)->next);
 
-  D (emitcode (";     genPointerSet", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (result, ic, false);
 
@@ -10094,15 +10356,15 @@ genPointerSet (iCode * ic, iCode * pi)
   pullOrFreeReg (hc08_reg_x, needpullx);
 }
 
-/*-----------------------------------------------------------------*/
-/* genIfx - generate code for Ifx statement                        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genIfx - generate code for Ifx statement
+ *************************************************************************/
 static void
 genIfx (iCode * ic, iCode * popIc)
 {
   operand *cond = IC_COND (ic);
   
-  D (emitcode (";     genIfx", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (cond, ic, false);
 
@@ -10145,9 +10407,9 @@ genIfx (iCode * ic, iCode * popIc)
   ic->generated = 1;
 }
 
-/*-----------------------------------------------------------------*/
-/* genAddrOf - generates code for address of                       */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genAddrOf - generates code for address of
+ *************************************************************************/
 static void
 genAddrOf (iCode * ic)
 {
@@ -10157,7 +10419,7 @@ genAddrOf (iCode * ic)
   bool needpullx, needpullh;
   struct dbuf_s dbuf;
   
-  D (emitcode (";     genAddrOf", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (IC_RESULT (ic), ic, false);
   aopr = AOP (IC_RESULT (ic));
@@ -10170,7 +10432,7 @@ genAddrOf (iCode * ic)
       needpullx = pushRegIfSurv (hc08_reg_x);
       needpullh = pushRegIfSurv (hc08_reg_h);
       /* if it has an offset then we need to compute it */
-      offset = _G.stackOfs + _G.stackPushes + sym->stack;
+      offset = _G.stackOfs + _G.stackPushes + stackOfsOfSym (sym);
       hc08_useReg (hc08_reg_hx);
       emitcode ("tsx", "");
       hc08_dirtyReg (hc08_reg_hx, false);
@@ -10235,10 +10497,10 @@ release:
   freeAsmop (IC_RESULT (ic), NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genAssignLit - Try to generate code for literal assignment.     */
-/*                result and right should already be asmOped       */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genAssignLit - Try to generate code for literal assignment.
+ *                result and right should already be asmOped
+ *************************************************************************/
 static bool
 genAssignLit (operand * result, operand * right)
 {
@@ -10269,6 +10531,8 @@ genAssignLit (operand * result, operand * right)
   size = AOP_SIZE (result);
   if (size > sizeof(assigned))
     return false;
+
+  emitComment (TRACEGEN, __func__);
 
   for (offset=0; offset<size; offset++)
     {
@@ -10385,22 +10649,20 @@ genAssignLit (operand * result, operand * right)
 
   if (needpula)
     pullReg (hc08_reg_a);
+
   return true;
 }
 
-
-/*-----------------------------------------------------------------*/
-/* genAssign - generate code for assignment                        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genAssign - generate code for assignment
+ *************************************************************************/
 static void
 genAssign (iCode * ic)
 {
-  operand *result, *right;
+  operand *right  = IC_RIGHT (ic);
+  operand *result = IC_RESULT (ic);
 
-  D (emitcode (";     genAssign", ""));
-
-  result = IC_RESULT (ic);
-  right = IC_RIGHT (ic);
+  emitComment (TRACEGEN, __func__);
   
   aopOp (right, ic, false);
   aopOp (result, ic, true);
@@ -10412,9 +10674,9 @@ genAssign (iCode * ic)
   freeAsmop (result, NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genJumpTab - generates code for jump table                       */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genJumpTab - generates code for jump table
+ *************************************************************************/
 static void
 genJumpTab (iCode * ic)
 {
@@ -10422,7 +10684,7 @@ genJumpTab (iCode * ic)
   symbol *jtablo = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
   symbol *jtabhi = (regalloc_dry_run ? 0 : newiTempLabel (NULL));
 
-  D (emitcode (";     genJumpTab", ""));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (IC_JTCOND (ic), ic, false);
 
@@ -10488,9 +10750,9 @@ genJumpTab (iCode * ic)
     }
 }
 
-/*-----------------------------------------------------------------*/
-/* genCast - gen code for casting                                  */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genCast - generate code for casting
+ *************************************************************************/
 static void
 genCast (iCode * ic)
 {
@@ -10502,7 +10764,7 @@ genCast (iCode * ic)
   bool signExtend;
   bool save_a;
 
-  D (emitcode (";     genCast", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if they are equivalent then do nothing */
   if (operandsEqu (IC_RESULT (ic), IC_RIGHT (ic)))
@@ -10526,18 +10788,7 @@ genCast (iCode * ic)
             pushReg(hc08_reg_a, false);
           loadRegFromAop (hc08_reg_a, result->aop, result->aop->size - 1);
         }
-      emitcode ("and", "#0x%02x", topbytemask);
-      regalloc_dry_run_cost += 2;
-      if (!SPEC_USIGN (resulttype)) // Sign-extend
-        {
-          symbol *tlbl = regalloc_dry_run ? 0 : newiTempLabel (0);
-          emitcode ("bit", "#0x%02x", 1u << (SPEC_BITINTWIDTH (resulttype) % 8 - 1));
-          if (!regalloc_dry_run)
-            emitcode ("beq", "!tlabel", labelKey2num (tlbl->key));
-          emitcode ("ora", "#0x%02x", ~topbytemask & 0xff);
-          regalloc_dry_run_cost += 6;
-          emitLabel (tlbl);
-        }
+      genMaskExtendSign (!SPEC_USIGN (resulttype), SPEC_BITINTWIDTH (resulttype) % 8);
       storeRegToAop (hc08_reg_a, result->aop, result->aop->size - 1);
       if (save_a)
         pullReg (hc08_reg_a);
@@ -10687,7 +10938,7 @@ genDjnz (iCode * ic, iCode * ifx)
   if (!ifx)
     return 0;
 
-  D (emitcode (";     genDjnz", ""));
+  emitComment (TRACEGEN, __func__);
 
   /* if the minus is not of the form
      a = a - 1 */
@@ -10727,9 +10978,9 @@ genDjnz (iCode * ic, iCode * ifx)
   return 1;
 }
 
-/*-----------------------------------------------------------------*/
-/* genReceive - generate code for a receive iCode                  */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genReceive - generate code for a receive iCode
+ *************************************************************************/
 static void
 genReceive (iCode * ic)
 {
@@ -10737,7 +10988,7 @@ genReceive (iCode * ic)
   int offset;
   bool delayed_x = false;
 
-  D (emitcode (";", "genReceive"));
+  emitComment (TRACEGEN, __func__);
 
   aopOp (IC_RESULT (ic), ic, false);
   size = AOP_SIZE (IC_RESULT (ic));
@@ -10773,9 +11024,9 @@ genReceive (iCode * ic)
   freeAsmop (IC_RESULT (ic), NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genDummyRead - generate code for dummy read of volatiles        */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genDummyRead - generate code for dummy read of volatiles
+ *************************************************************************/
 static void
 genDummyRead (iCode * ic)
 {
@@ -10783,7 +11034,7 @@ genDummyRead (iCode * ic)
   int size, offset;
   bool needpulla;
 
-  D (emitcode (";     genDummyRead", ""));
+  emitComment (TRACEGEN, __func__);
 
   op = IC_RIGHT (ic);
 
@@ -10826,13 +11077,13 @@ genDummyRead (iCode * ic)
   pullOrFreeReg (hc08_reg_a, needpulla);
 }
 
-/*-----------------------------------------------------------------*/
-/* genCritical - generate code for start of a critical sequence    */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genCritical - generate code for start of a critical sequence
+ *************************************************************************/
 static void
 genCritical (iCode * ic)
 {
-  D (emitcode (";     genCritical", ""));
+  emitComment (TRACEGEN, __func__);
 
   if (IC_RESULT (ic))
     aopOp (IC_RESULT (ic), ic, true);
@@ -10853,13 +11104,13 @@ genCritical (iCode * ic)
     freeAsmop (IC_RESULT (ic), NULL, ic, true);
 }
 
-/*-----------------------------------------------------------------*/
-/* genEndCritical - generate code for end of a critical sequence   */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genEndCritical - generate code for end of a critical sequence
+ *************************************************************************/
 static void
 genEndCritical (iCode * ic)
 {
-  D (emitcode (";     genEndCritical", ""));
+  emitComment (TRACEGEN, __func__);
 
   if (IC_RIGHT (ic))
     {
@@ -10897,9 +11148,9 @@ updateiTempRegisterUse (operand * op)
     }
 }
 
-/*---------------------------------------------------------------------------------------*/
-/* genhc08iode - generate code for HC08 based controllers for a single iCode instruction */
-/*---------------------------------------------------------------------------------------*/
+/**************************************************************************
+ * genhc08iCode - generate code for HC08 based controllers for a single iCode instruction
+ *************************************************************************/
 static void
 genhc08iCode (iCode *ic)
 {
@@ -11153,7 +11404,7 @@ genhc08iCode (iCode *ic)
       break;
 
     default:
-      wassertl (0, "Unknown iCode");
+      emitcode ("ERROR", "; Unimplemented iCode (%x)", ic->op);
       fprintf (stderr, "ic->op: %d\n", ic->op);
     }
 }
@@ -11197,6 +11448,7 @@ dryhc08iCode (iCode *ic)
   regalloc_dry_run_cost = 0;
 
   init_aop_pass();
+  setCommentLevel (NEVER);
   
   genhc08iCode (ic);
 
@@ -11206,9 +11458,9 @@ dryhc08iCode (iCode *ic)
   return (regalloc_dry_run_cost);
 }
 
-/*-----------------------------------------------------------------*/
-/* genhc08Code - generate code for HC08 based controllers          */
-/*-----------------------------------------------------------------*/
+/**************************************************************************
+ * genhc08Code - generate code for a block of instructions
+ *************************************************************************/
 void
 genhc08Code (iCode *lic)
 {
@@ -11226,16 +11478,16 @@ genhc08Code (iCode *lic)
   /* print the allocation information */
   if (allocInfo && currFunc)
     printAllocInfo (currFunc, codeOutBuf);
+
   /* if debug information required */
   if (options.debug && currFunc && !regalloc_dry_run)
-    {
-      debugFile->writeFunction (currFunc, lic);
-    }
+    debugFile->writeFunction (currFunc, lic);
 
   if (options.debug && !regalloc_dry_run)
     debugFile->writeFrameAddress (NULL, NULL, 0); /* have no idea where frame is now */
 
   init_aop_pass();
+  setCommentLevel (DBG_MSG);
 
   for (ic = lic; ic; ic = ic->next)
     ic->generated = false;
@@ -11249,9 +11501,8 @@ genhc08Code (iCode *lic)
       if (ic->level != clevel || ic->block != cblock)
         {
           if (options.debug)
-            {
-              debugFile->writeScope (ic);
-            }
+            debugFile->writeScope (ic);
+
           clevel = ic->level;
           cblock = ic->block;
         }
@@ -11259,13 +11510,11 @@ genhc08Code (iCode *lic)
       if (ic->lineno && cln != ic->lineno)
         {
           if (options.debug)
-            {
-              debugFile->writeCLine (ic);
-            }
+            debugFile->writeCLine (ic);
+
           if (!options.noCcodeInAsm)
-            {
-              emitcode ("", ";%s:%d: %s", ic->filename, ic->lineno, printCLine (ic->filename, ic->lineno));
-            }
+	    emitComment (ALWAYS, "%s: %d: %s", ic->filename, ic->lineno, printCLine (ic->filename, ic->lineno));
+
           cln = ic->lineno;
         }
       if (options.iCodeInAsm)
@@ -11278,7 +11527,7 @@ genhc08Code (iCode *lic)
           regsSurv[2] = (bitVectBitValue (ic->rSurv, X_IDX)) ? 'x' : '-';
           regsSurv[3] = 0;
           iLine = printILine (ic);
-          emitcode ("", "; [%s] ic:%d: %s", regsSurv, ic->key, iLine);
+	  emitComment (ALWAYS, " [%s] ic:%d: %s", regsSurv, ic->key, iLine);
           dbuf_free (iLine);
         }
 
@@ -11288,20 +11537,19 @@ genhc08Code (iCode *lic)
       //  emitcode (";", "iCode %d (key %d) total cost: %d\n", ic->seq, ic->key, (int) regalloc_dry_run_cost);
 
       if (!hc08_reg_a->isFree)
-        DD (emitcode ("", "; forgot to free a"));
+	emitComment (REGOPS|VVDBG, "  forgot to free a");
       if (!hc08_reg_x->isFree)
-        DD (emitcode ("", "; forgot to free x"));
+	emitComment (REGOPS|VVDBG, "  forgot to free x");
       if (!hc08_reg_h->isFree)
-        DD (emitcode ("", "; forgot to free h"));
+	emitComment (REGOPS|VVDBG, "  forgot to free h");
       if (!hc08_reg_hx->isFree)
-        DD (emitcode ("", "; forgot to free hx"));
+	emitComment (REGOPS|VVDBG, "  forgot to free hx");
       if (!hc08_reg_xa->isFree)
-        DD (emitcode ("", "; forgot to free xa"));
+	emitComment (REGOPS|VVDBG, "  forgot to free xa");
     }
 
   if (options.debug)
     debugFile->writeFrameAddress (NULL, NULL, 0); /* have no idea where frame is now */
-
 
   /* now we are ready to call the
      peep hole optimizer */

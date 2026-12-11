@@ -57,6 +57,12 @@ enum
   INIT_HOLE
 };
 
+enum
+{
+  INITIALISER_CHECKED = 1,
+  INITIALISER_RESOLVED
+};
+
 /* initializer lists use this structure */
 typedef struct initList
 {
@@ -64,6 +70,8 @@ typedef struct initList
   int lineno;
   const char *filename;
   bool isempty;                         // C23 empty initializer
+  unsigned char designatorsChecked;     // zero until checked or resolved
+  bool preserveOmitted;                 // implicit continuation of a whole-object initialiser
   struct designation *designation;
   union
   {
@@ -72,6 +80,7 @@ typedef struct initList
   }
   init;
 
+  struct ast *baseInitialiser;          // whole-object expression before nested overrides
   struct initList *next;
 }
 initList;
@@ -158,6 +167,8 @@ value *valueFromLit (double);
 initList *newiList (int, void *);
 initList *revinit (initList *);
 initList *copyIlist (initList *);
+void checkInitialiserDesignators (struct symbol *);
+symbol *initialiserFields (sym_link *);
 initList *checkScalariList (const symbol *sym, sym_link *type, initList *ilist, bool typecheck);
 double list2int (initList *);
 value *list2val (initList *, int);
@@ -167,6 +178,7 @@ designation *newDesignation(int, void *);
 designation *revDesignation (designation *);
 designation *copyDesignation (designation *);
 initList *reorderIlist (sym_link *, initList *);
+initList *reorderIlistIval (sym_link *, initList *);
 value *valFromType (sym_link *);
 value *constFloatVal (const char *);
 value *constFixed16x16Val (const char *);
@@ -185,5 +197,8 @@ TYPE_TARGET_ULONGLONG ullFromLit (sym_link *lit);
 value *valRecastLitVal (sym_link * dtype, value *val);
 void checkParameterTypeList (value *forward_declaration, value *parameters);
 
+void checkConstexprIntegerInitialiser (sym_link *type, initList *ilist);
+void checkConstexprBoolInitialiser (sym_link *type, initList *ilist);
+bool stringInitializerTypesMatch (sym_link *array, sym_link *string);
 #endif
 

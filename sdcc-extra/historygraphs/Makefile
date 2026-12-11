@@ -10,18 +10,19 @@
 # 4.2.0: 13131
 # 4.4.0: 14648
 # 4.5.0: 15246
-# Broken: 8984-9000, 9104 (bug #2280), 9106-9114 (whetstone build segfaults), 9379-9418 (SDCC build fails), 9424 (library build fails) 9477 (SDCC build fails), 9891-9946 (stdcbench build fails), 9958-10147 (Dhrystone z80 build fails) 10233-10270 (stdcbench build segfaults), 10185-10340 (stdcbench build segfaults). 10345-10668 (sdcpp build fails). 10408 (stdcbench build segfaults). 10426-10462 (coremark build fails) 10682 (library build fails for mcs51) 11952 (library build fails). 13699 (sdcpp build fails). 14225-14238 (sdcc build fails), 14400 (build fails). 14463 (stm8 lib build fails)m 14464 (coremark build fails for z80). 16233-16331 (benchmarks issues on R4K).
+# 4.6.0: 16640
+# Broken: 8984-9000, 9104 (bug #2280), 9106-9114 (whetstone build segfaults), 9379-9418 (SDCC build fails), 9424 (library build fails) 9477 (SDCC build fails), 9891-9946 (stdcbench build fails), 9958-10147 (Dhrystone z80 build fails) 10233-10270 (stdcbench build segfaults), 10185-10340 (stdcbench build segfaults). 10345-10668 (sdcpp build fails). 10408 (stdcbench build segfaults). 10426-10462 (coremark build fails) 10682 (library build fails for mcs51) 11822 (z80 stdcbench hangs) 11952 (library build fails). 12001 (z80 stdcbench hangs) 13699 (sdcpp build fails). 14225-14238 (sdcc build fails), 14400 (build fails). 14463 (stm8 lib build fails)m 14464 (coremark build fails for z80). 16233-16331 (benchmarks issues on R4K). 17150 (mcs51 Dhrystone hangs) 17201 (sdbinutils fail to build) 17205- )inconsistent state during library path changes)
 # Build of large-stack-auto lib for mcs51 was enabled in 9521.
 
-REVISIONS_R4K2 = 16340 16351 16354 16379 16400 16474 16532
+REVISIONS_R4K2 = 16340 16351 16354 16379 16400 16474 16532 16640 16642 16671 16700 16726 16753 16800 17000 17032 17034 17035 17036 17043 17050 17123 17201 17232 17233 17234 17267
 REVISIONS_R4K1 = 15725 15768 15890 15891 15944 15945 15957 16016 16053 16153 16176 16220
 REVISIONS_R4K = $(REVISIONS_R4K1) $(REVISIONS_R4K2)
-REVISIONS_R3KA_WHETSTONE = 12891 12900 12969 13131 13200 13300 13495 13689 13709 13748 13772 13800 13804 13813 13825 13845 13885 13900 14000 14184 14208 14211 14246 14248 14253 14300 14346 14370 14398 14405 14443 14448 14453 14472 14510 14528 14648 14650 14710 14738 14817 14889 14955 14958 14996 15015 15022 15029 15032 15037 15060 15093 15104 15117 15118 15119 15172 15240 15246 15317 15418 15435 15451 15486 15550 15580 15669 15724 $(REVISIONS_R4K1) 16233 16305 16311 $(REVISIONS_R4K2)
+REVISIONS_R3KA_WHETSTONE = 12891 12900 12969 13131 13200 13300 13495 13689 13709 13748 13772 13800 13804 13813 13825 13845 13885 13900 14000 14184 14208 14211 14246 14248 14253 14300 14346 14370 14398 14405 14443 14448 14453 14472 14510 14528 14648 14650 14710 14738 14790 14792 14795 14808 14817 14889 14955 14958 14996 15015 15022 15029 15032 15037 15060 15093 15104 15117 15118 15119 15172 15240 15246 15317 15418 15435 15451 15486 15550 15580 15669 15724 $(REVISIONS_R4K1) 16233 16305 16311 $(REVISIONS_R4K2)
 REVISIONS_R3KA_STDCBENCH_POST = 12392 12415 12430 12450 12464 12488 12495 12508 12642 12673 12689 12692 12746 12784 12795 12827 12862 12875  $(REVISIONS_R3KA_WHETSTONE)
 # Bug #3216 resulted in wrong r3ka stdcbench scores for 12100-12243. For 12121-12300, Coremark fails for z80. For 14221-14224. Whetstone fails for mcs51.
-REVISIONS_R3KA_STDCBENCH = 12001 12056 12085 12098 $(REVISIONS_R3KA_STDCBENCH_POST) # Bug #3216 resulted in wrong r3ka stdcbench scores for 12100-12243.
-REVISIONS_R3KA = 12001 12056 12085 12098 12100 12102 12106 12109 12114 $(REVISIONS_R3KA_STDCBENCH_POST) # Earlier than 11919 doesn't have a default crt0 that works for RCM boards. For 11919 and 11972, Dhrystone hangs. For 12121-12300, Coremark fails for z80. 
-REVISIONS_MCS51 = 9521 9540 9550 9568 9581 9589 9596 9601 9602 9603 9604 9618 9624 9632 9635 9636 9637 9638 9640 9645 9646 9649 9651 9653 9654 9659 9662 9664 9665 9666 9679 9707 9730 9740 9747 9751 9761 9764 9765 9766 9767 9773 9784 9790 9791 9793 9797 9803 9807 9808 9815 9818 9819 9820 9830 9832 9836 9879 9949 9953 9955 9956 9961 10163 10165 10167 10174 10181 10182 10775 10782 10786 10787 10788 10790 10800 10900 10960 10974 11087 11100 11150 11214 11260 11330 11335 11371 11435 11438 11447 11507 11509 11533 11586 11614 11615 11625 11630 11631 11637 11638 11722 11822 $(REVISIONS_R3KA)
+REVISIONS_R3KA_STDCBENCH = 12056 12085 12098 $(REVISIONS_R3KA_STDCBENCH_POST) # Bug #3216 resulted in wrong r3ka stdcbench scores for 12100-12243.
+REVISIONS_R3KA = 12056 12085 12098 12100 12102 12106 12109 12114 $(REVISIONS_R3KA_STDCBENCH_POST) # Earlier than 11919 doesn't have a default crt0 that works for RCM boards. For 11919 and 11972, Dhrystone hangs. For 12121-12300, Coremark fails for z80. 
+REVISIONS_MCS51 = 9521 9540 9550 9568 9581 9589 9596 9601 9602 9603 9604 9618 9624 9632 9635 9636 9637 9638 9640 9645 9646 9649 9651 9653 9654 9659 9662 9664 9665 9666 9679 9707 9730 9740 9747 9751 9761 9764 9765 9766 9767 9773 9784 9790 9791 9793 9797 9803 9807 9808 9815 9818 9819 9820 9830 9832 9836 9879 9949 9953 9955 9956 9961 10163 10165 10167 10174 10181 10182 10775 10782 10786 10787 10788 10790 10800 10900 10960 10974 11087 11100 11150 11214 11260 11330 11335 11371 11435 11438 11447 11507 11509 11533 11586 11614 11615 11625 11630 11631 11637 11638 11722 $(REVISIONS_R3KA)
 REVISIONS = 9105 9120 9124 9127 9138 9157 9171 9175 9182 9187 9191 9193 9207 9208 9218 9233 9256 9275 9291 9307 9311 9319 9354 9376 9438 9442 9445 9452 9461 9478 9487 9492 9493 9498 $(REVISIONS_MCS51)
 
 BENCHMARKS = whetstone dhrystone coremark stdcbench
@@ -113,17 +114,21 @@ BENCHMARKS_WHETSTONE_STM8_SCORES = $(patsubst %image.ihx, %score, $(filter $(BEN
 BENCHMARKS_WHETSTONE_MCS51_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_WHETSTONE), $(BENCHMARKS_MCS51)))
 BENCHMARKS_WHETSTONE_R3KA_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_WHETSTONE), $(BENCHMARKS_R3KA_WHETSTONE)))
 BENCHMARKS_WHETSTONE_R4K_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_WHETSTONE), $(BENCHMARKS_R4K)))
+BENCHMARKS_WHETSTONE_Z80_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_WHETSTONE), $(BENCHMARKS_Z80)))
 BENCHMARKS_DHRYSTONE_STM8_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_DHRYSTONE), $(BENCHMARKS_STM8)))
 BENCHMARKS_DHRYSTONE_MCS51_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_DHRYSTONE), $(BENCHMARKS_MCS51)))
 BENCHMARKS_DHRYSTONE_R3KA_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_DHRYSTONE), $(BENCHMARKS_R3KA)))
 BENCHMARKS_DHRYSTONE_R4K_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_DHRYSTONE), $(BENCHMARKS_R4K)))
+BENCHMARKS_DHRYSTONE_Z80_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_DHRYSTONE), $(BENCHMARKS_Z80)))
 BENCHMARKS_COREMARK_STM8_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_COREMARK), $(BENCHMARKS_STM8)))
 BENCHMARKS_COREMARK_R3KA_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_COREMARK), $(BENCHMARKS_R3KA)))
 BENCHMARKS_COREMARK_R4K_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_COREMARK), $(BENCHMARKS_R4K)))
+BENCHMARKS_COREMARK_Z80_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_COREMARK), $(BENCHMARKS_Z80)))
 BENCHMARKS_STDCBENCH_STM8_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_STDCBENCH), $(BENCHMARKS_STM8)))
 BENCHMARKS_STDCBENCH_MCS51_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_STDCBENCH), $(BENCHMARKS_MCS51)))
 BENCHMARKS_STDCBENCH_R3KA_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_STDCBENCH), $(BENCHMARKS_R3KA_STDCBENCH)))
 BENCHMARKS_STDCBENCH_R4K_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_STDCBENCH), $(BENCHMARKS_R4K)))
+BENCHMARKS_STDCBENCH_Z80_SCORES = $(patsubst %image.ihx, %score, $(filter $(BENCHMARKS_STDCBENCH), $(BENCHMARKS_Z80)))
 
 .PHONY: all clean
 
@@ -195,14 +200,29 @@ stdcbench-z80: stdcbench-0.8 stdcbench-0.8-z80.patch
 	cp -r stdcbench-0.8 stdcbench-z80
 	cd stdcbench-z80 && cp examples/Makefile.SDCC-Z80 Makefile && cat ../stdcbench-0.8-z80.patch | patch -p1
 
-%-size.svg: %-sizetable %-sizetable.p
-	gnuplot $*-sizetable.p
+%-size.svg: %-sizetable %-sizetable.p plot-size.p
+	gnuplot $*-sizetable.p plot-size.p
+
+# stdcbench special cases don't use generic plot.p overwrite generic rule above.
+stdcbench-stm8-size.svg: stdcbench-stm8-sizetable stdcbench-stm8-sizetable.p
+	gnuplot stdcbench-stm8-sizetable.p
+stdcbench-z80-size.svg: stdcbench-z80-sizetable stdcbench-z80-sizetable.p
+	gnuplot stdcbench-z80-sizetable.p
+
+whetstone-%-score.svg: whetstone-%-scoretable whetstone-%-scoretable.p plot-whetstone-score.p
+	gnuplot whetstone-$*-scoretable.p plot-whetstone-score.p
+
+dhrystone-%-score.svg: dhrystone-%-scoretable dhrystone-%-scoretable.p plot-dhrystone-score.p
+	gnuplot dhrystone-$*-scoretable.p plot-dhrystone-score.p
+
+coremark-%-score.svg: coremark-%-scoretable coremark-%-scoretable.p plot-coremark-score.p
+	gnuplot coremark-$*-scoretable.p plot-coremark-score.p
 	
-%-score.svg: %-scoretable %-scoretable.p
-	gnuplot $*-scoretable.p
+stdcbench-%-score.svg: stdcbench-%-scoretable stdcbench-%-scoretable.p
+	gnuplot stdcbench-$*-scoretable.p
 
 whetstone-stm8-sizetable: $(BENCHMARKS_WHETSTONE_STM8_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat whetstone-stm8-size-$$r/size`; \
 		SIZE_SPEED=`cat whetstone-stm8-speed-$$r/size`; \
@@ -211,7 +231,7 @@ whetstone-stm8-sizetable: $(BENCHMARKS_WHETSTONE_STM8_SIZES)
 	done
 
 whetstone-mcs51-sizetable: $(BENCHMARKS_WHETSTONE_MCS51_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat whetstone-mcs51-size-$$r/size`; \
 		SIZE_SPEED=`cat whetstone-mcs51-speed-$$r/size`; \
@@ -220,7 +240,7 @@ whetstone-mcs51-sizetable: $(BENCHMARKS_WHETSTONE_MCS51_SIZES)
 	done
 
 whetstone-r3ka-sizetable: $(BENCHMARKS_WHETSTONE_R3KA_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA); do \
 		SIZE_SIZE=`cat whetstone-r3ka-size-$$r/size`; \
 		SIZE_SPEED=`cat whetstone-r3ka-speed-$$r/size`; \
@@ -229,7 +249,7 @@ whetstone-r3ka-sizetable: $(BENCHMARKS_WHETSTONE_R3KA_SIZES)
 	done
 
 whetstone-r4k-sizetable: $(BENCHMARKS_WHETSTONE_R4K_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat whetstone-r4k-size-$$r/size`; \
 		SIZE_SPEED=`cat whetstone-r4k-speed-$$r/size`; \
@@ -247,7 +267,7 @@ whetstone-z80-sizetable: $(BENCHMARKS_WHETSTONE_Z80_SIZES)
 	done
 
 dhrystone-stm8-sizetable: $(BENCHMARKS_DHRYSTONE_STM8_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat dhrystone-stm8-size-$$r/size`; \
 		SIZE_SPEED=`cat dhrystone-stm8-speed-$$r/size`; \
@@ -256,7 +276,7 @@ dhrystone-stm8-sizetable: $(BENCHMARKS_DHRYSTONE_STM8_SIZES)
 	done
 
 dhrystone-mcs51-sizetable: $(BENCHMARKS_DHRYSTONE_MCS51_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat dhrystone-mcs51-size-$$r/size`; \
 		SIZE_SPEED=`cat dhrystone-mcs51-speed-$$r/size`; \
@@ -265,7 +285,7 @@ dhrystone-mcs51-sizetable: $(BENCHMARKS_DHRYSTONE_MCS51_SIZES)
 	done
 
 dhrystone-r3ka-sizetable: $(BENCHMARKS_DHRYSTONE_R3KA_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA); do \
 		SIZE_SIZE=`cat dhrystone-r3ka-size-$$r/size`; \
 		SIZE_SPEED=`cat dhrystone-r3ka-speed-$$r/size`; \
@@ -274,7 +294,7 @@ dhrystone-r3ka-sizetable: $(BENCHMARKS_DHRYSTONE_R3KA_SIZES)
 	done
 
 dhrystone-r4k-sizetable: $(BENCHMARKS_DHRYSTONE_R4K_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat dhrystone-r4k-size-$$r/size`; \
 		SIZE_SPEED=`cat dhrystone-r4k-speed-$$r/size`; \
@@ -283,7 +303,7 @@ dhrystone-r4k-sizetable: $(BENCHMARKS_DHRYSTONE_R4K_SIZES)
 	done
 
 dhrystone-z80-sizetable: $(BENCHMARKS_DHRYSTONE_Z80_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat dhrystone-z80-size-$$r/size`; \
 		SIZE_SPEED=`cat dhrystone-z80-speed-$$r/size`; \
@@ -292,7 +312,7 @@ dhrystone-z80-sizetable: $(BENCHMARKS_DHRYSTONE_Z80_SIZES)
 	done
 
 coremark-stm8-sizetable: $(BENCHMARKS_COREMARK_STM8_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat coremark-stm8-size-$$r/size`; \
 		SIZE_SPEED=`cat coremark-stm8-speed-$$r/size`; \
@@ -301,7 +321,7 @@ coremark-stm8-sizetable: $(BENCHMARKS_COREMARK_STM8_SIZES)
 	done
 
 coremark-r3ka-sizetable: $(BENCHMARKS_COREMARK_R3KA_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA); do \
 		SIZE_SIZE=`cat coremark-r3ka-size-$$r/size`; \
 		SIZE_SPEED=`cat coremark-r3ka-speed-$$r/size`; \
@@ -310,7 +330,7 @@ coremark-r3ka-sizetable: $(BENCHMARKS_COREMARK_R3KA_SIZES)
 	done
 
 coremark-r4k-sizetable: $(BENCHMARKS_COREMARK_R4K_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat coremark-r4k-size-$$r/size`; \
 		SIZE_SPEED=`cat coremark-r4k-speed-$$r/size`; \
@@ -319,7 +339,7 @@ coremark-r4k-sizetable: $(BENCHMARKS_COREMARK_R4K_SIZES)
 	done
 
 coremark-z80-sizetable: $(BENCHMARKS_COREMARK_Z80_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat coremark-z80-size-$$r/size`; \
 		SIZE_SPEED=`cat coremark-z80-speed-$$r/size`; \
@@ -328,7 +348,7 @@ coremark-z80-sizetable: $(BENCHMARKS_COREMARK_Z80_SIZES)
 	done
 
 stdcbench-stm8-sizetable: $(BENCHMARKS_STDCBENCH_STM8_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat stdcbench-stm8-size-$$r/size`; \
 		SIZE_SPEED=`cat stdcbench-stm8-speed-$$r/size`; \
@@ -337,7 +357,7 @@ stdcbench-stm8-sizetable: $(BENCHMARKS_STDCBENCH_STM8_SIZES)
 	done
 
 stdcbench-mcs51-sizetable: $(BENCHMARKS_STDCBENCH_MCS51_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat stdcbench-mcs51-size-$$r/size`; \
 		SIZE_SPEED=`cat stdcbench-mcs51-speed-$$r/size`; \
@@ -346,7 +366,7 @@ stdcbench-mcs51-sizetable: $(BENCHMARKS_STDCBENCH_MCS51_SIZES)
 	done
 
 stdcbench-r3ka-sizetable: $(BENCHMARKS_STDCBENCH_R3KA_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA_STDCBENCH); do \
 		SIZE_SIZE=`cat stdcbench-r3ka-size-$$r/size`; \
 		SIZE_SPEED=`cat stdcbench-r3ka-speed-$$r/size`; \
@@ -355,7 +375,7 @@ stdcbench-r3ka-sizetable: $(BENCHMARKS_STDCBENCH_R3KA_SIZES)
 	done
 
 stdcbench-r4k-sizetable: $(BENCHMARKS_STDCBENCH_R4K_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat stdcbench-r4k-size-$$r/size`; \
 		SIZE_SPEED=`cat stdcbench-r4k-speed-$$r/size`; \
@@ -364,7 +384,7 @@ stdcbench-r4k-sizetable: $(BENCHMARKS_STDCBENCH_R4K_SIZES)
 	done
 
 stdcbench-z80-sizetable: $(BENCHMARKS_STDCBENCH_Z80_SIZES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat stdcbench-z80-size-$$r/size`; \
 		SIZE_SPEED=`cat stdcbench-z80-speed-$$r/size`; \
@@ -373,7 +393,7 @@ stdcbench-z80-sizetable: $(BENCHMARKS_STDCBENCH_Z80_SIZES)
 	done
 
 whetstone-stm8-scoretable: $(BENCHMARKS_WHETSTONE_STM8_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat whetstone-stm8-size-$$r/score`; \
 		SIZE_SPEED=`cat whetstone-stm8-speed-$$r/score`; \
@@ -382,7 +402,7 @@ whetstone-stm8-scoretable: $(BENCHMARKS_WHETSTONE_STM8_SCORES)
 	done
 
 whetstone-mcs51-scoretable: $(BENCHMARKS_WHETSTONE_MCS51_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat whetstone-mcs51-size-$$r/score`; \
 		SIZE_SPEED=`cat whetstone-mcs51-speed-$$r/score`; \
@@ -391,7 +411,7 @@ whetstone-mcs51-scoretable: $(BENCHMARKS_WHETSTONE_MCS51_SCORES)
 	done
 
 whetstone-r3ka-scoretable: $(BENCHMARKS_WHETSTONE_R3KA_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA_WHETSTONE); do \
 		SIZE_SIZE=`cat whetstone-r3ka-size-$$r/score`; \
 		SIZE_SPEED=`cat whetstone-r3ka-speed-$$r/score`; \
@@ -400,7 +420,7 @@ whetstone-r3ka-scoretable: $(BENCHMARKS_WHETSTONE_R3KA_SCORES)
 	done
 
 whetstone-r4k-scoretable: $(BENCHMARKS_WHETSTONE_R4K_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat whetstone-r4k-size-$$r/score`; \
 		SIZE_SPEED=`cat whetstone-r4k-speed-$$r/score`; \
@@ -408,8 +428,17 @@ whetstone-r4k-scoretable: $(BENCHMARKS_WHETSTONE_R4K_SCORES)
 		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
 	done
 
+whetstone-z80-scoretable: $(BENCHMARKS_WHETSTONE_Z80_SCORES)
+	echo "Revision size speed default" > $@
+	for r in $(REVISIONS); do \
+		SIZE_SIZE=`cat whetstone-z80-size-$$r/score`; \
+		SIZE_SPEED=`cat whetstone-z80-speed-$$r/score`; \
+		SIZE_DEFAULT=`cat whetstone-z80-default-$$r/score `; \
+		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
+	done
+
 dhrystone-stm8-scoretable: $(BENCHMARKS_DHRYSTONE_STM8_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat dhrystone-stm8-size-$$r/score`; \
 		SIZE_SPEED=`cat dhrystone-stm8-speed-$$r/score`; \
@@ -418,7 +447,7 @@ dhrystone-stm8-scoretable: $(BENCHMARKS_DHRYSTONE_STM8_SCORES)
 	done
 
 dhrystone-mcs51-scoretable: $(BENCHMARKS_DHRYSTONE_MCS51_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat dhrystone-mcs51-size-$$r/score`; \
 		SIZE_SPEED=`cat dhrystone-mcs51-speed-$$r/score`; \
@@ -427,7 +456,7 @@ dhrystone-mcs51-scoretable: $(BENCHMARKS_DHRYSTONE_MCS51_SCORES)
 	done
 
 dhrystone-r3ka-scoretable: $(BENCHMARKS_DHRYSTONE_R3KA_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA); do \
 		SIZE_SIZE=`cat dhrystone-r3ka-size-$$r/score`; \
 		SIZE_SPEED=`cat dhrystone-r3ka-speed-$$r/score`; \
@@ -436,7 +465,7 @@ dhrystone-r3ka-scoretable: $(BENCHMARKS_DHRYSTONE_R3KA_SCORES)
 	done
 
 dhrystone-r4k-scoretable: $(BENCHMARKS_DHRYSTONE_R4K_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat dhrystone-r4k-size-$$r/score`; \
 		SIZE_SPEED=`cat dhrystone-r4k-speed-$$r/score`; \
@@ -444,8 +473,17 @@ dhrystone-r4k-scoretable: $(BENCHMARKS_DHRYSTONE_R4K_SCORES)
 		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
 	done
 
+dhrystone-z80-scoretable: $(BENCHMARKS_DHRYSTONE_Z80_SCORES)
+	echo "Revision size speed default" > $@
+	for r in $(REVISIONS); do \
+		SIZE_SIZE=`cat dhrystone-z80-size-$$r/score`; \
+		SIZE_SPEED=`cat dhrystone-z80-speed-$$r/score`; \
+		SIZE_DEFAULT=`cat dhrystone-z80-default-$$r/score `; \
+		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
+	done
+
 coremark-stm8-scoretable: $(BENCHMARKS_COREMARK_STM8_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat coremark-stm8-size-$$r/score`; \
 		SIZE_SPEED=`cat coremark-stm8-speed-$$r/score`; \
@@ -454,7 +492,7 @@ coremark-stm8-scoretable: $(BENCHMARKS_COREMARK_STM8_SCORES)
 	done
 
 coremark-r3ka-scoretable: $(BENCHMARKS_COREMARK_R3KA_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA); do \
 		SIZE_SIZE=`cat coremark-r3ka-size-$$r/score`; \
 		SIZE_SPEED=`cat coremark-r3ka-speed-$$r/score`; \
@@ -463,7 +501,7 @@ coremark-r3ka-scoretable: $(BENCHMARKS_COREMARK_R3KA_SCORES)
 	done
 
 coremark-r4k-scoretable: $(BENCHMARKS_COREMARK_R4K_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat coremark-r4k-size-$$r/score`; \
 		SIZE_SPEED=`cat coremark-r4k-speed-$$r/score`; \
@@ -471,8 +509,17 @@ coremark-r4k-scoretable: $(BENCHMARKS_COREMARK_R4K_SCORES)
 		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
 	done
 
+coremark-z80-scoretable: $(BENCHMARKS_COREMARK_Z80_SCORES)
+	echo "Revision size speed default" > $@
+	for r in $(REVISIONS); do \
+		SIZE_SIZE=`cat coremark-z80-size-$$r/score`; \
+		SIZE_SPEED=`cat coremark-z80-speed-$$r/score`; \
+		SIZE_DEFAULT=`cat coremark-z80-default-$$r/score `; \
+		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
+	done
+
 stdcbench-stm8-scoretable: $(BENCHMARKS_STDCBENCH_STM8_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS); do \
 		SIZE_SIZE=`cat stdcbench-stm8-size-$$r/score`; \
 		SIZE_SPEED=`cat stdcbench-stm8-speed-$$r/score`; \
@@ -481,7 +528,7 @@ stdcbench-stm8-scoretable: $(BENCHMARKS_STDCBENCH_STM8_SCORES)
 	done
 
 stdcbench-mcs51-scoretable: $(BENCHMARKS_STDCBENCH_MCS51_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_MCS51); do \
 		SIZE_SIZE=`cat stdcbench-mcs51-size-$$r/score`; \
 		SIZE_SPEED=`cat stdcbench-mcs51-speed-$$r/score`; \
@@ -490,7 +537,7 @@ stdcbench-mcs51-scoretable: $(BENCHMARKS_STDCBENCH_MCS51_SCORES)
 	done
 
 stdcbench-r3ka-scoretable: $(BENCHMARKS_STDCBENCH_R3KA_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R3KA_STDCBENCH); do \
 		SIZE_SIZE=`cat stdcbench-r3ka-size-$$r/score`; \
 		SIZE_SPEED=`cat stdcbench-r3ka-speed-$$r/score`; \
@@ -499,11 +546,20 @@ stdcbench-r3ka-scoretable: $(BENCHMARKS_STDCBENCH_R3KA_SCORES)
 	done
 
 stdcbench-r4k-scoretable: $(BENCHMARKS_STDCBENCH_R4K_SCORES)
-	echo "#Revision size speed default" > $@
+	echo "Revision size speed default" > $@
 	for r in $(REVISIONS_R4K); do \
 		SIZE_SIZE=`cat stdcbench-r4k-size-$$r/score`; \
 		SIZE_SPEED=`cat stdcbench-r4k-speed-$$r/score`; \
 		SIZE_DEFAULT=`cat stdcbench-r4k-default-$$r/score `; \
+		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
+	done
+
+stdcbench-z80-scoretable: $(BENCHMARKS_STDCBENCH_Z80_SCORES)
+	echo "Revision size speed default" > $@
+	for r in $(REVISIONS); do \
+		SIZE_SIZE=`cat stdcbench-z80-size-$$r/score`; \
+		SIZE_SPEED=`cat stdcbench-z80-speed-$$r/score`; \
+		SIZE_DEFAULT=`cat stdcbench-z80-default-$$r/score `; \
 		echo $$r $$SIZE_SIZE $$SIZE_SPEED $$SIZE_DEFAULT >> $@; \
 	done
 
@@ -521,10 +577,31 @@ $(BENCHMARKS_3000): %/image.ihx: $$(BENCHMARK)-$$(TARGET) sdcc-$$(REVISION)/bin/
 	cp --reflink=auto -r $(BENCHMARK)-$(TARGET) $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION)
 	if [ "$(TARGET)" = "mcs51" ] ; \
 	then \
-		cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -I../sdcc-$(REVISION)/device/include/$(TARGET) -L ../sdcc-$(REVISION)/device/lib/build/large-stack-auto"; \
+		if [ "$(REVISION)" < "17128" ] ; \
+		then \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -I../sdcc-$(REVISION)/device/include/$(TARGET) -L ../sdcc-$(REVISION)/device/lib/build/large-stack-auto"; \
+		else \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -I../sdcc-$(REVISION)/device/include/$(TARGET) -L ../sdcc-$(REVISION)/device/lib/build/mcs51-large-stack-auto"; \
+		fi; \
+	else if [ "$(TARGET)" = "stm8" ] ; \
+	then \
+		if [ "$(REVISION)" < "17267" ] ; \
+		then \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDAS="../sdcc-$(REVISION)/bin/sdas$(TARGET)" SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -L ../sdcc-$(REVISION)/device/lib/build/$(TARGET)"; \
+		else \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDAS="../sdcc-$(REVISION)/bin/sdas$(TARGET)" SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -L ../sdcc-$(REVISION)/device/lib/build/$(TARGET)-medium"; \
+		fi; \
+	else if [ "$(TARGET)" = "r3ka" ] || [ "$(TARGET)" = "r4k" ] ; \
+	then \
+		if [ "$(REVISION)" < "17267" ] ; \
+		then \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDAS="../sdcc-$(REVISION)/bin/sdas$(TARGET)" SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -L ../sdcc-$(REVISION)/device/lib/build/$(TARGET)"; \
+		else \
+			cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDAS="../sdcc-$(REVISION)/bin/sdas$(TARGET)" SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -L ../sdcc-$(REVISION)/device/lib/build/$(TARGET)-small"; \
+		fi; \
 	else \
 		cd $(BENCHMARK)-$(TARGET)-$(GOAL)-$(REVISION) && $(MAKE) SDAS="../sdcc-$(REVISION)/bin/sdas$(TARGET)" SDCC="../sdcc-$(REVISION)/bin/sdcc" SDCCFLAGS="$(SDCCFLAGS) --nostdinc -I../sdcc-$(REVISION)/device/include -L ../sdcc-$(REVISION)/device/lib/build/$(TARGET)"; \
-	fi
+	fi fi fi
 
 $(BENCHMARKS_SIZES): %/size: %/image.ihx
 	echo `size $< | tail -n 1 | sed -e "s/ *0[ 	]*\([0-9]*\).*/\1/"`> $@
@@ -544,6 +621,9 @@ $(BENCHMARKS_WHETSTONE_R3KA_SCORES): %/score: %/image.ihx
 $(BENCHMARKS_WHETSTONE_R4K_SCORES): %/score: %/image.ihx
 	echo "scale=3;" 1000000 / `./execute_benchmark-r4k $(R4K_TTY) $< | sed -e "s/Loops: 10, Iterations: 1, Duration: //" | sed -e "s/ msec.*//"` | bc > $@
 
+$(BENCHMARKS_WHETSTONE_Z80_SCORES): %/score: %/image.ihx
+	echo "scale=3;" 1000000 / `./execute_benchmark-z80 $(Z80_TTY) $< | sed -e "s/Loops: 10, Iterations: 1, Duration: //" | sed -e "s/ msec.//"` | bc > $@
+
 $(BENCHMARKS_DHRYSTONE_STM8_SCORES): %/score: %/image.ihx
 	./execute_benchmark-stm8 $(STM8_TTY) $< | sed -e "s/Dhrystones per Second: //" > $@
 
@@ -556,14 +636,22 @@ $(BENCHMARKS_DHRYSTONE_R3KA_SCORES): %/score: %/image.ihx
 $(BENCHMARKS_DHRYSTONE_R4K_SCORES): %/score: %/image.ihx
 	./execute_benchmark-r4k $(R4K_TTY) $< | sed -e "s/Dhrystones per Second: //" > $@
 
+$(BENCHMARKS_DHRYSTONE_Z80_SCORES): %/score: %/image.ihx
+	./execute_benchmark-z80 $(Z80_TTY) $< | sed -e "s/Dhrystones per Second: //" > $@
+
+# 100 Iterations, 1000 ticks per second.
 $(BENCHMARKS_COREMARK_STM8_SCORES): %/score: %/image.ihx
-	echo "scale=3;" 60000 / `./execute_benchmark-stm8 $(STM8_TTY) $< | sed -e "s/Total ticks : //"` | bc > $@
+	echo "scale=3;" 100000 / `./execute_benchmark-stm8 $(STM8_TTY) $< | sed -e "s/Total ticks : //"` | bc > $@
 
 $(BENCHMARKS_COREMARK_R3KA_SCORES): %/score: %/image.ihx
 	echo "scale=3;" 1966080 / `./execute_benchmark-r3ka $(R3KA_TTY) $< | sed -e "s/Total ticks : //"` | bc > $@
 
 $(BENCHMARKS_COREMARK_R4K_SCORES): %/score: %/image.ihx
 	echo "scale=3;" 1966080 / `./execute_benchmark-r4k $(R4K_TTY) $< | sed -e "s/Total ticks : //"` | bc > $@
+
+# 20 Iterations, 100 ticks per second.
+$(BENCHMARKS_COREMARK_Z80_SCORES): %/score: %/image.ihx
+	echo "scale=3;" 2000 / `./execute_benchmark-z80 $(Z80_TTY) $< | sed -e "s/Total ticks : //"` | bc > $@
 
 $(BENCHMARKS_STDCBENCH_STM8_SCORES): %/score: %/image.ihx
 	./execute_benchmark-stm8 $(STM8_TTY) $< | sed -e "s/stdcbench final score: //" > $@
@@ -576,4 +664,7 @@ $(BENCHMARKS_STDCBENCH_R3KA_SCORES): %/score: %/image.ihx
 
 $(BENCHMARKS_STDCBENCH_R4K_SCORES): %/score: %/image.ihx
 	./execute_benchmark-r4k $(R4K_TTY) $< | sed -e "s/stdcbench final score: //" > $@
+
+$(BENCHMARKS_STDCBENCH_Z80_SCORES): %/score: %/image.ihx
+	./execute_benchmark-z80 $(Z80_TTY) $< | sed -e "s/stdcbench final score: //" > $@
 

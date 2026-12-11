@@ -1,8 +1,12 @@
 /*-------------------------------------------------------------------------
    stdlib.h - General utilities (ISO C 11 7.22)
 
-   Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+   Copyright (c) 1998, Sandeep Dutta, sandeep.dutta@usa.net
+   Copyright (c) 2004, Vangelis Rokas, <vrokas AT otenet.gr>
+   Copyright (c) 2016, Philipp Klaus Krause, pkk@spth.de
+   Copyright (c) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
    Copyright (c) 2016-2025, Philipp Klaus Krause, pkk@spth.de, philipp@colecovision.eu
+   Copyright (c) 2026, Gabriele Gorla
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,7 +34,7 @@
 #ifndef __STDC_VERSION_STDLIB_H__
 #define __STDC_VERSION_STDLIB_H__ 201710L /* TODO: replace by __STDC_VERSION__ when this header becomes C23-compliant! */
 
-#if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_ds400) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) && !defined(__SDCC_pic14) && !defined(__SDCC_pic16) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15)
+#if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_ds400) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) && !defined(__SDCC_huc6280) && !defined(__SDCC_pic14) && !defined(__SDCC_pic16) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15)
 #define __reentrant
 #endif
 
@@ -48,13 +52,36 @@
 #define NULL (void *)0
 #endif
 
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define _MALLOC_SPEC	__xdata
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _MALLOC_SPEC	__data
+#else
+#define _MALLOC_SPEC
+#endif
+
+// FIXME: understand if we need both _MALLOC_SPEC and HEAPSPACE
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
+#define HEAPSPACE __xdata
+#elif defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15)
+#define HEAPSPACE __near
+#else
+#define HEAPSPACE
+#endif
+
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define _STRING_SPEC	__data
+#else
+#define _STRING_SPEC
+#endif
+
 #define RAND_MAX 32767
 
 #define MB_CUR_MAX 4
 
 #if __STDC_VERSION__ >= 202311L
-typedef bool once_flag;
-#define ONCE_FLAG_INIT false
+typedef _Bool once_flag;
+#define ONCE_FLAG_INIT ((_Bool)0)
 void call_once(once_flag flag[static 1], void (*func)(void));
 #endif
 
@@ -77,33 +104,45 @@ extern unsigned long int strtoul(const char *nptr, char **endptr, int base);
 #endif
 
 /* SDCC extensions */
-extern void __uitoa(unsigned int, char *, unsigned char);
-extern void __itoa(int, char *, unsigned char);
-extern void __ultoa(unsigned long, char *, unsigned char);
-extern void __ltoa(long, char *, unsigned char);
+extern void __uitoa(unsigned int, _STRING_SPEC char *, unsigned char);
+extern void __itoa(int, _STRING_SPEC char *, unsigned char);
+extern void __ultoa(unsigned long, _STRING_SPEC char *, unsigned char);
+extern void __ltoa(long, _STRING_SPEC char *, unsigned char);
+
+#if defined(__SDCC_pic16)
+/* helper functions: convert a float to ASCII string */
+extern char x_ftoa (float, _STRING_SPEC char *, unsigned char, unsigned char);
+/* George M. Gallant's version of ftoa() */
+extern void g_ftoa (_STRING_SPEC char *, float, char);
+#endif
 
 /* Pseudo-random sequence generation functions (ISO C11 7.22.2) */
 int rand(void);
 void srand(unsigned int seed);
 
 /* Memory management functions (ISO C11 7.22.3) */
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void __xdata *calloc (size_t nmemb, size_t size);
-void __xdata *malloc (size_t size);
-void __xdata *realloc (void *ptr, size_t size);
-#else
-void *calloc (size_t nmemb, size_t size);
-void *malloc (size_t size);
-void *realloc (void *ptr, size_t size);
+void _MALLOC_SPEC *calloc (size_t nmemb, size_t size);
+void _MALLOC_SPEC *malloc (size_t size);
+void _MALLOC_SPEC *realloc (void *ptr, size_t size);
+
+/* SDCC extensions */
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+/* initialize heap, should be called before any call to malloc/realloc/calloc */
+unsigned char __sdcc_heapinit(void _MALLOC_SPEC *ptr, size_t heapsize);
+void _MALLOC_SPEC *__calloc (size_t size);
+size_t memfree (void);
+size_t memfreemax (void);
 #endif
+
 #if __STDC_VERSION__ >= 201112L
-inline void *aligned_alloc(size_t alignment, size_t size)
+inline void _MALLOC_SPEC *aligned_alloc(size_t alignment, size_t size)
 {
   (void)alignment;
   return malloc(size);
 }
 #endif
-extern void free (void * ptr);
+
+extern void free (void *ptr);
 
 #if __STDC_VERSION__ >= 202311L
 inline void free_sized(void *ptr, size_t size)
@@ -134,6 +173,7 @@ long int labs(long int j);
 #if __STDC_VERSION__ >= 199901L
 long long int llabs(long long int j);
 #endif
+
 /* C2y Integer arithmetic functions */
 #if __STDC_VERSION__ > 202311L
 unsigned int uabs(int j);
@@ -141,25 +181,29 @@ unsigned long int ulabs(unsigned long int j);
 unsigned long long int ullabs(long long int j);
 #endif
 
+/* Integer division functions (ISO C 7.22.6) */
 typedef struct
 {
 	int quot;
 	int rem;
 } div_t;
+
 typedef struct
 {
 	long int quot;
 	long int rem;
 } ldiv_t;
+
 typedef struct
 {
 	long long int quot;
 	long long int rem;
 } lldiv_t;
-#if !defined(__SDCC_ds390) && !defined(__SDCC_ds390) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) // struct return not yet supported
+
+#if !defined(__SDCC_ds390) || defined(__SDCC_MODEL_FLAT24) // DS390 struct return is supported only in flat24.
 div_t div(int numer, int denom);
 ldiv_t ldiv(long int numer, long int denom);
-#if !defined(__SDCC_mos6502) && !defined(__SDCC_mos65c02) // size of struct return is limited to <= 8 
+#if !(defined(SDCC_MOS) && defined(__SDCC_STACK_AUTO)) // size of struct return is limited to <= 8
 lldiv_t lldiv(long long int numer, long long int denom);
 #endif
 #endif

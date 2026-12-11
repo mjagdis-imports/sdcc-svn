@@ -148,7 +148,7 @@ static bool argCont (const char *arg, const char *what)
      && !(IS_SM83 && (arg[3] == '-' || arg[3] == '+') && arg[4] == ')'))
     return false;
 
-  if(*arg == '(')
+  if(*arg == '(' && *what != '(')
     arg++;
 
   if (arg[0] == '#' || arg[0] == '_')
@@ -275,6 +275,7 @@ z80MightReadFlag(const lineNode *pl, const char *what)
      (lineIsInst (pl, "bool") ||
      lineIsInst (pl, "ldf") ||
      lineIsInst (pl, "ldp") ||
+     lineIsInst (pl, "lret") ||
      lineIsInst (pl, "mul")))
     return false;
 
@@ -292,7 +293,7 @@ z80MightReadFlag(const lineNode *pl, const char *what)
     return false;
 
   if((IS_SM83 || IS_Z80N) &&
-      lineIsInst (pl, "swap"))
+    lineIsInst (pl, "swap"))
     return false;
 
   if(IS_R800 &&
@@ -378,7 +379,8 @@ z80MightReadFlag(const lineNode *pl, const char *what)
     lineIsInst (pl, "bsra") ||
     lineIsInst (pl, "bsrl") ||
     lineIsInst (pl, "bsrf") ||
-    lineIsInst (pl, "brlc")))
+    lineIsInst (pl, "brlc") ||
+    lineIsInst (pl, "nextreg")))
     return(false);
 
   if((IS_Z180 || IS_EZ80 || IS_Z80N) &&
@@ -723,13 +725,16 @@ z80MightRead(const lineNode *pl, const char *what)
   if (IS_SM83 && (lineIsInst (pl, "lda") || lineIsInst (pl, "ldhl")))
     return(!strcmp(what, "sp"));
 
-  if(IS_Z80N &&
+  if (IS_Z80N &&
     (lineIsInst (pl, "bsla") ||
     lineIsInst (pl, "bsra") ||
     lineIsInst (pl, "bsrl") ||
     lineIsInst (pl, "bsrf") ||
     lineIsInst (pl, "brlc")))
-    return(strchr("bde", *what));
+    return (strchr ("bde", *what));
+
+  if (IS_Z80N && lineIsInst (pl, "nextreg") && rarg)
+    return (!STRNCASECMP (rarg, "a", 1) && !strcmp (what, "a"));
 
   if(IS_TLCS90 &&
     (lineIsInst (pl, "decx") ||
@@ -887,6 +892,7 @@ z80SurelyWritesFlag(const lineNode *pl, const char *what)
 
   // according to calling convention caller has to save flags
   if(lineIsInst (pl, "ret") ||
+     IS_RAB && lineIsInst (pl, "lret") ||
      lineIsInst (pl, "call"))
     return true;
 
@@ -910,9 +916,10 @@ z80SurelyWritesFlag(const lineNode *pl, const char *what)
     lineIsInst (pl, "bsra") ||
     lineIsInst (pl, "bsrl") ||
     lineIsInst (pl, "bsrf") ||
+    lineIsInst (pl, "nextreg") ||
     lineIsInst (pl, "swap")))
     return false;
-    
+
   if(IS_SM83 && lineIsInst (pl, "ldh"))
     return false;
     
@@ -1565,7 +1572,7 @@ z80canAssign (const char *op1, const char *op2, const char *exotic)
         return true;
     }
 
-  // Immediates van be loaded into 8-bit registers.
+  // Immediates can be loaded into 8-bit registers.
   if((isReg(dst) || HAS_IYL_INST && isUReg(dst)) && src[0] == '#')
     return true;
 
@@ -1579,15 +1586,15 @@ z80canAssign (const char *op1, const char *op2, const char *exotic)
   if(!strcmp(dst, "a") &&
      (!strcmp(src, "(bc)") || !strcmp(src, "(de)") || !strcmp(src, "(hl+)") || !strcmp(src, "(hl-)")))
     return TRUE;
-  if((!strcmp(dst, "(bc)") || !strcmp(dst, "(de)") || !strcmp(src, "(hl+)") || !strcmp(src, "(hl-)"))
+  if((!strcmp(dst, "(bc)") || !strcmp(dst, "(de)") || !strcmp(dst, "(hl+)") || !strcmp(dst, "(hl-)"))
      && !strcmp(src, "a"))
     return TRUE;
 
   // Can load immediate values directly into registers and register pairs.
-  if((isReg(dst) || isRegPair(dst) || !strcmp(src, "sp")) && src[0] == '#')
+  if((isReg(dst) || isRegPair(dst) || !strcmp(dst, "sp")) && src[0] == '#')
     return TRUE;
 
-  if((!strcmp(dst, "a") || (!IS_SM83 && (isRegPair(dst) || !strcmp(src, "sp")))) && !strncmp(src, "(#", 2))
+  if((!strcmp(dst, "a") || (!IS_SM83 && (isRegPair(dst) || !strcmp(dst, "sp")))) && !strncmp(src, "(#", 2))
     return TRUE;
   if(!strncmp(dst, "(#", 2) && (!strcmp(src, "a") || (!IS_SM83 && isRegPair(src)) || !strcmp(src, "sp")))
     return TRUE;
@@ -1809,7 +1816,7 @@ int z80instructionSize (lineNode *pl)
           werrorfl(pl->ic->filename, pl->ic->lineno, W_UNRECOGNIZED_ASM, __func__, 4, pl->line);
           return(4);
         }
-      if (argCont(op0start, "(sp)") && (IS_RAB || !STRNCASECMP(op1start, "ix", 2) || !STRNCASECMP(op1start, "iy", 2)))
+      if (argCont (op0start, "(sp)") && (IS_RAB || !STRNCASECMP(op1start, "ix", 2) || !STRNCASECMP(op1start, "iy", 2)))
         return(2);
       if ((IS_R4K || IS_R5K | IS_R6K) && (!STRNCASECMP (op0start, "bc", 2) || !STRNCASECMP (op0start, "jk", 2) || !STRNCASECMP (op0start, "bcde", 4)))
         return(2);
@@ -2042,23 +2049,23 @@ int z80instructionSize (lineNode *pl)
   if((IS_SM83 || IS_Z80N) && lineIsInst (pl, "swap"))
     return(2);
 
-  if(IS_Z80N && (lineIsInst (pl, "swapnib") || lineIsInst (pl, "mirror") || lineIsInst (pl, "mul") ||
-     lineIsInst (pl, "outinb") || lineIsInst (pl, "ldix") || lineIsInst (pl, "ldirx") ||
-     lineIsInst (pl, "lddx") || lineIsInst (pl, "lddrx") || lineIsInst (pl, "ldpirx")))
+  if (IS_Z80N && (lineIsInst (pl, "swapnib") || lineIsInst (pl, "mirror") || lineIsInst (pl, "mul") ||
+    lineIsInst (pl, "outinb") || lineIsInst (pl, "ldix") || lineIsInst (pl, "ldirx") ||
+    lineIsInst (pl, "lddx") || lineIsInst (pl, "lddrx") || lineIsInst (pl, "ldpirx")))
     return(2);
 
-  if(IS_Z80N &&
+  if (IS_Z80N &&
     (lineIsInst (pl, "bsla") ||
     lineIsInst (pl, "bsra") ||
     lineIsInst (pl, "bsrl") ||
     lineIsInst (pl, "bsrf") ||
     lineIsInst (pl, "brlc")))
-    return(2);
+    return (2);
 
-  if(IS_Z80N && lineIsInst (pl, "nextreg"))
-    return(op1start && !STRNCASECMP(op1start, "a", 1) ? 3 : 4);
+  if (IS_Z80N && lineIsInst (pl, "nextreg"))
+    return(op1start && !STRNCASECMP (op1start, "a", 1) ? 3 : 4);
 
-  if(lineIsInst (pl, ".db") || lineIsInst (pl, ".byte"))
+  if (lineIsInst (pl, ".db") || lineIsInst (pl, ".byte"))
     {
       int i, j;
       for(i = 1, j = 0; pl->line[j]; i += pl->line[j] == ',', j++);

@@ -38,8 +38,6 @@ extern int isgraph (int c);
 extern int isprint (int c);
 extern int ispunct (int c);
 extern int isspace (int c);
-extern int isalnum (int c);
-extern int isalnum (int c);
 extern int isxdigit (int c);
 
 extern int tolower (int c);
@@ -50,7 +48,7 @@ extern int toupper (int c);
 
 inline int isblank (int c)
 {
-  return ((unsigned char)c == ' ' || (unsigned char)c == '\t');
+  return (!(c & 0xff00) && ((unsigned char)c == ' ' || (unsigned char)c == '\t'));
 }
 
 #ifdef EOF
@@ -59,7 +57,7 @@ _Static_assert(!((unsigned char)EOF == ' ' || (unsigned char)EOF == '\t'), "EOF 
 
 inline int isdigit (int c)
 {
-  return ((unsigned char)c >= '0' && (unsigned char)c <= '9');
+  return (!(c & 0xff00) && ((unsigned char)c >= '0' && (unsigned char)c <= '9'));
 }
 
 #ifdef EOF

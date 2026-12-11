@@ -92,8 +92,8 @@ End
 \use_indices false
 \paperorientation portrait
 \suppress_date false
-\justification default
-\crossref_package prettyref
+\justification false
+\crossref_package refstyle
 \use_formatted_ref 0
 \use_minted 0
 \use_lineno 0
@@ -316,7 +316,7 @@ status collapsed
 \begin_inset Index idx
 range none
 pageformat default
-status open
+status collapsed
 
 \begin_layout Plain Layout
 Z80,
@@ -342,11 +342,13 @@ STM8
 \end_inset
 
 ,
+ MOS6502,
+ MOS65C02,
+ HuC6280,
  Padauk PDK14 and PDK15.
  It can be retargeted for other microprocessors;
  support for Padauk PDK13,
  Rabbit 4000/5000/6000,
- and MOS6502 is under development,
  whereas Microchip PIC is currently unmaintained.
  The entire source code for the compiler is distributed under GPL.
  SDCC uses a modified version of ASXXXX
@@ -3311,6 +3313,70 @@ status open
 .
 \end_layout
 
+\begin_layout Itemize
+In 4.6.3,
+ the f8(l) assembler and simulator were switched to the new f8(l) opcode map.
+ Assembled code is binary-incompatible with previous versions.
+\end_layout
+
+\begin_layout Itemize
+In 4.6.4,
+ the linker uses -a (instead of previously-used -b) to specify an area base address.
+ The assembler no longer accepts .hc08
+\end_layout
+
+\begin_layout Itemize
+In 4.6.6,
+ support for the %B conversion modifier (an SDCC extension for passing 8 bit parameters to be used together with the parameter promotion omission extension) in formatted output functions was dropped.
+\end_layout
+
+\begin_layout Itemize
+In 4.6.7, the undocumented function-pointer type spelling 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+void (__code *)(void)
+\end_layout
+
+\end_inset
+
+ is no longer accepted.
+ Use the standard C spelling 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+void (*)(void)
+\end_layout
+
+\end_inset
+
+ instead.
+ The same change applies to the corresponding forms with an empty parameter list,
+ including uses in casts and operands of 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+typeof
+\end_layout
+
+\end_inset
+
+ and 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+typeof_unqual
+\end_layout
+
+\end_inset
+
+.
+\end_layout
+
 \begin_layout Section
 System Requirements
 \end_layout
@@ -3476,7 +3542,7 @@ status collapsed
 
 \end_inset
 
--bindir see table below
+-bindir see table belowi
 \end_layout
 
 \begin_layout Labeling
@@ -4032,7 +4098,7 @@ status collapsed
 
 \end_inset
 
--disable-mos6502-port Excludes the MOS6502
+-disable-mos6502-port Excludes the MOS6502 port
 \end_layout
 
 \begin_layout Labeling
@@ -4049,7 +4115,24 @@ status collapsed
 
 \end_inset
 
--disable-mos65c02-port Excludes the MOS65C02
+-disable-mos65c02-port Excludes the MOS65C02 port
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-disable-huc6280-port Excludes the HuC6280 port
 \end_layout
 
 \begin_layout Labeling
@@ -7359,7 +7442,7 @@ SDCC can be built for various host platforms using the instructions provided bel
 \end_layout
 
 \begin_layout Subsection
-Building SDCC on Linux
+Building SDCC on Linux and BSD 
 \begin_inset CommandInset label
 LatexCommand label
 name "subsec:Building-SDCC-on-Linux"
@@ -7444,17 +7527,66 @@ Change directory into the main SDCC directory,
 Type
 \series default
  
-\family sans
-\series bold
-"./configure
-\family default
-\series default
-".
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+./configure
+\end_layout
+
+\end_inset
+
  This configures the package for compilation on your system.
- When the treedec library is available,
+\end_layout
+
+\begin_layout Itemize
+SDCC needs the boost libraries.
+ On typical GNU/Linux distributions,
+ they are in the search path,
+ on typical BSD they are not,
+ requiring e.g.
+ 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+CXX="c++ -I/usr/local/include" CC=cc ./configure
+\end_layout
+
+\end_inset
+
+ instead.
+\end_layout
+
+\begin_layout Itemize
+The pic14 and pic16 ports require gputils.
+ If they are not available,
+ and PIC support is not needed,
+ you can instead use 
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+./configure –disable-pic14-port –disable-pic16-port
+\end_layout
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Itemize
+When the treedec library is available,
  it should be found and used automatically (improving the compilation time / code quality trade-off).
  As of SDCC 3.7.0,
  the current develop branch from https://github.com/freetdi/tdlib is a suitable version of treedec.
+\end_layout
+
+\begin_layout Itemize
+When the libu8ident library is available,
+ it should be found and used automatically (improving diagnostics and standard-compliance for non-ASCII characters in identifiers).
+ As of SDCC 4.6.0,
+ the 0.4 release from https://github.com/rurban/libu8ident is a suitable version of libu8ident.
 \end_layout
 
 \begin_layout Enumerate
@@ -7463,13 +7595,19 @@ Type
 Type
 \series default
  
-\family sans
-\series bold
-"make
-\family default
-\series default
-"
 \series medium
+
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+
+\series medium
+make
+\end_layout
+
+\end_inset
+
 .
 
 \series default
@@ -7483,11 +7621,15 @@ Type
 Type
 \series default
  
-\family sans
-\series bold
-"make install"
-\family default
-\series default
+\begin_inset Flex Code
+status open
+
+\begin_layout Plain Layout
+make install
+\end_layout
+
+\end_inset
+
  as root
 \series medium
 .
@@ -10176,10 +10318,7 @@ union
 \end_layout
 
 \begin_layout Itemize
-hc08,
- s08,
- mos6502,
- pic14,
+pic14,
  pic16:
  they cannot be a return value
 \begin_inset Index idx
@@ -10297,6 +10436,14 @@ return rets;
 \end_layout
 
 \end_deeper
+\begin_layout Itemize
+hc08,
+ s08,
+ mos6502-stack-auto:
+ struct return is limited to 8 bytes or less.
+ 
+\end_layout
+
 \begin_layout Itemize
 mcs51,
  ds390,
@@ -12772,7 +12919,7 @@ status collapsed
 \emph on
 libsdcc.lib
 \emph default
- in the directory <installdir>/share/lib/small.
+ in the directory <installdir>/share/lib/<target>.
 \end_layout
 
 \begin_layout Subsection
@@ -14303,6 +14450,28 @@ status collapsed
 
 \series default
  Generate code for the CMOS Rockwell/WDC 65C02.
+ 
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+
+\series bold
+-mhuc6280
+\begin_inset Index idx
+range none
+pageformat default
+status collapsed
+
+\begin_layout Plain Layout
+-mhuc6280
+\end_layout
+
+\end_inset
+
+
+\series default
+ Generate code for the Hudson Soft HuC6280.
  
 \end_layout
 
@@ -15910,6 +16079,73 @@ status collapsed
 
 -
 \series bold
+strictaliasing
+\series default
+
+\begin_inset Index idx
+range none
+pageformat default
+status open
+
+\begin_layout Plain Layout
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-strictaliasing
+\end_layout
+
+\end_inset
+
+ Use ISO C type-based aliasing rules when tracking values read through pointers.
+ Preserving non-null information across stores can eliminate redundant null checks,
+ substantially reduce code size and avoid false positive diagnostics about
+ dereferencing a possibly null pointer.
+ Programs that violate ISO C aliasing rules may be miscompiled.
+ Suppose a program reads a pointer from allocated storage through an lvalue of type 
+\family typewriter
+_Optional int *
+\family default
+ and finds it non-null. It then stores a null pointer in the same storage through an lvalue of type 
+\family typewriter
+_Optional float *
+\family default
+. A subsequent read through an lvalue of type 
+\family typewriter
+_Optional int *
+\family default
+ violates the ISO C aliasing rules because the intervening store established 
+\family typewriter
+_Optional float *
+\family default
+ as the effective type for that read. SDCC may therefore eliminate a second null check.
+ The option is disabled by default.
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-
+\series bold
 allow-unsafe-read
 \series default
 
@@ -15985,6 +16221,68 @@ status collapsed
 \end_inset
 
  Disable the optimization of calls to the standard library.
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+
+\series bold
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-nosidechannels
+\begin_inset Index idx
+range none
+pageformat default
+status open
+
+\begin_layout Plain Layout
+-
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+/
+\end_layout
+
+\end_inset
+
+-nosidechannels
+\end_layout
+
+\end_inset
+
+
+\series default
+ Disable optimizations that are likely to introduce side-channels,
+ which could leak information about the data being processed (in particular timing and energy-use side-channels).
+ While SDCC can try to avoid introducing side-channels,
+ the option cannot remove side-channels introduced by the programmer.
+ Machine-independent code transformations affected by this option include:
+\end_layout
+
+\begin_layout Itemize
+The optimization of divisions of signed operands by powers of two into shifts is disabled.
+\end_layout
+
+\begin_layout Itemize
+When a switch statement has more than two cases,
+ jump tables are preferred over match-and-jump sequences.
+\end_layout
+
+\begin_layout Standard
+Also see the documentation for the individual ports for port-specific details on side-channels.
 \end_layout
 
 \begin_layout Subsection
@@ -17508,6 +17806,18 @@ status collapsed
 
 \series default
  Disable specific warning with number <nnnn>.
+\end_layout
+
+\begin_layout Labeling
+\labelwidthstring 00.00.0000
+
+\series bold
+--enable-warning <nnnn>
+\series default
+ Enable specific warning with number <nnnn>,
+ including warnings disabled by default.
+ Later command-line options override earlier options for the same warning.
+ A source-file pragma can subsequently override the command-line setting.
 \end_layout
 
 \begin_layout Labeling
@@ -21377,7 +21687,8 @@ MOS6502 options
 \end_inset
 
  (apply to mos6502,
- mos65c02)
+ mos65c02,
+ huc6280)
 \end_layout
 
 \begin_layout Labeling
@@ -21518,7 +21829,7 @@ status collapsed
 \series default
  Force the compiler to spill registers to 16-bit addressable memory (xdata) instead of Page Zero.
  When running out of Page Zero space,
- this option will allow to free many Page Zero locations at the expense of slightly larger and slower code
+ this option will allow to free many Page Zero locations at the expense of slightly larger and slower code.
 \end_layout
 
 \begin_layout Subsection
@@ -27544,8 +27855,7 @@ xx
 Omitting promotion on arguments of vararg function (mcs51,
  ds390,
  mos6502,
- mos65c02,
- pic14 and pic16 only)
+ mos65c02)
 \end_layout
 
 \begin_layout Standard
@@ -27561,7 +27871,7 @@ status open
 \end_inset
 
 .
- This breaks compability with the C standards,
+ This breaks compatibility with the C standards,
  so linking code compiled with 
 \begin_inset Flex Code
 status open
@@ -27612,7 +27922,7 @@ status open
 
 \end_inset
 
-) supports parameter forward declarations for s single parameter of integer type.
+) supports parameter forward declarations for a single parameter of integer type.
  The supported functionality is thus a subset of the GCC extension:
 \end_layout
 
@@ -27644,6 +27954,62 @@ _Optional
 
 \emph default
  qualifier.
+\end_layout
+
+\begin_layout Subsubsection
+Null pointer diagnostics
+\end_layout
+
+\begin_layout Standard
+Warning 378 diagnoses an implicit conversion of a null pointer constant to a pointer whose referenced type is not
+\family typewriter
+ _Optional
+\family default
+-qualified.
+ It is disabled by default.
+\end_layout
+
+\begin_layout Standard
+Enable this warning with
+\family typewriter
+ --enable-warning 378
+\family default
+ or
+\family typewriter
+ #pragma enable_warning 378
+\family default
+.
+ It covers initialisers,
+ assignments,
+ function arguments and return values,
+ for both object and function pointers.
+ It is also available with
+\family typewriter
+ --syntax-only
+\family default
+.
+\end_layout
+
+\begin_layout Standard
+For conditional expressions,
+ the destination determines whether a null arm is permitted.
+ A destination pointer whose referenced type is
+\family typewriter
+ _Optional
+\family default
+-qualified permits a null arm without this warning.
+ Nested conditionals,
+ comma expressions and generic selections are checked without changing expression types.
+\end_layout
+
+\begin_layout Standard
+Explicit pointer casts do not trigger this warning,
+ except casts of integer null pointer constants to pointers to unqualified
+\family typewriter
+ void
+\family default
+.
+ Comparisons with null pointers do not trigger this warning.
 \end_layout
 
 \begin_layout Section
@@ -35909,12 +36275,72 @@ In other words inline assembly code can access labels defined in inline assembly
 \end_layout
 
 \begin_layout Section
-Support routines for integer multiplicative operators
+Included Libraries
+\begin_inset Index idx
+range none
+pageformat default
+status collapsed
+
+\begin_layout Plain Layout
+Libraries
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Starting with SDCC 4.7.0 the libraries have been reorganized in 4 files:
+\end_layout
+
+\begin_layout Itemize
+libsdcc.lib - Compiler support routines
+\end_layout
+
+\begin_layout Itemize
+libsdccf.lib - Floating point support
+\end_layout
+
+\begin_layout Itemize
+libc.lib - Standard C library
+\end_layout
+
+\begin_layout Itemize
+libm.lib - Standard FP math library
+\end_layout
+
+\begin_layout Standard
+
+\emph on
+<pending:
+ this is messy and incomplete - a little more information is at 
+\emph default
+
+\begin_inset Flex URL
+status open
+
+\begin_layout Plain Layout
+http://sdcc.sourceforge.net/wiki/index.php/List_of_the_SDCC_library
+\end_layout
+
+\end_inset
+
+>
+\end_layout
+
+\begin_layout Subsection
+Compiler support routines
+\end_layout
+
+\begin_layout Standard
+The libsdcc.lib library is required to implement the base C language.
+ It includes port specific code that the compiler needs internally and and the integer math completion routines.
 \end_layout
 
 \begin_layout Standard
 Depending on the target architecture,
- some integer multiplicative operators might be implemented by support routines.
+ some integer multiplicative operators and long long shifts might be implemented by support routines.
  These support routines exist in portable C versions to facilitate porting to other MCUs,
  although depending on the target,
  assembler routines might be used instead.
@@ -35995,7 +36421,7 @@ _divsint.c
 \begin_inset Text
 
 \begin_layout Plain Layout
- signed 16 bit division (calls _divuint)
+signed 16 bit division (calls _divuint)
 \end_layout
 
 \end_inset
@@ -36015,7 +36441,7 @@ _divuint.c
 \begin_inset Text
 
 \begin_layout Plain Layout
- unsigned 16 bit division
+unsigned 16 bit division
 \end_layout
 
 \end_inset
@@ -36095,7 +36521,7 @@ _divslong.c
 \begin_inset Text
 
 \begin_layout Plain Layout
- signed 32 division (calls _divulong)
+signed 32 division (calls _divulong)
 \end_layout
 
 \end_inset
@@ -36135,7 +36561,7 @@ _modslong.c
 \begin_inset Text
 
 \begin_layout Plain Layout
- signed 32 bit modulus (calls _modulong)
+signed 32 bit modulus (calls _modulong)
 \end_layout
 
 \end_inset
@@ -36177,6 +36603,8 @@ In the mcs51,
  ds390,
  hc08,
  s08,
+ mos6502,
+ huc6280,
  pdk13,
  pdk14,
  pdk15,
@@ -36297,7 +36725,7 @@ status collapsed
  The compiler will use them automatically every time an integer operation is required.
 \end_layout
 
-\begin_layout Section
+\begin_layout Subsection
 Floating Point Support
 \begin_inset Index idx
 range none
@@ -36318,7 +36746,7 @@ SDCC supports (single precision 4 bytes) floating point numbers;
  the format is somewhat similar to IEEE,
  but it is not IEEE;
  in particular,
- denormalized floating -point numbers are not supported.
+ denormalized floating-point numbers are not supported.
  The floating point support routines are derived from gcc's floatlib.c and consist of the following routines:
 \begin_inset Newline newline
 \end_inset
@@ -37035,50 +37463,17 @@ convert singed long long to floating point
 
 \end_layout
 
-\begin_layout Section
-Library Routines
-\begin_inset Index idx
-range none
-pageformat default
-status collapsed
-
-\begin_layout Plain Layout
-Libraries
+\begin_layout Standard
+The mcs51 and the mos6502 ports have a fairly complete assembly implementation of the basic FP operations.
+ 
 \end_layout
 
-\end_inset
-
-
+\begin_layout Subsection
+Standard C Library
 \end_layout
 
 \begin_layout Standard
-
-\emph on
-<pending:
- this is messy and incomplete - a little more information is at 
-\emph default
-
-\begin_inset Flex URL
-status collapsed
-
-\begin_layout Plain Layout
-http://sdcc.sourceforge.net/wiki/index.php/List_of_the_SDCC_library
-\end_layout
-
-\end_inset
-
->
-\end_layout
-
-\begin_layout Subsection
-Compiler support routines (_gptrget,
- _mulint etc.)
-\end_layout
-
-\begin_layout Subsection
-Stdclib functions (puts,
- printf,
- strcat etc.)
+The libc.lib library implements the standard C library.
 \end_layout
 
 \begin_layout Subsubsection
@@ -38919,9 +39314,17 @@ sdcc main.rel _heap.rel
 \end_layout
 
 \begin_layout Subsection
-Math functions (sinf,
+Standard Floating Point Math Library
+\end_layout
+
+\begin_layout Standard
+The libm.lib library implements the standard floating point math library (sinf,
  powf,
  sqrtf etc.)
+\end_layout
+
+\begin_layout Standard
+There is no double support as SDCC currently does not have support for it.
 \end_layout
 
 \begin_layout Subsubsection
@@ -40268,6 +40671,20 @@ warning
 \begin_layout Itemize
 
 \series bold
+enable_warning
+\series default
+ <nnnn> - enable warning number <nnnn>,
+ including warnings disabled by default.
+ For example,
+ #pragma disable_warning 244 followed by #pragma enable_warning 244 re-enables diagnostics for incompatible pointer types.
+ As with disable_warning,
+ this does not enable or suppress errors,
+ and invalid warning numbers are ignored.
+\end_layout
+
+\begin_layout Itemize
+
+\series bold
 nogcse
 \series default
 
@@ -40504,6 +40921,55 @@ pragma nooverlay
 \end_inset
 
  - the compiler will not overlay the parameters and local variables of a function.
+\end_layout
+
+\begin_layout Itemize
+
+\series bold
+strictaliasing
+\series default
+ and
+\series bold
+ nostrictaliasing
+\series default
+ - enable or disable the type-based aliasing rules used by --strictaliasing.
+ Place the pragma before a function definition to set the option for that
+ function and subsequent definitions.
+ The initial setting comes from the command line and is disabled by default.
+ Use #pragma save and #pragma restore around a function or group of functions
+ to use a different setting locally.
+\end_layout
+
+\begin_layout Itemize
+
+\series bold
+nosidechannels
+\series default
+
+\begin_inset Index idx
+range none
+pageformat default
+status open
+
+\begin_layout Plain Layout
+\begin_inset ERT
+status collapsed
+
+\begin_layout Plain Layout
+
+\backslash
+#
+\end_layout
+
+\end_inset
+
+pragma nosidechannels
+\end_layout
+
+\end_inset
+
+ - the compiler will avoid introducing side channels that could leak information on the processed data (e.g.
+ timing or energy side-channels).
 \end_layout
 
 \begin_layout Itemize
@@ -44242,10 +44708,9 @@ SiLabs C8051F120 example
 \end_inset
 
 Usually the hardware uses some sfr (an output port or an internal sfr) to select a bank and put it in the banked area of the memory map.
- The selected bank usually becomes active immediately upon assignment to this sfr and when running inside a bank it will switch out this code it is currently running.
- Therefor you cannot jump or call directly from one bank to another and need to use a so-called trampoline in the common area.
- For SDCC an example trampoline is in crtbank.asm and you may need to change it to your 8051 derivative or schematic.
- The presented code is written for the C8051F120.
+ The selected bank usually becomes active immediately upon assignment to this sfr and when running inside a bank it will switch out the code it is currently running.
+ Therefore it is not possible to jump or call directly from one bank to another and a so-called trampoline function in the common area is needed.
+ For SDCC an example trampoline for the C8051F120 is in crtbank.asm and you may need to change it to match your 8051 derivative or schematic.
 \begin_inset Newline newline
 \end_inset
 
@@ -44254,18 +44719,26 @@ Usually the hardware uses some sfr (an output port or an internal sfr) to select
 \end_inset
 
 When calling a banked function SDCC will put the LSB of the functions address in register R0,
- the MSB in R1 and the bank in R2 and then call this trampoline 
+ the MSB in R1,
+ the bank in R2 and then call the trampoline
 \emph on
-__sdcc_banked_call
+sdcc_banked_call
 \emph default
 .
- The current selected bank is saved on the stack,
- the new bank is selected and an indirect jump is made.
- When the banked function returns it jumps to 
+ The trampoline function should save the currently selected bank on the stack,
+ select the new bank and do an indirect jump to the target address.
+ When a banked function returns SDCC will emit a jump to
 \emph on
-__sdcc_banked_ret
+sdcc_banked_ret
 \emph default
- which restores the previous bank and returns to the caller.
+ which should restore the previous bank and return to the caller.
+ For regular jumps across banks
+\emph on
+ sdcc_banked_jump 
+\emph default
+ is used instead,
+ which is not supposed to save the currently selected bank but rather just switch to the new bank and do the jump.
+ Such jumps might be used for optimizing tail calls and no-return calls.
 \end_layout
 
 \begin_layout Subsubsection
@@ -44722,7 +45195,7 @@ mov __XPAGE,#(__start__xstack >> 8)
 \begin_inset space ~
 \end_inset
 
-mov _spx,#__start__xstack
+mov spx,#__start__xstack
 \end_layout
 
 \begin_layout Verse
@@ -46547,7 +47020,7 @@ djnz r1,00007$
 \end_inset
 
 ;
- and __mcs51_genRAMCLEAR modifies _spx.
+ and __mcs51_genRAMCLEAR modifies spx.
 \begin_inset Newline newline
 \end_inset
 
@@ -46619,7 +47092,7 @@ mov __XPAGE,#(__start__xstack >> 8)
 \begin_inset space ~
 \end_inset
 
-mov _spx,#__start__xstack
+mov spx,#__start__xstack
 \end_layout
 
 \begin_layout Verse
@@ -48890,6 +49363,38 @@ ret
 The compiling and linking procedure remains the same,
  however note the extra entry & exit linkage required for the assembler code,
  _bp is the stack frame pointer and is used to compute the offset into the stack for parameters and local variables.
+\end_layout
+
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division,
+ modulo and multiplication operations can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data.
+\end_layout
+
+\begin_layout Itemize
+Equality comparisons can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Reads and writes via pointers can leak which intrinsic named address spaces the pointers point into.
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data.
 \end_layout
 
 \begin_layout Section
@@ -52574,6 +53079,35 @@ For banked functions,
  all parameters are passed on the stack.
 \end_layout
 
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division,
+ modulo,
+ and multiplication operations can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data.
+\end_layout
+
+\begin_layout Itemize
+Comparisons can leak operand data in the sm83 backend.
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data.
+\end_layout
+
 \begin_layout Section
 The HC08 and S08 ports
 \end_layout
@@ -52623,6 +53157,30 @@ HC08
 \end_inset
 
  startup code follows the same scheme as the MCS51 startup code.
+\end_layout
+
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division,
+ modulo and multiplication operations can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data.
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data.
 \end_layout
 
 \begin_layout Section
@@ -52772,6 +53330,29 @@ For compatibility with the Cosmic STM8 compiler,
  and are called using callf.
 \end_layout
 
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division and modulo operations can leak operand data
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data
+\end_layout
+
 \begin_layout Section
 The f8 port
 \end_layout
@@ -52791,6 +53372,29 @@ If the the function does not have variable arguments,
  yx (32 bit) or use a hidden extra pointer parameter pointing to the location (anything wider than 32 bit,
  and all struct / union).
  The stack is not adjusted for the parameters by the callee (thus the caller has to do this instead).
+\end_layout
+
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division and modulo operations can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data.
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data.
 \end_layout
 
 \begin_layout Section
@@ -52929,6 +53533,48 @@ The compiler can pass segment location to the linker.
 \begin_layout Standard
 –xram-loc:
  start address of the data segment
+\end_layout
+
+\begin_layout Section
+The PDK13,
+ PDK14,
+ PDK15 ports
+\end_layout
+
+\begin_layout Subsection
+Side channels
+\end_layout
+
+\begin_layout Standard
+The command line option and pragma to avoid the introduction of side channels are supported in the backend.
+ However,
+ some side channels remain even when using it;
+ these include:
+\end_layout
+
+\begin_layout Itemize
+Division,
+ modulo and multiplication operations can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Shift operations can leak right operand data.
+\end_layout
+
+\begin_layout Itemize
+Reads from signed bit-fields can leak the sign bit.
+\end_layout
+
+\begin_layout Itemize
+Signed casts can leak the sign of the operand.
+\end_layout
+
+\begin_layout Itemize
+Comparisons can leak operand data.
+\end_layout
+
+\begin_layout Itemize
+Floating-point operations (except unary minus) can leak operand data.
 \end_layout
 
 \begin_layout Section

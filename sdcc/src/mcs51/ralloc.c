@@ -62,27 +62,27 @@ int mcs51_ptrRegReq;            /* one byte pointer register required */
 
 /* 8051 registers */
 reg_info regs8051[] = {
-  {REG_GPR, R7_IDX, REG_GPR, "r7", "ar7", "0", 7, 1},
-  {REG_GPR, R6_IDX, REG_GPR, "r6", "ar6", "0", 6, 1},
-  {REG_GPR, R5_IDX, REG_GPR, "r5", "ar5", "0", 5, 1},
-  {REG_GPR, R4_IDX, REG_GPR, "r4", "ar4", "0", 4, 1},
-  {REG_GPR, R3_IDX, REG_GPR, "r3", "ar3", "0", 3, 1},
-  {REG_GPR, R2_IDX, REG_GPR, "r2", "ar2", "0", 2, 1},
-  {REG_PTR, R1_IDX, REG_PTR, "r1", "ar1", "0", 1, 1},
-  {REG_PTR, R0_IDX, REG_PTR, "r0", "ar0", "0", 0, 1},
-  {REG_BIT, B0_IDX, REG_BIT, "b0", "b0", "bits", 0, 1},
-  {REG_BIT, B1_IDX, REG_BIT, "b1", "b1", "bits", 1, 1},
-  {REG_BIT, B2_IDX, REG_BIT, "b2", "b2", "bits", 2, 1},
-  {REG_BIT, B3_IDX, REG_BIT, "b3", "b3", "bits", 3, 1},
-  {REG_BIT, B4_IDX, REG_BIT, "b4", "b4", "bits", 4, 1},
-  {REG_BIT, B5_IDX, REG_BIT, "b5", "b5", "bits", 5, 1},
-  {REG_BIT, B6_IDX, REG_BIT, "b6", "b6", "bits", 6, 1},
-  {REG_BIT, B7_IDX, REG_BIT, "b7", "b7", "bits", 7, 1},
-  {REG_CND, CND_IDX, REG_CND, "C", "not_psw", "0xd0", 0, 1},
-  {0, DPL_IDX, 0, "dpl", "dpl", "0x82", 0, 0},
-  {0, DPH_IDX, 0, "dph", "dph", "0x83", 0, 0},
-  {0, B_IDX, 0, "b", "b", "0xf0", 0, 0},
-  {0, A_IDX, 0, "a", "acc", "0xe0", 0, 0},
+  {REG_GPR, R7_IDX,  REG_GPR, "r7",      "ar7",     "0",    7, 1},
+  {REG_GPR, R6_IDX,  REG_GPR, "r6",      "ar6",     "0",    6, 1},
+  {REG_GPR, R5_IDX,  REG_GPR, "r5",      "ar5",     "0",    5, 1},
+  {REG_GPR, R4_IDX,  REG_GPR, "r4",      "ar4",     "0",    4, 1},
+  {REG_GPR, R3_IDX,  REG_GPR, "r3",      "ar3",     "0",    3, 1},
+  {REG_GPR, R2_IDX,  REG_GPR, "r2",      "ar2",     "0",    2, 1},
+  {REG_PTR, R1_IDX,  REG_PTR, "r1",      "ar1",     "0",    1, 1},
+  {REG_PTR, R0_IDX,  REG_PTR, "r0",      "ar0",     "0",    0, 1},
+  {REG_BIT, B0_IDX,  REG_BIT, "bits[0]", "bits[0]", "bits", 0, 1},
+  {REG_BIT, B1_IDX,  REG_BIT, "bits[1]", "bits[1]", "bits", 1, 1},
+  {REG_BIT, B2_IDX,  REG_BIT, "bits[2]", "bits[2]", "bits", 2, 1},
+  {REG_BIT, B3_IDX,  REG_BIT, "bits[3]", "bits[3]", "bits", 3, 1},
+  {REG_BIT, B4_IDX,  REG_BIT, "bits[4]", "bits[4]", "bits", 4, 1},
+  {REG_BIT, B5_IDX,  REG_BIT, "bits[5]", "bits[5]", "bits", 5, 1},
+  {REG_BIT, B6_IDX,  REG_BIT, "bits[6]", "bits[6]", "bits", 6, 1},
+  {REG_BIT, B7_IDX,  REG_BIT, "bits[7]", "bits[7]", "bits", 7, 1},
+  {REG_CND, CND_IDX, REG_CND, "C",       "not_psw", "0xd0", 0, 1},
+  {0,       DPL_IDX, 0,       "dpl",     "dpl",     "0x82", 0, 0},
+  {0,       DPH_IDX, 0,       "dph",     "dph",     "0x83", 0, 0},
+  {0,       B_IDX,   0,       "b",       "b",       "0xf0", 0, 0},
+  {0,       A_IDX,   0,       "a",       "acc",     "0xe0", 0, 0},
 };
 
 static const char* alt_regnames[] = {
@@ -102,7 +102,7 @@ static const char* alt_regnames[] = {
   NULL, /* B5_IDX */
   NULL, /* B6_IDX */
   NULL, /* B7_IDX */
-  "c", /* CND_ID */
+  "c",  /* CND_ID */
   NULL, /* DPL_IDX */
   NULL, /* DPH_IDX */
   NULL, /* B_IDX */
@@ -111,7 +111,6 @@ static const char* alt_regnames[] = {
 
 int mcs51_nRegs = 16;
 static void spillThis (symbol *);
-static void freeAllRegs ();
 
 
 int
@@ -150,6 +149,30 @@ mcs51_regname_to_idx (const char* reg_name)
 }
 
 /*-----------------------------------------------------------------*/
+/* allocThisReg - allocates a particular register (if free)        */
+/*-----------------------------------------------------------------*/
+static reg_info *
+allocThisReg (reg_info *reg)
+{
+  if (!reg)
+    {
+      werror (E_INTERNAL_ERROR, __FILE__, __LINE__, "allocThisReg - Allocating NULL register");
+      exit (1);
+    }
+
+  if (!reg->isFree)
+    {
+      return NULL;
+    }
+
+  reg->isFree = 0;
+  if (currFunc)
+    currFunc->regsUsed = bitVectSetBit (currFunc->regsUsed, reg->rIdx);
+
+  return reg;
+}
+
+/*-----------------------------------------------------------------*/
 /* allocReg - allocates register of given type                     */
 /*-----------------------------------------------------------------*/
 static reg_info *
@@ -163,40 +186,16 @@ allocReg (short type)
          free register will do */
       if (!type && regs8051[i].isFree)
         {
-          regs8051[i].isFree = 0;
-          if (currFunc)
-            currFunc->regsUsed = bitVectSetBit (currFunc->regsUsed, i);
-          return &regs8051[i];
+          return allocThisReg (&regs8051[i]);
         }
-      /* otherwise look for specific type
-         of register */
+      /* otherwise look for specific type of register */
       if (regs8051[i].isFree && regs8051[i].type == type)
         {
-          regs8051[i].isFree = 0;
-          if (currFunc)
-            currFunc->regsUsed = bitVectSetBit (currFunc->regsUsed, i);
-          return &regs8051[i];
+          return allocThisReg (&regs8051[i]);
         }
     }
   return NULL;
 }
-
-/*-----------------------------------------------------------------*/
-/* allocThisReg - allocates a particular register (if free)        */
-/*-----------------------------------------------------------------*/
-static reg_info *
-allocThisReg (reg_info *reg)
-{
-  if (!reg->isFree)
-    return NULL;
-
-  reg->isFree = 0;
-  if (currFunc)
-    currFunc->regsUsed = bitVectSetBit (currFunc->regsUsed, reg->rIdx);
-
-  return reg;
-}
-
 
 /*-----------------------------------------------------------------*/
 /* mcs51_regWithIdx - returns pointer to register with index number*/
@@ -206,7 +205,7 @@ mcs51_regWithIdx (int idx)
 {
   int i;
 
-  for (i = 0; i < sizeof (regs8051) / sizeof (reg_info); i++)
+  for (i = 0; i < END_IDX; i++)
     if (regs8051[i].rIdx == idx)
       return &regs8051[i];
 
@@ -229,6 +228,17 @@ freeReg (reg_info *reg)
   reg->isFree = 1;
 }
 
+/*-----------------------------------------------------------------*/
+/* freeAllRegs - mark all registers as free                        */
+/*-----------------------------------------------------------------*/
+static void
+freeAllRegs ()
+{
+  int i;
+
+  for (i = 0; i < mcs51_nRegs; i++)
+    regs8051[i].isFree = 1;
+}
 
 /*-----------------------------------------------------------------*/
 /* nFreeRegs - returns number of free registers                    */
@@ -259,15 +269,6 @@ nfreeRegsType (int type)
     }
 
   return nFreeRegs (type);
-}
-
-/*-----------------------------------------------------------------*/
-/* useReg - marks a register  as used                              */
-/*-----------------------------------------------------------------*/
-static void
-useReg (reg_info *reg)
-{
-  reg->isFree = 0;
 }
 
 /*-----------------------------------------------------------------*/
@@ -525,7 +526,6 @@ createStackSpil (symbol * sym)
 {
   symbol *sloc = NULL;
   int useXstack, model;
-
   struct dbuf_s dbuf;
 
   /* first go try and find a free one that is already
@@ -546,7 +546,6 @@ createStackSpil (symbol * sym)
 
   dbuf_init (&dbuf, 128);
   dbuf_printf (&dbuf, "sloc%d", _G.slocNum++);
-
   sloc = newiTemp (dbuf_c_str (&dbuf));
   dbuf_destroy (&dbuf);
 
@@ -661,7 +660,8 @@ spillThis (symbol * sym)
     {
       if (sym->regs[i])
         {
-          freeReg (sym->regs[i]);
+          if (bitVectBitValue (_G.regAssigned, sym->key))
+            freeReg (sym->regs[i]);
           sym->regs[i] = NULL;
         }
     }
@@ -882,7 +882,7 @@ tryAgain:
   /* make sure partially assigned registers aren't reused */
   for (j = 0; j <= sym->nRegs; j++)
     if (sym->regs[j])
-      sym->regs[j]->isFree = 0;
+      allocThisReg (sym->regs[j]);
 
   /* this looks like an infinite loop but
      in reality selectSpil will abort  */
@@ -914,7 +914,7 @@ tryAgain:
   /* make sure partially assigned registers aren't reused */
   for (j = 0; j <= sym->nRegs && j < 8; j++)
     if (sym->regs[j])
-      sym->regs[j]->isFree = 0;
+      allocThisReg (sym->regs[j]);
 
   /* this looks like an infinite loop but
      in reality selectSpil will abort  */
@@ -1154,7 +1154,7 @@ reassignLR (operand * op)
   _G.blockSpil--;
 
   for (i = 0; i < sym->nRegs; i++)
-    sym->regs[i]->isFree = 0;
+    allocThisReg (sym->regs[i]);
 }
 
 /*-----------------------------------------------------------------*/
@@ -1211,7 +1211,7 @@ positionRegs (symbol * result, symbol * opsym, int chOp)
   int change = 0;
 
   /* if the result has been spilt then cannot share */
-  if (opsym->isspilt)
+  if (result->isspilt || opsym->isspilt)
     return 0;
 
   for (;;)
@@ -1421,8 +1421,8 @@ serialRegAssign (eBBlock ** ebbs, int count)
                 }
               /* if we need ptr regs for the right side
                  then mark it */
-              if (POINTER_GET (ic) && IS_SYMOP (IC_LEFT (ic))
-                  && getSize (OP_SYMBOL (IC_LEFT (ic))->type) <= (unsigned int) NEARPTRSIZE)
+              if (POINTER_GET (ic) && IS_SYMOP (IC_LEFT (ic)) &&
+                  getSize (OP_SYMBOL (IC_LEFT (ic))->type) <= (unsigned) NEARPTRSIZE)
                 {
                   mcs51_ptrRegReq++;
                   ptrRegSet = 1;
@@ -1453,7 +1453,9 @@ serialRegAssign (eBBlock ** ebbs, int count)
                         {
                           symbol *right = OP_SYMBOL (IC_RIGHT (ic));
 
-                          if (right->regs[j] && (right->regType != REG_BIT))
+                          /* A spilt operand can still carry the registers it once had. They mean
+                             nothing now, and taking r0 or r1 from them would bypass mcs51_ptrRegReq. */
+                          if (!right->isspilt && right->regs[j] && (right->regType != REG_BIT))
                             sym->regs[j] = allocThisReg (right->regs[j]);
                         }
                       if (!sym->regs[j])
@@ -1584,12 +1586,12 @@ fillGaps (void)
 
           /* mark these registers as used */
           for (k = 0; k < clr->nRegs; k++)
-            useReg (clr->regs[k]);
+            allocThisReg (clr->regs[k]);
         }
 
       if (willCauseSpill (sym->nRegs, sym->regType))
         {
-          /* NOPE :( clear all registers & and continue */
+          /* NOPE :( clear all registers and continue */
           freeAllRegs ();
           continue;
         }
@@ -1621,7 +1623,7 @@ fillGaps (void)
                 {
                   symbol *right = OP_SYMBOL (IC_RIGHT (ic));
 
-                  if (right->regs[i] && right->regs[i]->type != REG_BIT)
+                  if (!right->isspilt && right->regs[i] && right->regs[i]->type != REG_BIT)
                     sym->regs[i] = allocThisReg (right->regs[i]);
                 }
               if (!sym->regs[i])
@@ -2101,18 +2103,6 @@ regTypeNum (eBBlock * ebbs)
 }
 
 /*-----------------------------------------------------------------*/
-/* freeAllRegs - mark all registers as free                        */
-/*-----------------------------------------------------------------*/
-static void
-freeAllRegs ()
-{
-  int i;
-
-  for (i = 0; i < mcs51_nRegs; i++)
-    regs8051[i].isFree = 1;
-}
-
-/*-----------------------------------------------------------------*/
 /* deallocStackSpil - this will set the stack pointer back         */
 /*-----------------------------------------------------------------*/
 static
@@ -2488,15 +2478,12 @@ reassignAliasedSym (eBBlock * ebp, iCode * assignment, iCode * use, operand * op
 static int
 packRegsForSupport (iCode * ic, eBBlock * ebp)
 {
-  iCode *dic;
-
   /* for the left & right operand :- look to see if the
      left was assigned a true symbol in far space in that
      case replace them */
-
   if (IS_ITEMP (IC_LEFT (ic)) && OP_SYMBOL (IC_LEFT (ic))->liveTo <= ic->seq)
     {
-      dic = findAssignToSym (IC_LEFT (ic), ic);
+      iCode *dic = findAssignToSym (IC_LEFT (ic), ic);
 
       if (dic)
         {
@@ -2812,7 +2799,9 @@ packRegsForAccUse (iCode * ic)
 
   /* if this is an aggregate, e.g. a one byte char array */
   if (IS_AGGREGATE (operandType (IC_RESULT (ic))))
-    return;
+    {
+      return;
+    }
 
   /* if we are calling a reentrant function that has stack parameters */
   if (ic->op == CALL && IFFUNC_ISREENT (operandType (IC_LEFT (ic))) && FUNC_HASSTACKPARM (operandType (IC_LEFT (ic))))
@@ -3400,7 +3389,6 @@ mcs51_assignRegisters (ebbIndex * ebbi)
 
   /* change assignments this will remove some
      live ranges reducing some register pressure */
-
   for (i = 0; i < count; i++)
     packRegisters (ebbs, i);
 
@@ -3419,8 +3407,6 @@ mcs51_assignRegisters (ebbIndex * ebbi)
   serialRegAssign (ebbs, count);
 
   freeAllRegs ();
-  //setToNull ((void *) &_G.regAssigned);
-  //setToNull ((void *) &_G.totRegAssigned);
   fillGaps ();
 
   /* do positionRegs() for all ICs from end to begin */

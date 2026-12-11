@@ -22,6 +22,7 @@
    what you give them.   Help stamp out software-hoarding!
 -------------------------------------------------------------------------*/
 
+#include <errno.h>
 #include <math.h>
 #include <string.h>
 #include <ctype.h>
@@ -39,8 +40,6 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#undef TRUE
-#undef FALSE
 #endif
 #include <sys/stat.h>
 #include "dbuf.h"
@@ -319,7 +318,7 @@ processStrSet (set * list, const char *pre, const char *post, char *(*func)(cons
       if (func)
         {
           char *s = func (item);
-          
+
           dbuf_append_str (&dbuf, s);
           Safe_free (s);
         }
@@ -631,7 +630,18 @@ buildCmdLine (const char **cmds, const char *p1, const char *p2, const char *p3,
         {
           if (!first && sep)
             dbuf_append_char (&dbuf, ' ');      /* separate it */
-          dbuf_append_str (&dbuf, from);
+
+          /* Quote the executable name when it contains whitespace. */
+          if (first && strpbrk (from, " \t") &&
+              *from != '"' && *from != '\'')
+            {
+              dbuf_append_char (&dbuf, '"');
+              dbuf_append_str (&dbuf, from);
+              dbuf_append_char (&dbuf, '"');
+            }
+          else
+            dbuf_append_str (&dbuf, from);
+
           sep = 0;
         }
 
@@ -709,7 +719,7 @@ strncpyz (char *dest, const char *src, size_t n)
 }
 
 /* like strncat() with guaranteed NULL termination
- * The passed size should be the size of the dest buffer, not the number of 
+ * The passed size should be the size of the dest buffer, not the number of
  * bytes to copy.
  */
 char *
@@ -763,9 +773,11 @@ getBuildEnvironment (void)
   return "BORLANDC";
 #elif defined(__APPLE__)
 #if defined(__i386__)
-  return "Mac OS X i386";
+  return "macOS i386";
 #elif defined(__x86_64__)
-  return "Mac OS X x86_64";
+  return "macOS x86_64";
+#elif defined(__aarch64__)
+  return "macOS ARM64";
 #else
   return "Mac OS X ppc";
 #endif
@@ -803,7 +815,7 @@ SDCCsnprintf (char *dst, size_t n, const char *fmt, ...)
   va_end (args);
 
   /* on some gnu systems, vsnprintf returns -1 if output is truncated.
-   * In the C99 spec, vsnprintf returns the number of characters that 
+   * In the C99 spec, vsnprintf returns the number of characters that
    * would have been written, were space available.
    */
   if ((len < 0) || (size_t) len >= n)
@@ -1027,24 +1039,210 @@ delimitedOctalEscape (const char **src)
   return value;
 }
 
-/*!
-  /fn const char *copyStr (const char *src, size_t *size)
 
+/* Decode one escape and leave src at the first character after it. */
+escapeValue
+parseEscape (const char **src)
+{
+  escapeValue escape = {0, ESCAPE_SIMPLE, false};
+  int saved_errno = errno;
+
+  errno = 0;
+  switch ((*src)[0])
+    {
+    case 'n':
+      escape.value = '\n';
+      break;
+    case 't':
+      escape.value = '\t';
+      break;
+    case 'v':
+      escape.value = '\v';
+      break;
+    case 'b':
+      escape.value = '\b';
+      break;
+    case 'r':
+      escape.value = '\r';
+      break;
+    case 'f':
+      escape.value = '\f';
+      break;
+    case 'a':
+      escape.value = '\a';
+      break;
+    case '0':
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+    case '6':
+    case '7':
+      escape.kind = ESCAPE_NUMERIC;
+      escape.value = octalEscape (src);
+      break;
+    case 'o':
+      if (options.std_c2y && (*src)[1] == '{')
+        {
+          escape.kind = ESCAPE_NUMERIC;
+          escape.value = delimitedOctalEscape (src);
+        }
+      else
+        {
+          escape.value = 'o';
+        }
+      break;
+    case 'x':
+      escape.kind = ESCAPE_NUMERIC;
+      escape.value = hexEscape (src);
+      break;
+    case 'u':
+    case 'U':
+      escape.kind = ESCAPE_UNIVERSAL;
+      escape.value = universalEscape (src, (*src)[0] == 'u' ? 4 : 8);
+      break;
+    default:
+      escape.value = (unsigned char)(*src)[0];
+      break;
+    }
+
+  if (escape.kind == ESCAPE_SIMPLE && (*src)[0])
+    {
+      ++*src;
+    }
+  escape.overflow = errno == ERANGE;
+  errno = saved_errno;
+  return escape;
+}
+
+/* Check numeric code units before narrowing; UCNs denote code points. */
+unsigned long
+escapeValueInRange (escapeValue escape, unsigned long limit)
+{
+  if (escape.kind == ESCAPE_NUMERIC && (escape.overflow || escape.value > limit))
+    {
+      werror (W_ESC_SEQ_OOR_FOR_CHAR);
+      return 0;
+    }
+  return escape.value;
+}
+
+uint32_t *utf_32_from_utf_8 (size_t *utf_32_len, const char *utf_8, size_t utf_8_len)
+{
+  size_t allocated = 0;
+  uint32_t *utf_32 = 0;
+  unsigned char first_byte;
+  uint32_t codepoint;
+  size_t seqlen;
+
+  for (*utf_32_len = 0; utf_8_len; (*utf_32_len)++)
+    {
+      if (allocated == *utf_32_len)
+        {
+          utf_32 = realloc (utf_32, sizeof(uint32_t) * (*utf_32_len + 16));
+          wassert (utf_32);
+          allocated = *utf_32_len + 16;
+        }
+
+      first_byte = *utf_8;
+      seqlen = 1;
+      if (first_byte & 0x80)
+        {
+          while (first_byte & (0x80 >> seqlen))
+            seqlen++;
+          first_byte &= (0xff >> (seqlen + 1));
+        }
+      wassert (seqlen <= 6); // seqlen 5 and 6 are deprecated in current unicode standard, but for now, allow them.
+
+      codepoint = first_byte;
+      utf_8++;
+      utf_8_len--;
+      seqlen--;
+
+      for(; seqlen; seqlen--)
+        {
+          codepoint <<= 6;
+          codepoint |= (*utf_8 & 0x3f);
+          utf_8++;
+          utf_8_len--;
+        }
+
+      utf_32[*utf_32_len] = codepoint;
+    }
+  return (utf_32);
+}
+
+const uint16_t *utf_16_from_utf_32 (size_t *utf_16_len, const uint32_t *utf_32, size_t utf_32_len)
+{
+  size_t allocated = 0;
+  uint16_t *utf_16 = 0;
+  uint32_t codepoint;
+
+  for (*utf_16_len = 0; utf_32_len; utf_32_len--, utf_32++)
+    {
+      if (allocated <= *utf_16_len + 2)
+        {
+          utf_16 = realloc (utf_16, sizeof(uint16_t) * (*utf_16_len + 16));
+          wassert (utf_16);
+          allocated = *utf_16_len + 16;
+        }
+
+      codepoint = *utf_32;
+
+      /* Numeric escapes denote code units, including surrogate values. */
+      if (codepoint <= 0xffff)
+        {
+          utf_16[(*utf_16_len)++] = codepoint;
+          continue;
+        }
+
+      // Code point in supplementary plane.
+      wassert (codepoint >= 0x100000 && codepoint <= 0x10ffff);
+      codepoint -= 0x100000;
+
+      utf_16[(*utf_16_len)++] = ((codepoint >> 10) & 0x3ff) + 0xd800;
+      utf_16[(*utf_16_len)++] = (codepoint & 0x3ff) + 0xdc00;
+    }
+
+  return (utf_16);
+}
+
+/* Append unescaped UTF-8 source bytes. For UTF-16 and UTF-32 literals,
+   decode them into the intermediate buffer of 32-bit elements. */
+static void
+appendStr (struct dbuf_s *dbuf, const char *src, size_t size, bool wide)
+{
+  if (wide)
+    {
+      size_t count;
+      uint32_t *characters = utf_32_from_utf_8 (&count, src, size);
+      dbuf_append (dbuf, characters, count * sizeof (*characters));
+      free (characters);
+    }
+  else
+    dbuf_append (dbuf, src, size);
+}
+
+/*!
   Copies source string to a dynamically allocated buffer interpreting
   escape sequences and special characters
 
-  /param src  Buffer containing the source string with escape sequences
-  /param size Pointer to location where the resulting buffer length is written
-  /return Dynamically allocated resulting buffer
+  /param src  UTF-8 source text with escape sequences
+  /param size Output pointer for the number of destination elements,
+              including the terminator, or NULL to omit the count
+  /param limit Maximum numeric escape value, or zero for unrestricted decoding
+  /param wide Decode into uint32_t elements if true, or bytes if false
+  /return Dynamically allocated buffer owned by the caller
 */
 
-const char *
-copyStr (const char *src, size_t *size)
+const void *
+copyStrWithEscapeLimit (const char *src, size_t *size, unsigned long limit, bool wide)
 {
   const char *begin = NULL;
   struct dbuf_s dbuf;
 
-  dbuf_init(&dbuf, 128);
+  dbuf_init (&dbuf, 128);
 
   while (*src)
     {
@@ -1053,103 +1251,33 @@ copyStr (const char *src, size_t *size)
           if (begin)
             {
               /* copy what we have until now */
-              dbuf_append (&dbuf, begin, src - begin);
+              appendStr (&dbuf, begin, src - begin, wide);
               begin = NULL;
             }
           ++src;
         }
       else if (*src == '\\')
         {
-          unsigned long int c;
-          bool universal = FALSE;
-
           if (begin)
             {
-              /* copy what we have until now */
-              dbuf_append (&dbuf, begin, src - begin);
+              appendStr (&dbuf, begin, src - begin, wide);
               begin = NULL;
             }
           ++src;
-          switch (*src)
+          escapeValue escape = parseEscape (&src);
+          unsigned long c = limit ? escapeValueInRange (escape, limit) : escape.value;
+          bool universal = escape.kind == ESCAPE_UNIVERSAL;
+
+          // Encode one utf-32 character to utf-8. If outside of current UTF-8 standard range (UTF-8 up to 4 bytes),
+          // emit a warning, and encode according to 1993 UTF-8 standard s(UTF-8 up to 6 bytes).
+          if (wide)
             {
-            case 'n':
-              c = '\n';
-              break;
-
-            case 't':
-              c = '\t';
-              break;
-
-            case 'v':
-              c = '\v';
-              break;
-
-            case 'b':
-              c = '\b';
-              break;
-
-            case 'r':
-              c = '\r';
-              break;
-
-            case 'f':
-              c = '\f';
-              break;
-
-            case 'a':
-              c = '\a';
-              break;
-
-            case '0':
-            case '1':
-            case '2':
-            case '3':
-            case '4':
-            case '5':
-            case '6':
-            case '7':
-              c = octalEscape (&src);
-              --src;
-              break;
-
-            case 'o':
-              if (options.std_c2y && src[1] == '{')
-                {
-                  c = delimitedOctalEscape (&src);
-                  --src;
-                }
-              else
-                {
-                  c = *src;
-                }
-              break;
-
-            case 'x':
-              c = hexEscape (&src);
-              --src;
-              break;
-
-            case 'u':
-              c = universalEscape (&src, 4);
-              universal = TRUE;
-              --src;
-              break;
-
-            case 'U':
-              c = universalEscape (&src, 8);
-              universal = TRUE;
-              --src;
-              break;
-
-            case '\\':
-            case '\?':
-            case '\'':
-            case '\"':
-            default: // Just pass it on unmodified. This allows even non-UTF-8 extended ASCII source, which has non-ASCII chharacters in string literals, to pass here.
-              c = *src;
-              break;
+              if (universal && c >= 0x110000)
+                werror (W_UNICODE_RANGE);
+              uint32_t character = c;
+              dbuf_append (&dbuf, &character, sizeof (character));
             }
-          if (universal) // Encode one utf-32 character to utf-8. If outside of current UTF-8 standard range (UTF-8 up to 4 bytes), emit a warning, and encode according to 1993 UTF-8 standard s(UTF-8 up to 6 bytes).
+          else if (universal)
             {
               char s[7] = "\0\0\0\0\0\0";
               if (c < 0x80)
@@ -1199,8 +1327,6 @@ copyStr (const char *src, size_t *size)
             }
           else
             dbuf_append_char (&dbuf, (char)c);
-
-          ++src;
         }
       else
         {
@@ -1213,18 +1339,41 @@ copyStr (const char *src, size_t *size)
   if (begin)
     {
       /* copy what we have until now */
-      dbuf_append (&dbuf, begin, src - begin);
+      appendStr (&dbuf, begin, src - begin, wide);
       begin = NULL;
     }
 
-  if (size)
+  if (wide)
     {
-      /* include null terminator character
-         appended by dbuf_detach_c_str() */
-      *size = dbuf_get_length (&dbuf) + 1;
+      uint32_t terminator = 0;
+      dbuf_append (&dbuf, &terminator, sizeof (terminator));
+      if (size)
+        *size = dbuf_get_length (&dbuf) / sizeof (terminator);
+      return dbuf_detach (&dbuf);
     }
 
+  if (size)
+    *size = dbuf_get_length (&dbuf) + 1; /* Include the byte terminator. */
+
   return dbuf_detach_c_str (&dbuf);
+}
+
+/* Decode UTF-8 source text and escapes for a UTF-16 or UTF-32 literal.
+   The output contains Unicode code points and raw numeric-escape code-unit
+   values, followed by a zero terminator. Numeric escapes are checked against
+   limit and can represent values outside Unicode. The caller converts the
+   result to UTF-16 when needed. Release the allocated buffer with dbuf_free. */
+const uint32_t *
+copyStrTo32 (const char *src, size_t *size, unsigned long limit)
+{
+  return copyStrWithEscapeLimit (src, size, limit, true);
+}
+
+/* Non-literal users, including inline assembly, retain unrestricted escapes. */
+const char *
+copyStr (const char *src, size_t *size)
+{
+  return copyStrWithEscapeLimit (src, size, 0, false);
 }
 
 static char prefix[256] = "";
@@ -1270,6 +1419,32 @@ char *setPrefixSuffix(const char *arg)
   for (p = arg; (*p) && isblank (*p); p++);
   arg = p;
   assert (strstr (arg, ".exe") == NULL);
+
+  /*
+   * A quoted command name may contain whitespace.
+   * Keep prefix/suffix inside the quotes.
+   */
+  if ((*arg == '"') || (*arg == '\''))
+    {
+      char quote = *arg;
+      const char *end = arg + 1;
+
+      while ((*end) && (*end != quote))
+        end++;
+
+      if (*end == quote)
+        {
+          strcpy (cmd, "");
+          strncat (cmd, arg, 1);
+          strcat (cmd, prefix);
+          strncat (cmd, arg + 1, end - (arg + 1));
+          strcat (cmd, suffix);
+          strcat (cmd, end);
+
+          return cmd;
+        }
+    }
+
   for (p = arg; (*p) && !isblank (*p); p++);
 
   /* compose new command line with prefix and suffix */
@@ -1324,6 +1499,7 @@ char *formatInlineAsm (char *asmStr)
     }
 }
 
+#ifndef HAVE_U8IDENT_H  // If we have libu8ident, we do better checks in check_type instead.
 // Check for valid characters in identifiers according to ISO C11 standard, annex D.
 static bool
 is_UCN_valid_in_identifier (char32_t c, bool is_first)
@@ -1365,6 +1541,7 @@ is_UCN_valid_in_identifier (char32_t c, bool is_first)
 
   return result;
 }
+#endif
 
 void
 decode_UCNs_to_utf8 (char *dest, const char *src, size_t n)
@@ -1373,22 +1550,24 @@ decode_UCNs_to_utf8 (char *dest, const char *src, size_t n)
   const char *s = src;
   size_t chars_left = n - 1;
 
-  while (*src)
+  while (*s)
     {
-      if (*src == '\\')
+      if (*s == '\\')
         {
-          ++src;
+          ++s;
           char32_t c = 0;
-          if (*src == 'u')
-            c = universalEscape (&src, 4);
+          if (*s == 'u')
+            c = universalEscape (&s, 4);
           else  // U - the lexer only accepts \u and \U escapes in identifiers
-            c = universalEscape (&src, 8);
+            c = universalEscape (&s, 8);
 
 #ifndef HAVE_U8IDENT_H  // If we have libu8ident, we do better checks in check_type instead.
           if (!is_UCN_valid_in_identifier (c, is_first))
-            werror (E_INVALID_UNIVERSAL_ID, s);
+            werror (E_INVALID_UNIVERSAL_ID, src);
           else if (c > 0x7f)
             werror (W_NONASCII_ID_NOUNILIB);
+#else
+          (void)is_first; //silence unused variable warning
 #endif
 
           if (c >= 0x10000)
@@ -1423,7 +1602,7 @@ decode_UCNs_to_utf8 (char *dest, const char *src, size_t n)
         {
           if (chars_left < 1)
             break;
-          *(dest++) = *(src++);
+          *(dest++) = *(s++);
           chars_left--;
         }
       is_first = false;
@@ -1457,7 +1636,7 @@ process_identifier (char *dest, const char *src, size_t n)
       free (normalized);
     }
 
-  enum u8id_errors errors_c = u8ident_check (dest, NULL);
+  enum u8id_errors errors_c = u8ident_check ((uint8_t *)dest, NULL);
   u8ident_free ();
   if (errors_c < 0) // Invalid identifier.
     werror (E_INVALID_ID, dest);
@@ -1466,7 +1645,7 @@ process_identifier (char *dest, const char *src, size_t n)
       if (errors_c == U8ID_EOK_NORM || errors_c == U8ID_EOK_NORM_WARN_CONFUS) // Only possible for C17 and earlier, from C23 we normalize first.
         werror (W_ID_NOT_NORMALIZED_NFC, dest);
       u8ident_init (U8ID_PROFILE_TR39_4, U8ID_NFC, U8ID_TR31_TR39);
-      int errors_tr39 = u8ident_check (dest, NULL);
+      int errors_tr39 = u8ident_check ((uint8_t *)dest, NULL);
       u8ident_free ();
       const char *errormsg = "no issue";
       switch(errors_tr39)

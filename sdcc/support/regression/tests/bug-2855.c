@@ -8,11 +8,17 @@
 
 #include <stdlib.h>
 
+#ifndef _MALLOC_SPEC
+#define _MALLOC_SPEC
+#endif
+
 #if __STDC_VERSION__ >= 201112L
 #if !defined(__APPLE__)
-#if !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) && !defined (__SDCC_mos6502) && !defined(__SDCC_mos65c02) || defined (__SDCC_STACK_AUTO) // Reentrancy required for function pointers.
-void *(*volatile f)(size_t, size_t) __reentrant = &aligned_alloc;
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+_MALLOC_SPEC char heap[33];
 #endif
+
+void _MALLOC_SPEC *(*volatile f)(size_t, size_t) __reentrant = &aligned_alloc;
 #endif
 #endif
 
@@ -20,14 +26,18 @@ void testBug(void)
 {
 #if __STDC_VERSION__ >= 201112L
 #if !defined(__APPLE__)
-#if !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) && !defined (__SDCC_mos6502) && !defined(__SDCC_mos65c02) || defined (__SDCC_STACK_AUTO)
-	int *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
+
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+  __sdcc_heapinit(heap, sizeof heap);
+#endif
+
+        int *buffer = (*f)(_Alignof(int), sizeof(int) * 2);
+
 	buffer[0] = 23;
 	buffer[1] = 42;
 	ASSERT (buffer[0] == 23);
 	ASSERT (buffer[1] == 42);
 	free (buffer);
-#endif
 #endif
 #endif
 }

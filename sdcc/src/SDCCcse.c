@@ -194,11 +194,12 @@ void ReplaceOpWithCheaperOp(operand **op, operand *cop) {
   printf ("\n");
 #endif
   if (IS_PTR (operandType (*op)) && IS_PTR (operandType (cop)) &&
-    ((!isOptional (operandType (*op)->next) || (*op)->isOptionalEliminated) != (!isOptional (operandType (cop)->next) || cop->isOptionalEliminated) || (*op)->isSemDeref != cop->isSemDeref))
+      ((!isOptional (operandType (*op)->next) ||
+        (*op)->isOptionalEliminated) !=
+       (!isOptional (operandType (cop)->next) || cop->isOptionalEliminated)))
     {
       operand *nop = operandFromOperand (cop);
       nop->isOptionalEliminated = (!isOptional (operandType (*op)->next) || (*op)->isOptionalEliminated);
-      nop->isSemDeref = (*op)->isSemDeref;
       *op = nop;
     }
   else
@@ -313,7 +314,7 @@ DEFSETFUNC (removeFromInExprs)
 }
 
 /*-----------------------------------------------------------------*/
-/* isGlobalInNearSpace - return TRUE if variable is a globalin data */
+/* isGlobalInNearSpace - true if variable is a global in data      */
 /*-----------------------------------------------------------------*/
 static bool
 isGlobalInNearSpace (operand * op)
@@ -323,11 +324,9 @@ isGlobalInNearSpace (operand * op)
      suggested by Jean-Louis VERN, with 8051s we have no
      advantage of putting variables in near space into
      registers */
-  if (isOperandGlobal (op) && !IN_FARSPACE (SPEC_OCLS (type)) &&
-      IN_DIRSPACE (SPEC_OCLS (type)))
-    return TRUE;
-  else
-    return FALSE;
+  return (isOperandGlobal (op) &&
+          !IN_FARSPACE (SPEC_OCLS (type)) &&
+          IN_DIRSPACE (SPEC_OCLS (type)));
 }
 
 /*-----------------------------------------------------------------*/
@@ -421,7 +420,7 @@ DEFSETFUNC (findCheaperOp)
          (SPEC_LONG(operandType (cop))==SPEC_LONG(operandType (*opp)))))))
     {
       if ((isGlobalInNearSpace (cop) && !isOperandLiteral (*opp)) ||
-          isOperandVolatile (*opp, FALSE))
+          isOperandVolatile (*opp, false))
         {
           *opp = NULL;
           return 0;
@@ -431,6 +430,23 @@ DEFSETFUNC (findCheaperOp)
         {
           *opp = NULL;
           return 0;
+        }
+
+      sym_link *type = operandType (cop);
+      sym_link *replacement_type = operandType (*opp);
+      if (IS_PTR (type) && IS_PTR (replacement_type))
+        {
+          type = type->next;
+          replacement_type = replacement_type->next;
+
+          /* Preserve volatile qualification and bit-field access representation. */
+          if ((isVolatile (type) && !isVolatile (replacement_type)) ||
+              ((IS_BITFIELD (type) || IS_BITFIELD (replacement_type)) &&
+               !compareTypeInexact (type, replacement_type)))
+            {
+              *opp = NULL;
+              return 0;
+            }
         }
 
       *opp = operandFromOperand (*opp);
@@ -489,8 +505,8 @@ DEFSETFUNC (findPointerSet)
   if (POINTER_SET (cdp->diCode) &&
       op->key &&
       IC_RESULT (cdp->diCode)->key == op->key &&
-      !isOperandVolatile (IC_RESULT (cdp->diCode), TRUE) &&
-      !isOperandVolatile (IC_RIGHT (cdp->diCode), TRUE) &&
+      !isOperandVolatile (IC_RESULT (cdp->diCode), true) &&
+      !isOperandVolatile (IC_RIGHT (cdp->diCode), true) &&
       getSize (operandType (IC_RIGHT (cdp->diCode))) ==
       getSize (operandType (rop)))
     {
@@ -1108,7 +1124,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
         !IS_OP_VOLATILE (IC_LEFT (ic)))
         {
           ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           IC_RESULT (ic) = operandFromOperand (IC_RESULT (ic));
           IC_RESULT (ic)->isaddr = 0;
@@ -1121,14 +1137,13 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
       if (IS_OP_LITERAL (IC_RIGHT (ic)) &&
           isEqualVal (OP_VALUE (IC_RIGHT (ic)), 0))
         {
-          bool semderef = IS_PTR (operandType (ic->left)) && isOptional (operandType (ic->left)->next); // Preserve +0 as semantic dereference for _Optional.
           /* right side zero change to assignment */
           ic->op = '=';
           IC_RIGHT (ic) = IC_LEFT (ic);
           IC_LEFT (ic) = NULL;
           SET_ISADDR (IC_RIGHT (ic), 0);
           SET_ISADDR (IC_RESULT (ic), 0);
-          ic->result->isSemDeref |= semderef;
+          ic->result->isOptionalEliminated |= IS_PTR (operandType (ic->result));
           return;
         }
       if (IS_OP_LITERAL (IC_LEFT (ic)) &&
@@ -1239,7 +1254,8 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
                       op->type = TYPE;
                       setOperandType (op, INTTYPE);
                       newic = newiCode (CAST, op, IC_LEFT (ic));
-                      IC_RESULT (newic) = newiTempOperand (INTTYPE, TRUE);
+                      IC_RESULT (newic) = newiTempOperand (INTTYPE, true);
+                      hTabAddItem (&iCodehTab, newic->key, newic);
                       addiCodeToeBBlock (ebp, newic, ic);
                       IC_LEFT (ic) = IC_RESULT (newic);
                     }
@@ -1300,7 +1316,8 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
                       op->type = TYPE;
                       setOperandType (op, INTTYPE);
                       newic = newiCode (CAST, op, IC_LEFT (ic));
-                      IC_RESULT (newic) = newiTempOperand (INTTYPE, TRUE);
+                      IC_RESULT (newic) = newiTempOperand (INTTYPE, true);
+                      hTabAddItem (&iCodehTab, newic->key, newic);
                       addiCodeToeBBlock (ebp, newic, ic);
                       IC_LEFT (ic) = IC_RESULT (newic);
                     }
@@ -1398,6 +1415,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
               IC_RESULT (newic) = IC_LEFT (ic);
               newic->filename = ic->filename;
               newic->lineno = ic->lineno;
+              hTabAddItem (&iCodehTab, newic->key, newic);
               addiCodeToeBBlock (ebp, newic, ic->next);
             }
           ic->op = '=';
@@ -1428,6 +1446,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
                   IC_RESULT (newic) = IC_LEFT (ic);
                   newic->filename = ic->filename;
                   newic->lineno = ic->lineno;
+                  hTabAddItem (&iCodehTab, newic->key, newic);
                   addiCodeToeBBlock (ebp, newic, ic->next);
                 }
               ic->op = '=';
@@ -1478,6 +1497,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
               IC_RESULT (newic) = IC_LEFT (ic);
               newic->filename = ic->filename;
               newic->lineno = ic->lineno;
+              hTabAddItem (&iCodehTab, newic->key, newic);
               addiCodeToeBBlock (ebp, newic, ic->next);
             }
             ic->op = '=';
@@ -1535,6 +1555,7 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
                   IC_RESULT (newic) = IC_LEFT (ic);
                   newic->filename = ic->filename;
                   newic->lineno = ic->lineno;
+                  hTabAddItem (&iCodehTab, newic->key, newic);
                   addiCodeToeBBlock (ebp, newic, ic->next);
                 }
               ic->op = '=';
@@ -1555,16 +1576,18 @@ algebraicOpts (iCode *ic, eBBlock *ebp)
               IC_RESULT (newic) = IC_LEFT (ic);
               newic->filename = ic->filename;
               newic->lineno = ic->lineno;
+              hTabAddItem (&iCodehTab, newic->key, newic);
               addiCodeToeBBlock (ebp, newic, ic->next);
 
               newic = newiCode (DUMMY_READ_VOLATILE, NULL, IC_LEFT (ic));
               IC_RESULT (newic) = IC_LEFT (ic);
               newic->filename = ic->filename;
               newic->lineno = ic->lineno;
+              hTabAddItem (&iCodehTab, newic->key, newic);
               addiCodeToeBBlock (ebp, newic, ic->next);
             }
           ic->op = '=';
-          IC_RIGHT (ic) = operandFromLit (0);
+          ic->right = operandFromValue (valRecastLitVal (operandType (ic->result), valueFromLit (0.0)), false);
           IC_LEFT (ic) = NULL;
           SET_RESULT_RIGHT (ic);
           return;
@@ -1710,7 +1733,7 @@ setUsesDefs (operand * op, bitVect * bdefs,
 
   /* the out defs is an union */
   *oud = bitVectInplaceUnion (*oud, adefs);
-  
+
   /* If not assigning op->usesDefs, we can safely free adefs */
   freeBitVect(adefs);
 }
@@ -1774,7 +1797,7 @@ ifxOptimize (iCode * ic, set * cseSet,
               sym_link *type = operandType (IC_RESULT (ic->prev));
               if (ic->prev->op != CAST || IS_BOOL (type) || bitsForType (operandType (IC_RIGHT (ic->prev))) < bitsForType (type))
                 {
-                  if (!isOperandVolatile (ic->prev->op == '!' ? IC_LEFT (ic->prev) : IC_RIGHT (ic->prev), FALSE))
+                  if (!isOperandVolatile (ic->prev->op == '!' ? IC_LEFT (ic->prev) : IC_RIGHT (ic->prev), false))
                     {
                       if (ic->prev->op == '!') /* Invert jump logic */
                         {
@@ -1967,15 +1990,25 @@ constFold (iCode * ic, set * cseSet)
   if (POINTER_GET (ldic) && getSize (operandType (IC_LEFT (ldic))) <= 1)
     return 0;
 
-  /* it is if the operations are the same */
-  /* the literal parts need to be added  */
-  IC_LEFT (ic) = operandFromOperand (IC_LEFT (dic));
+  /* it is if the operations are the same, the literal parts need to be added
+     keep type for arithemtic types, use a cheap integer type for offsets added to pointers */
+  ic->left = operandFromOperand (dic->left);
   if (ic->op == dic->op)
-    IC_RIGHT (ic) = operandFromLit (operandLitValue (IC_RIGHT (ic)) +
-                                    operandLitValue (IC_RIGHT (dic)));
+    ic->right = IS_PTR (operandType (ic->result)) ?
+      operandFromLit (operandLitValue (ic->right) + operandLitValue (dic->right)) :
+      operandFromValue (valCastLiteral (operandType (ic->result),
+                                                          operandLitValue (ic->right) +
+                                                          operandLitValue (dic->right),
+                                                          operandLitValueUll (ic->right) +
+                                                          operandLitValueUll (dic->right)), false);
   else
-    IC_RIGHT (ic) = operandFromLit (operandLitValue (IC_RIGHT (ic)) -
-                                    operandLitValue (IC_RIGHT (dic)));
+    ic->right = IS_PTR (operandType (ic->result)) ?
+      operandFromLit (operandLitValue (ic->right) - operandLitValue (dic->right)) :
+      operandFromValue (valCastLiteral (operandType (ic->result),
+                                                          operandLitValue (ic->right) -
+                                                          operandLitValue (dic->right),
+                                                          operandLitValueUll (ic->right) -
+                                                          operandLitValueUll (dic->right)), false);
 
   if (IS_ITEMP (IC_RESULT (ic)))
     {
@@ -1993,7 +2026,7 @@ boolCast (iCode * ic, set * cseSet)
   iCode *dic = NULL;
 
   /* Only casts to booleans are optimized away. */
-  if (ic->op != CAST || !IS_BOOL ( operandType (IC_RESULT (ic))))
+  if (ic->op != CAST || !IS_BOOL (operandType (IC_RESULT (ic))))
     return 0;
 
   /* Find the definition for the right hand side. */
@@ -2027,6 +2060,13 @@ boolCast (iCode * ic, set * cseSet)
   ic->op = '=';
 
   return 0;
+}
+
+/* Adapt isOperandEqual to the callback type used by isinSetWith. */
+static int
+isOperandEqualForSet (void *left, void *right)
+{
+  return isOperandEqual (left, right);
 }
 
 /*-----------------------------------------------------------------*/
@@ -2063,13 +2103,10 @@ deleteGetPointers (set ** cseSet, set ** pss, operand * op, eBBlock * ebb)
         {
           if (IS_ARITHMETIC_OP (cdp->diCode) || POINTER_GET(cdp->diCode))
             {
-              if (isinSetWith (compItems, (void*)IC_LEFT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual) ||
-                  isinSetWith (compItems, (void*)IC_RIGHT (cdp->diCode),
-                               (insetwithFunc)isOperandEqual))
+              if (isinSetWith (compItems, IC_LEFT (cdp->diCode), isOperandEqualForSet) ||
+                  isinSetWith (compItems, IC_RIGHT (cdp->diCode), isOperandEqualForSet))
                 {
-                  if (!isinSetWith (compItems, (void*)IC_RESULT (cdp->diCode),
-                                    (insetwithFunc)isOperandEqual))
+                  if (!isinSetWith (compItems, IC_RESULT (cdp->diCode), isOperandEqualForSet))
                     {
                       addSet (&compItems, IC_RESULT (cdp->diCode));
                       changes++;
@@ -2179,8 +2216,11 @@ static int isSignedOp (iCode *ic)
     case GETABIT:
     case GETBYTE:
     case GETWORD:
-    case RIGHT_OP:
     case CAST:
+        /* Casts from pointer types do not depend on the signedness
+           of the source type. */
+        return !IS_PTR (operandType (IC_RIGHT (ic)));
+    case RIGHT_OP:
     case ARRAYINIT:
         return 1;
     default:
@@ -2297,19 +2337,19 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
               /* delete global variables from the cseSet
                  since they can be modified by the function call */
               destructItemIf (&cseSet, freeLocalCseDef, ifDefGlobal);
-    
+
               /* and also iTemps derived from globals */
               destructItemIf (&cseSet, freeLocalCseDef, ifFromGlobal);
-    
+
               /* Delete iTemps derived from symbols whose address */
               /* has been taken */
               destructItemIf (&cseSet, freeLocalCseDef, ifFromAddrTaken);
-    
+
               /* delete all getpointer iCodes from cseSet, this should
                  be done only for global arrays & pointers but at this
                  point we don't know if globals, so to be safe do all */
               destructItemIf (&cseSet, freeLocalCseDef, ifAnyGetPointer);
-    
+
               /* can't cache pointer set/get operations across a call */
               deleteSet (&ptrSetSet);
             }
@@ -2378,7 +2418,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
           continue;
         }
 
-      if (SKIP_IC (ic))
+      if (SKIP_IC (ic) && ic->op != POINTER_NONNULL_CHECK)
         continue;
 
       if (!computeOnly)
@@ -2396,14 +2436,14 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
           if (!IS_PTR (operandType (IC_LEFT (ic))))
             {
               setOperandType (IC_LEFT (ic),
-                              aggrToPtr (operandType (IC_LEFT (ic)), FALSE));
+                              aggrToPtr (operandType (IC_LEFT (ic)), false));
               IC_LEFT (ic)->aggr2ptr = 0;
               fixUpTypes (ic);
             }
           else if (IC_LEFT (ic)->aggr2ptr == 1)
             {/* band aid for kludge */
               setOperandType (IC_LEFT (ic),
-                              aggrToPtr (operandType (IC_LEFT (ic)), TRUE));
+                              aggrToPtr (operandType (IC_LEFT (ic)), true));
               IC_LEFT (ic)->aggr2ptr++;
               fixUpTypes (ic);
             }
@@ -2414,13 +2454,13 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
           if (!IS_PTR (operandType (IC_RESULT (ic))))
             {
               setOperandType (IC_RESULT (ic),
-                              aggrToPtr (operandType (IC_RESULT (ic)), FALSE));
+                              aggrToPtr (operandType (IC_RESULT (ic)), false));
               IC_RESULT (ic)->aggr2ptr = 0;
             }
           else if (IC_RESULT (ic)->aggr2ptr == 1)
             {/* band aid for kludge */
               setOperandType (IC_RESULT (ic),
-                              aggrToPtr (operandType (IC_RESULT (ic)), TRUE));
+                              aggrToPtr (operandType (IC_RESULT (ic)), true));
               IC_RESULT (ic)->aggr2ptr++;
             }
         }
@@ -2451,7 +2491,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
                   if (!IS_PTR (operandType (IC_RESULT (ic))))
                     {
                       setOperandType (IC_RESULT (ic),
-                                      aggrToPtr (operandType (IC_RESULT (ic)), FALSE));
+                                      aggrToPtr (operandType (IC_RESULT (ic)), false));
                     }
                 }
             }
@@ -2545,7 +2585,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
 
       /* if after all this it becomes an assignment to self
          then delete it and continue */
-      if (ASSIGNMENT_TO_SELF (ic) && !isOperandVolatile (IC_RIGHT(ic), FALSE))
+      if (ASSIGNMENT_TO_SELF (ic) && !isOperandVolatile (IC_RIGHT(ic), false))
         {
           unsetDefsAndUses (ic);
           remiCodeFromeBBlock (ebb, ic);
@@ -2561,7 +2601,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
       pdic = NULL;
       if (!(POINTER_GET (ic) &&
             (IS_BITFIELD (OP_SYMBOL (IC_RESULT (ic))->etype) ||
-             isOperandVolatile (IC_LEFT (ic), TRUE) || IS_VOLATILE (operandType (IC_LEFT (ic))->next) ||
+             isOperandVolatile (IC_LEFT (ic), true) || IS_VOLATILE (operandType (IC_LEFT (ic))->next) ||
              bitVectBitValue (ebb->ndompset, IC_LEFT (ic)->key))) &&
           !ASSIGNMENT (ic) &&
           IS_ITEMP (IC_RESULT (ic)) &&
@@ -2603,7 +2643,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
          this with a previously assigned pointer value */
       if (!computeOnly && POINTER_GET (ic) &&
           !(IS_BITFIELD (OP_SYMBOL (IC_RESULT (ic))->etype) ||
-            isOperandVolatile (IC_LEFT (ic), TRUE)))
+            isOperandVolatile (IC_LEFT (ic), true)))
         {
           pdop = NULL;
           applyToSet (ptrSetSet, findPointerSet, IC_LEFT (ic), &pdop, IC_RESULT (ic));
@@ -2818,7 +2858,7 @@ freeCSEdata (eBBlock * ebb)
           cdp->ancestors = NULL;
         }
     }
-  
+
   deleteSet (&ebb->inExprs);
   deleteSet (&ebb->outExprs);
   deleteSet (&ebb->killedExprs);

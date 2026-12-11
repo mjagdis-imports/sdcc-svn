@@ -31,14 +31,15 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 #include "stypes.h"
 #include "pobjcl.h"
 #include "uccl.h"
+#include "itctrcl.h"
 
 #include "newcmdcl.h"
 
 
-class cl_interrupt: public cl_hw
+class cl_interrupt: public cl_itctr/*hw*/
 {
 public:
-  class cl_address_space *sfr;
+  //class cl_address_space *sfr;
   bool was_reti, bit_IT0, bit_IT1, bit_INT0, bit_INT1;
   class cl_memory_cell *cell_tcon, *cell_it0, *cell_it1;
 public:
@@ -57,7 +58,7 @@ public:
   virtual void reset(void);
   virtual void happen(class cl_hw *where, enum hw_event he, void *params);
 
-  virtual void print_info(class cl_console_base *con);
+  //virtual void print_info(class cl_console_base *con);
 };
 
 

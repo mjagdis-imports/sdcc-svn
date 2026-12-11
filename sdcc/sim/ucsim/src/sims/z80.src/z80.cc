@@ -62,7 +62,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
  */
 
 cl_z80::cl_z80(struct cpu_entry *Itype, class cl_sim *asim):
-  cl_uc(asim)
+  cl_16le(asim)
 {
   type= Itype;
   BIT_C= 0x01;  // carry status(out of bit 7)
@@ -79,10 +79,6 @@ cl_z80::init(void)
 {
 
   cl_uc::init(); /* Memories now exist */
-
-  //rom= address_space(MEM_ROM_ID);
-//  ram= mem(MEM_XRAM);
-  //ram= rom;
 
   // zero out ram(this is assumed in regression tests)
   for (int i=0x8000; i<0x10000; i++) {
@@ -131,19 +127,6 @@ cl_z80::id_string(void)
 /*
  * Making elements of the controller
  */
-/*
-t_addr
-cl_z80::get_mem_size(enum mem_class type)
-{
-  switch(type)
-    {
-    case MEM_ROM: return(0x10000);
-    case MEM_XRAM: return(0x10000);
-    default: return(0);
-    }
- return(cl_uc::get_mem_size(type));
-}
-*/
 
 void
 cl_z80::make_cpu_hw(void)

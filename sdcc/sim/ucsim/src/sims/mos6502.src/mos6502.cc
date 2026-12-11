@@ -114,11 +114,12 @@ cl_c65::set(t_mem val)
 #endif
 
 cl_mos6502::cl_mos6502(class cl_sim *asim):
-  cl_uc(asim)
+  cl_16le(asim)
 {
   my_id= new chars();
   *my_id= "MOS6502";
   SPh= 0x0100;
+  ZPh= 0;
 }
 
 int
@@ -136,6 +137,8 @@ cl_mos6502::init(void)
   RCV(Y);
   RCV(SP);
   RCV(P);
+  reg_cell_var(&cSPh, &SPh, "SPh", "High half of SP");
+  reg_cell_var(&cSPh, &ZPh, "ZPh", "High half of ZP");
 #undef RCV
   ci8.decode(&i8d);
 
@@ -192,7 +195,8 @@ cl_mos6502::mk_hw_elements(void)
 			 h->cfg_cell(m65_irq), 1,
 			 IRQ_AT, false, true,
 			 "Interrupt request",
-			 0);
+			 0,
+			 NULL);
   src_irq->set_cid('i');
   src_irq->set_ie_value(0);
   src_irq->init();
@@ -204,7 +208,8 @@ cl_mos6502::mk_hw_elements(void)
 			 h->cfg_cell(m65_nmi), 1,
 			 NMI_AT, false, true,
 			 "Non-maskable interrupt request",
-			 0);
+			 0,
+			 NULL);
   src_nmi->set_cid('n');
   src_nmi->set_nmi(true);
   src_nmi->init();
@@ -216,7 +221,8 @@ cl_mos6502::mk_hw_elements(void)
 			 h->cfg_cell(m65_brk), 1,
 			 IRQ_AT, true, true,
 			 "BRK",
-			 0);
+			 0,
+			 NULL);
   src_brk->set_cid('b');
   src_brk->init();
   src_brk->set_nmi(true);
@@ -226,6 +232,9 @@ cl_mos6502::mk_hw_elements(void)
 void
 cl_mos6502::make_cpu_hw(void)
 {
+  NMI_AT	= 0xfffa;
+  RESET_AT	= 0xfffc;
+  IRQ_AT	= 0xfffe;
 }
 
 void
@@ -316,7 +325,7 @@ cl_mos6502::disassc(t_addr addr, chars *comment)
 	      l= rom->read(addr+1);
 	      work.appendf("($%02x", l);
 	      addr_name(l, rom, &work);
-	      work.append(",Y)");
+	      work.append("),Y");
 	      a= read_addr(rom, l) + rY;
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
@@ -354,41 +363,41 @@ cl_mos6502::disassc(t_addr addr, chars *comment)
 	      break;
 	    case 'z': // zpg
 	      l= rom->read(addr+1);
-	      work.appendf("$%04x", a= l);
+	      work.appendf("$%04x", a= ZPh+l);
 	      addr_name(a, rom, &work);
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
 	    case 'Z': // zpg -- addr[2]
 	      l= rom->read(addr+1+1);
-	      work.appendf("$%04x", a= l);
+	      work.appendf("$%04x", a= ZPh+l);
 	      addr_name(a, rom, &work);
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
 	    case 'X': // zpg.X
 	      l= rom->read(addr+1);
-	      work.appendf("$%04x", l);
-	      addr_name(l, rom, &work);
+	      work.appendf("$%04x", a= ZPh+l);
+	      addr_name(a, rom, &work);
 	      work.append(",X");
 	      l+= rX;
-	      a= l;
+	      a= ZPh+l;
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
 	    case '%': // zpg.X -- addr[2]
 	      l= rom->read(addr+1+1);
-	      work.appendf("$%04x", l);
-	      addr_name(l, rom, &work);
+	      work.appendf("$%04x", a= ZPh+l);
+	      addr_name(a, rom, &work);
 	      work.append(",X");
 	      l+= rX;
-	      a= l;
+	      a= ZPh+l;
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
 	    case 'Y': // zpg.Y
 	      l= rom->read(addr+1);
-	      work.appendf("$%04x", l);
-	      addr_name(l, rom, &work);
+	      work.appendf("$%04x", a= ZPh+l);
+	      addr_name(a, rom, &work);
 	      work.append(",Y");
 	      l+= rY;
-	      a= l;
+	      a= ZPh+l;
 	      temp.appendf("; [$%04x]=$%02x", a, rom->read(a));
 	      break;
 	    case 'I': // (abs,X)
@@ -503,7 +512,7 @@ cl_mos6502::imm8(void)
 class cl_cell8 &
 cl_mos6502::zpg(void)
 {
-  u8_t a= fetch();
+  u8_t a= ZPh+fetch();
   class cl_cell8 *c= (class cl_cell8 *)rom->get_cell(a);
   vc.rd++;
   tick(2);
@@ -513,7 +522,7 @@ cl_mos6502::zpg(void)
 class cl_cell8 &
 cl_mos6502::zpgX(void)
 {
-  u8_t a= fetch() + rX;
+  u8_t a= ZPh+((fetch() + rX) & 0xff);
   class cl_cell8 *c= (class cl_cell8 *)rom->get_cell(a);
   vc.rd++;
   tick(3);
@@ -523,7 +532,7 @@ cl_mos6502::zpgX(void)
 class cl_cell8 &
 cl_mos6502::zpgY(void)
 {
-  u8_t a= fetch() + rY;
+  u8_t a= ZPh+((fetch() + rY)&0xff);
   class cl_cell8 *c= (class cl_cell8 *)rom->get_cell(a);
   vc.rd++;
   tick(3);
@@ -715,7 +724,7 @@ cl_mos6502::accept_it(class it_level *il)
   tick(1);
   vc.wr++;
   
-  t_addr a= read_addr(rom, is->addr);
+  t_addr a= is->isr();
   tick(2);
   vc.rd+= 2;
   PC= a;

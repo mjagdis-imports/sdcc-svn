@@ -75,7 +75,7 @@ set *dataDirsSet = NULL;        /* list of data search directories */
 set *includeDirsSet = NULL;     /* list of include search directories */
 set *userIncDirsSet = NULL;     /* list of user include directories */
 set *libDirsSet = NULL;         /* list of lib search directories */
-bool regalloc_dry_run = FALSE;
+bool regalloc_dry_run = false;
 
 /* language override constants and variable for handling -x during command line parsing */
 enum
@@ -102,8 +102,6 @@ static int ds390_jammed = 0;
    TODO: replace them with local buffers */
 char buffer[PATH_MAX * 2];
 
-#define LENGTH(_a)      (sizeof (_a) / sizeof (*(_a)))
-
 #define OPTION_HELP                 "--help"
 #define OPTION_OUT_FMT_IHX          "--out-fmt-ihx"
 #define OPTION_OUT_FMT_S19          "--out-fmt-s19"
@@ -125,6 +123,7 @@ char buffer[PATH_MAX * 2];
 #define OPTION_NO_LOOP_IND          "--noinduction"
 #define OPTION_LESS_PEDANTIC        "--less-pedantic"
 #define OPTION_DISABLE_WARNING      "--disable-warning"
+#define OPTION_ENABLE_WARNING       "--enable-warning"
 #define OPTION_WERROR               "--Werror"
 #define OPTION_DEBUG                "--debug"
 #define OPTION_NO_GCSE              "--nogcse"
@@ -153,12 +152,14 @@ char buffer[PATH_MAX * 2];
 #define OPTION_MAX_ALLOCS_PER_NODE  "--max-allocs-per-node"
 #define OPTION_NO_LOSPRE            "--nolospre"
 #define OPTION_ALLOW_UNSAFE_READ    "--allow-unsafe-read"
+#define OPTION_STRICT_ALIASING      "--strictaliasing"
 #define OPTION_DUMP_AST             "--dump-ast"
 #define OPTION_DUMP_I_CODE          "--dump-i-code"
 #define OPTION_DUMP_GRAPHS          "--dump-graphs"
 #define OPTION_INCLUDE              "--include"
 #define OPTION_NO_GENCONSTPROP      "--nogenconstprop"
 #define OPTION_NO_PURITY            "--nopurity"
+#define OPTION_NO_SIDECHANNELS      "--nosidechannels"
 
 #define OPTION_SMALL_MODEL          "--model-small"
 #define OPTION_MEDIUM_MODEL         "--model-medium"
@@ -194,6 +195,7 @@ static const OPTION optionsTable[] = {
   {0,   "--norestartseqatomics", &options.norestartseqatomics, "Omit restartable sequence support routines for atomics"},
   {0,   OPTION_LESS_PEDANTIC, NULL, "Disable some of the more pedantic warnings"},
   {0,   OPTION_DISABLE_WARNING, NULL, "<nnnn> Disable specific warning"},
+  {0,   OPTION_ENABLE_WARNING, NULL, "<nnnn> Enable specific warning"},
   {0,   OPTION_WERROR, NULL, "Treat the warnings as errors"},
   {0,   OPTION_DEBUG, NULL, "Enable debugging symbol output"},
   {0,   "--cyclomatic", &options.cyclomatic, "Display complexity of compiled functions"},
@@ -244,6 +246,8 @@ static const OPTION optionsTable[] = {
   {0,   OPTION_NO_PEEP_RETURN, NULL, "Disable peephole optimization for return instructions"},
   {0,   OPTION_PEEP_FILE, &options.peep_file, "<file> use this extra peephole file", CLAT_STRING},
   {0,   OPTION_ALLOW_UNSAFE_READ, NULL, "Allow optimizations to read any memory location anytime"},
+  {0,   OPTION_STRICT_ALIASING, NULL, "Use C type-based aliasing rules in indirect value analysis"},
+  {0,   OPTION_NO_SIDECHANNELS, NULL, "Disable optimizations likely to introduce side-channels"},
 
   {0,   NULL, NULL, "Internal debugging options"},
   {0,   OPTION_DUMP_AST, &options.dump_ast, "Dump front-end AST before generating i-code"},
@@ -304,7 +308,7 @@ static const char *_baseValues[] = {
   NULL
 };
 
-static const char *_preCmd = "{cpp} -nostdinc -Wall {cppstd}{cppextraopts} -xc {fullsrcfilename} {cppoutfilename}";
+static const char *_preCmd = "{cpp} -nostdinc -Wall -ffreestanding {cppstd}{cppextraopts} -xc {fullsrcfilename} {cppoutfilename}";
 
 PORT *port;
 
@@ -390,6 +394,9 @@ static PORT *_ports[] = {
 #if !OPT_DISABLE_MOS65C02
   &mos65c02_port,
 #endif
+#if !OPT_DISABLE_HUC6280
+  &huc6280_port,
+#endif
 #if !OPT_DISABLE_F8
   &f8_port,
 #endif
@@ -398,7 +405,7 @@ static PORT *_ports[] = {
 #endif
 };
 
-#define NUM_PORTS (sizeof(_ports)/sizeof(_ports[0]))
+#define NUM_PORTS NELEM (_ports)
 
 /** Sets the port to the one given by the command line option.
     @param    The name minus the option (eg 'mcs51')
@@ -687,14 +694,17 @@ setDefaultOptions (void)
   optimize.label1 = 1;
   optimize.label2 = 1;
   optimize.label3 = 1;
-  optimize.label4 = 1;
   optimize.loopInvariant = 1;
   optimize.loopInduction = 1;
   options.max_allocs_per_node = 3000;
   optimize.purity = true;
-  optimize.lospre = 1;
-  optimize.allow_unsafe_read = 0;
-  optimize.genconstprop = 1;
+  optimize.nosidechannels = false;
+  optimize.lospre = true;
+  optimize.genconstprop = true;
+
+  // Except unsafe reads.
+  optimize.allow_unsafe_read = false;
+  optimize.strict_aliasing = false;
 
   /* now for the ports */
   port->setDefaultOptions ();
@@ -728,8 +738,8 @@ processFile (char *s)
 
   /* otherwise depending on the file type */
   extp = dbuf_c_str (&ext);
-  if (STRCASECMP (extp, ".c") == 0 || langOverride == LANG_OVERRIDE_C
-      || STRCASECMP (extp, ".h") == 0 || langOverride == LANG_OVERRIDE_C_HEADER)
+  if (STRCASECMP (extp, ".c") == 0 || langOverride == LANG_OVERRIDE_C ||
+      STRCASECMP (extp, ".h") == 0 || langOverride == LANG_OVERRIDE_C_HEADER)
     {
       char *p, *m;
 
@@ -952,7 +962,7 @@ tryHandleUnsupportedOpt (char **argv, int *pi)
         {
           shortOpt = argv[*pi][1];
         }
-      for (i = 0; i < LENGTH (unsupportedOptTable); i++)
+      for (i = 0; i < NELEM (unsupportedOptTable); i++)
         {
           if (unsupportedOptTable[i].shortOpt == shortOpt ||
               (longOpt && unsupportedOptTable[i].longOpt && !strcmp (unsupportedOptTable[i].longOpt, longOpt)))
@@ -991,7 +1001,7 @@ scanOptionsTable (const OPTION * optionsTable, char shortOpt, const char *longOp
 
               (*(int *) optionsTable[i].pparameter)++;
 
-              return TRUE;
+              return true;
             }
         }
       else
@@ -1037,18 +1047,18 @@ scanOptionsTable (const OPTION * optionsTable, char shortOpt, const char *longOp
                               Safe_strdup (getStringArg (optionsTable[i].longOpt, argv, pi, argc)));
                       break;
                     }
-                  return TRUE;
+                  return true;
                 }
               else
                 {
                   /* Not a flag.  Handled manually later. */
-                  return FALSE;
+                  return false;
                 }
             }
         }
     }
   /* Didn't find in the table */
-  return FALSE;
+  return false;
 }
 
 static bool
@@ -1071,21 +1081,21 @@ tryHandleSimpleOpt (char **argv, int *pi, int argc)
 
       if (scanOptionsTable (optionsTable, shortOpt, longOpt, argv, pi, argc))
         {
-          return TRUE;
+          return true;
         }
       else if (port && port->poptions && scanOptionsTable (port->poptions, shortOpt, longOpt, argv, pi, argc))
         {
-          return TRUE;
+          return true;
         }
       else
         {
-          return FALSE;
+          return false;
         }
     }
   else
     {
       /* Not an option, so can't be handled. */
-      return FALSE;
+      return false;
     }
 }
 
@@ -1104,17 +1114,17 @@ parseCmdLine (int argc, char **argv)
         break;
 
       /* check port specific options before general ones */
-      if (port->parseOption (&argc, argv, &i) == TRUE)
+      if (port->parseOption (&argc, argv, &i))
         {
           continue;
         }
 
-      if (tryHandleUnsupportedOpt (argv, &i) == TRUE)
+      if (tryHandleUnsupportedOpt (argv, &i))
         {
           continue;
         }
 
-      if (tryHandleSimpleOpt (argv, &i, argc) == TRUE)
+      if (tryHandleSimpleOpt (argv, &i, argc))
         {
           continue;
         }
@@ -1136,7 +1146,7 @@ parseCmdLine (int argc, char **argv)
             }
           if (strcmp (argv[i], OPTION_HELP) == 0)
             {
-              printUsage (FALSE);
+              printUsage (false);
               exit (EXIT_SUCCESS);
             }
 
@@ -1195,7 +1205,7 @@ parseCmdLine (int argc, char **argv)
           if (optstrcmp (argv[i], OPTION_XRAM_SIZE, "=", false, &charsConsumed) == 0)
             {
               options.xram_size = getIntArgEx (OPTION_XRAM_SIZE, charsConsumed, argv, &i, argc);
-              options.xram_size_set = TRUE;
+              options.xram_size_set = true;
               continue;
             }
 
@@ -1220,7 +1230,6 @@ parseCmdLine (int argc, char **argv)
           if (strcmp (argv[i], OPTION_NO_LABEL_OPT) == 0)
             {
               optimize.label2 = 0;
-              optimize.label4 = 0;
               continue;
             }
 
@@ -1246,19 +1255,31 @@ parseCmdLine (int argc, char **argv)
 
           if (strcmp (argv[i], OPTION_NO_PURITY) == 0)
             {
-              optimize.purity = 0;
+              optimize.purity = false;
               continue;
             }
 
           if (strcmp (argv[i], OPTION_NO_LOSPRE) == 0)
             {
-              optimize.lospre = 0;
+              optimize.lospre = false;
+              continue;
+            }
+
+          if (strcmp (argv[i], OPTION_NO_SIDECHANNELS) == 0)
+            {
+              optimize.nosidechannels = true;
+              continue;
+            }
+
+          if (strcmp (argv[i], OPTION_STRICT_ALIASING) == 0)
+            {
+              optimize.strict_aliasing = true;
               continue;
             }
 
           if (strcmp (argv[i], OPTION_ALLOW_UNSAFE_READ) == 0)
             {
-              optimize.allow_unsafe_read = 1;
+              optimize.allow_unsafe_read = true;
               continue;
             }
 
@@ -1273,6 +1294,13 @@ parseCmdLine (int argc, char **argv)
             {
               int w = getIntArgEx (OPTION_DISABLE_WARNING, charsConsumed, argv, &i, argc);
               setWarningDisabled (w);
+              continue;
+            }
+
+          if (optstrcmp (argv[i], OPTION_ENABLE_WARNING, "=", false, &charsConsumed) == 0)
+            {
+              int w = getIntArgEx (OPTION_ENABLE_WARNING, charsConsumed, argv, &i, argc);
+              setWarningDisabledState (w, 0);
               continue;
             }
 
@@ -1492,7 +1520,7 @@ parseCmdLine (int argc, char **argv)
             case 'h':
               verifyShortOption (argv[i]);
 
-              printUsage (FALSE);
+              printUsage (false);
               exit (EXIT_SUCCESS);
               break;
 
@@ -1914,7 +1942,7 @@ linkEdit (char **envp)
     char *c, *segName; \
     segName = Safe_strdup (N); \
     c = strtok (segName, " \t"); \
-    fprintf (lnkfile,"-b %s = 0x%04x\n", c, L); \
+    fprintf (lnkfile,"-a %s = 0x%04x\n", c, L); \
     if (segName) { Safe_free (segName); } \
   }
 
@@ -2091,11 +2119,11 @@ linkEdit (char **envp)
   if (port->linker.cmd)
     {
       /* shell_escape file names */
-      char *b3 = shell_escape (dbuf_c_str (&linkerScriptFileName));
+      char *lfn = shell_escape (dbuf_c_str (&linkerScriptFileName));
       char *bfn = shell_escape (dbuf_c_str (&binFileName));
 
-      buf = buildCmdLine (port->linker.cmd, b3, bfn, NULL, linkOptionsSet, linkOptionsSet2);
-      Safe_free (b3);
+      buf = buildCmdLine (port->linker.cmd, lfn, bfn, NULL, linkOptionsSet, linkOptionsSet2);
+      Safe_free (lfn);
       Safe_free (bfn);
     }
   else
@@ -2871,7 +2899,7 @@ main (int argc, char **argv, char **envp)
     {
       if (options.printSearchDirs)
         exit (EXIT_SUCCESS);
-      printUsage (TRUE);
+      printUsage (true);
       exit (EXIT_FAILURE);
     }
 
@@ -2887,12 +2915,14 @@ main (int argc, char **argv, char **envp)
   /* finalize common options */
   finalizeOptions ();
 
-  /* When a non-default calling convention is requested, the default stdlib and crt0 can't be used */
-  /* This is a warning, not an error, since some users like to compile their own stdlib, and use it in the stdlib location. */
+  /* When a non-default calling convention is requested, the default stdlib and
+     crt0 can't be used. This is a warning, not an error, since some users like
+     to compile their own stdlib, and use it in the stdlib location. */
   if (options.sdcccall != port->sdcccall &&
-  	(TARGET_IS_STM8 && !options.nostdlib ||
-  	TARGET_Z80_LIKE && (!options.nostdlib || !options.no_std_crt0)))
-  	werror (W_SDCCCALL_STD_LIB_CRT0);
+      (TARGET_IS_STM8 && !options.nostdlib ||
+       TARGET_Z80_LIKE && (!options.nostdlib ||
+       !options.no_std_crt0)))
+    werror (W_SDCCCALL_STD_LIB_CRT0);
 
   if (fullSrcFileName || options.c1mode)
     {
@@ -2915,7 +2945,7 @@ main (int argc, char **argv, char **envp)
 #endif
           preamble = fdopen (p[1], "w");
           wassert (preamble);
-          fprintf (preamble, port->c_preamble);
+          fprintf (preamble, "%s", port->c_preamble);
           fclose (preamble);
           yyin = fdopen (p[0], "r");
           wassert (yyin);
@@ -2954,7 +2984,8 @@ main (int argc, char **argv, char **envp)
               if (sym->level)
                 continue;
               // Check for arrays of unknown size that get size 1 due to an implicit initializer.
-              if (IS_ARRAY (sym->type) && !IS_EXTERN (sym->etype) && DCL_ARRAY_LENGTH_TYPE (sym->type) == ARRAY_LENGTH_UNKNOWN)
+              if (IS_ARRAY (sym->type) && !IS_TYPEDEF (sym->etype) && !IS_EXTERN (sym->etype) &&
+                  DCL_ARRAY_LENGTH_TYPE (sym->type) == ARRAY_LENGTH_UNKNOWN)
                 {
                   wassert (!DCL_ELEM (sym->type));
                   werrorfl (sym->fileDef, sym->lineDef, W_INCOMPLETE_ARRAY_IMPLICIT_1, sym->name);
@@ -2977,7 +3008,7 @@ main (int argc, char **argv, char **envp)
       else
         {
           /* this shouldn't happen */
-          assert (FALSE);
+          assert (false);
           /* in case of NDEBUG */
           glue ();
         }

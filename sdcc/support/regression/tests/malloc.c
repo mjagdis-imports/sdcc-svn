@@ -3,18 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#if defined(__SDCC_pic16)
-#include <malloc.h>
-#endif
 #include <testfwk.h>
 
-#if defined(__SDCC_pic16)
-__xdata char heap[100];
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#define HEAP_SIZE 200
+_MALLOC_SPEC char __sdcc_heap[HEAP_SIZE];
+const unsigned int __sdcc_heap_size = HEAP_SIZE;
 #endif
 
 void mallocfree(void)
 {
-#if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // Lack of memory
 	char *a, *b, *c;
 	char d[25];
 
@@ -116,7 +114,7 @@ void mallocfree(void)
 	free(c);
 
 	/* Check that we can allocate at least 256 bytes at once. */
-#if defined(PORT_HOST) || defined(__SDCC_z80) || defined(__SDCC_z80n) || defined(__SDCC_z180) || defined(__SDCC_ez80) || defined(__SDCC_r2k) || defined(__SDCC_r2ka) || defined(__SDCC_r3ka) || defined (__SDCC_r4k) || defined (__SDCC_r5k) || defined (__SDCC_r6k)
+#if !defined(__SDCC_pic14) && !defined(__SDCC_pic16) // heap too small
 	a = malloc(256);
 	ASSERT(a);
 	free(a);
@@ -127,22 +125,15 @@ void mallocfree(void)
 	c = calloc(SIZE_MAX / 256, 258);
 	ASSERT(!c);
 #endif
-#endif
 }
 
 void
 testMalloc (void)
 {
-#if !(defined (__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of code memory
-#ifndef __SDCC_pdk14
-  void __xdata *p1, *p2, *p3;
+  void *p1, *p2, *p3;
   char *p;
   unsigned char i;
 
-
-#if defined(__SDCC_pic16)
-  _initHeap (heap, sizeof heap);
-#endif
 
 #ifndef PORT_HOST
   p1 = malloc (0xFFFF);
@@ -218,7 +209,5 @@ testMalloc (void)
   free (p1);
   free (p3);
   mallocfree();
-#endif
-#endif
 }
 

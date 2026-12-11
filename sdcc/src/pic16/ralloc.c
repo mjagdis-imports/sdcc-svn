@@ -501,7 +501,7 @@ pic16_allocInternalRegister(int rIdx, const char *name, short po_type, int alias
 
   if(reg)
     {
-      reg->wasUsed = 0;
+      reg->wasUsed = false;
       return addSet(&pic16_dynInternalRegs, reg);
     }
 
@@ -515,7 +515,7 @@ pic16_allocInternalRegister(int rIdx, const char *name, short po_type, int alias
 static reg_info *
 allocReg (short type)
 {
-  reg_info * reg=NULL;
+  reg_info *reg=NULL;
 
 #define MAX_P16_NREGS   16
 
@@ -593,7 +593,8 @@ pic16_dirregWithName(const char *name)
 
   reg = hTabFirstItemWK(dynDirectRegNames, hkey);
 
-  while(reg) {
+  while(reg)
+    {
 
     if(STRCASECMP(reg->name, name) == 0) {
 //              fprintf(stderr, "%s:%d: FOUND name = %s\thash = %d\n", __FUNCTION__, __LINE__, reg->name, hkey);
@@ -969,7 +970,8 @@ pic16_allocRegByName(const char *name, int size, operand *op)
 /*-----------------------------------------------------------------*/
 /* RegWithIdx - returns pointer to register with index number       */
 /*-----------------------------------------------------------------*/
-reg_info *pic16_typeRegWithIdx (int idx, int type, int fixed)
+reg_info *
+pic16_typeRegWithIdx (int idx, int type, int fixed)
 {
 
   reg_info *dReg;
@@ -1151,7 +1153,7 @@ freeReg (reg_info *reg)
 {
   debugLog ("%s\n", __FUNCTION__);
 //fprintf(stderr, "%s:%d register %s (%p) is freed\n", __FILE__, __LINE__, reg->name, reg);
-  reg->isFree = 1;
+  reg->isFree = true;
 }
 
 

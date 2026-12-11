@@ -706,6 +706,9 @@ enum {
    P_OVERLAY_,     /* I had a strange conflict with P_OVERLAY while */
                    /* cross-compiling for MINGW32 with gcc 3.2 */
    P_NOOVERLAY,
+   P_NOSIDECHANNELS,
+   P_STRICTALIASING,
+   P_NOSTRICTALIASING,
    P_LESSPEDANTIC,
    P_NOGCSE,
    P_CALLEE_SAVES,
@@ -713,6 +716,7 @@ enum {
    P_NOIV,
    P_LOOPREV,
    P_DISABLEWARN,
+   P_ENABLEWARN,
    P_OPTCODESPEED,
    P_OPTCODESIZE,
    P_OPTCODEBALANCED,
@@ -959,6 +963,29 @@ doPragma (int id, const char *name, const char *cp)
       options.noOverlay = 1;
       break;
 
+    case P_STRICTALIASING:
+    case P_NOSTRICTALIASING:
+      cp = get_pragma_token(cp, &token);
+      if (TOKEN_EOL != token.type)
+        {
+          err = 1;
+          break;
+        }
+
+      optimize.strict_aliasing = (id == P_STRICTALIASING);
+      break;
+
+    case P_NOSIDECHANNELS:
+      cp = get_pragma_token(cp, &token);
+      if (TOKEN_EOL != token.type)
+        {
+          err = 1;
+          break;
+        }
+
+      optimize.nosidechannels = true;
+      break;
+
     case P_LESSPEDANTIC:
       cp = get_pragma_token(cp, &token);
       if (TOKEN_EOL != token.type)
@@ -1009,6 +1036,7 @@ doPragma (int id, const char *name, const char *cp)
       break;
 
     case P_DISABLEWARN:
+    case P_ENABLEWARN:
       {
         int warn;
 
@@ -1027,7 +1055,7 @@ doPragma (int id, const char *name, const char *cp)
             break;
           }
 
-        setWarningDisabled(warn);
+        setWarningDisabledState (warn, id == P_DISABLEWARN);
       }
       break;
 
@@ -1274,11 +1302,15 @@ static struct pragma_s pragma_tbl[] = {
   { "nogcse",              P_NOGCSE,              0, doPragma },
   { "overlay",             P_OVERLAY_,            0, doPragma },
   { "nooverlay",           P_NOOVERLAY,           0, doPragma },
+  { "nosidechannels",      P_NOSIDECHANNELS,      0, doPragma },
+  { "strictaliasing",      P_STRICTALIASING,      0, doPragma },
+  { "nostrictaliasing",    P_NOSTRICTALIASING,    0, doPragma },
   { "callee_saves",        P_CALLEE_SAVES,        0, doPragma },
   { "exclude",             P_EXCLUDE,             0, doPragma },
   { "noiv",                P_NOIV,                0, doPragma },
   { "less_pedantic",       P_LESSPEDANTIC,        0, doPragma },
   { "disable_warning",     P_DISABLEWARN,         0, doPragma },
+  { "enable_warning",      P_ENABLEWARN,          0, doPragma },
   { "opt_code_speed",      P_OPTCODESPEED,        0, doPragma },
   { "opt_code_size",       P_OPTCODESIZE,         0, doPragma },
   { "opt_code_balanced",   P_OPTCODEBALANCED,     0, doPragma },

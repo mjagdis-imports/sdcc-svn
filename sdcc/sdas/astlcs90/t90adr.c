@@ -50,14 +50,13 @@
  */
 
 int
-addr(esp)
-struct expr *esp;
+addr(struct expr *esp)
 {
   int c, mode, indx;
 
   if ((c = getnb()) == '#') 
     {
-      expr(esp, 0);
+      expr(esp);
       esp->e_mode = S_IMMED;
     } 
   else if (c == LFIND)  // (
@@ -85,7 +84,7 @@ struct expr *esp;
       else 
         {
           mode = S_INDM;
-          expr(esp, 0);
+          expr(esp);
           esp->e_mode = mode;
         }
       if (indx) 
@@ -130,7 +129,7 @@ struct expr *esp;
       else 
         {
           mode = S_USER;
-          expr(esp, 0);
+          expr(esp);
           esp->e_mode = mode;
         }
 
@@ -201,8 +200,7 @@ admode(struct adsym *sp)
  *      srch --- does string match ?
  */
 int
-srch(str)
-char *str;
+srch(char *str)
 {
   char *ptr;
   ptr = ip;

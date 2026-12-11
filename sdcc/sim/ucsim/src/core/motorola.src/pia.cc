@@ -118,7 +118,8 @@ cl_pia::init(void)
 			cra, 0x80,
 			0, false, false,
 			pn+"CA1",
-			0);
+			0,
+			NULL);
   is_ca1->init();
   is_ca1->set_ie_value(1);
   is_ca1->set_parent(uc->search_it_src('i'));
@@ -128,7 +129,8 @@ cl_pia::init(void)
 			cra, 0x40,
 			0, false, false,
 			pn+"CA2",
-			0);
+			0,
+			NULL);
   is_ca2->init();
   is_ca2->set_ie_value(0x08);
   is_ca2->set_parent(uc->search_it_src('i'));
@@ -138,7 +140,8 @@ cl_pia::init(void)
 			crb, 0x80,
 			0, false, false,
 			pn+"CB1",
-			0);
+			0,
+			NULL);
   is_cb1->init();
   is_cb1->set_ie_value(1);
   is_cb1->set_parent(uc->search_it_src('i'));
@@ -148,7 +151,8 @@ cl_pia::init(void)
 			crb, 0x40,
 			0, false, false,
 			pn+"CB2",
-			0);
+			0,
+			NULL);
   is_cb2->init();
   is_cb2->set_parent(uc->search_it_src('i'));
   is_cb2->set_ie_value(0x08);
@@ -237,6 +241,8 @@ cl_pia::read(class cl_memory_cell *cell)
 {
   class cl_memory_cell *r= reg(cell);
   conf(cell, NULL);
+  if (!on)
+    return cell->get(); // turned off: underlying memory shows through
   if (r != NULL)
     {
       if (r == ora)
@@ -262,6 +268,13 @@ void
 cl_pia::write(class cl_memory_cell *cell, t_mem *val)
 {
   class cl_memory_cell *r= reg(cell);
+  if (!on)
+    {
+      // turned off: config access still works, the raw value is
+      // stored by the caller
+      conf(cell, val);
+      return;
+    }
   if (val)
     {
       if (r == cra || r == crb)

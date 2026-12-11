@@ -229,7 +229,7 @@ static struct name_entry bit_tabXA51[]=
  */
 
 cl_xa::cl_xa(class cl_sim *asim):
-  cl_uc(asim)
+  cl_16le(asim)
 {
   type= (struct cpu_entry *)malloc(sizeof(struct cpu_entry));
   type->type= CPU_XA;
@@ -249,7 +249,7 @@ cl_xa::init(void)
   /* set PC from reset vector */
   PC = getcode2(2);
 
-  printf("The XA Simulator is in development, UNSTABLE, DEVELOPERS ONLY!\n");
+  //printf("The XA Simulator is in development, UNSTABLE, DEVELOPERS ONLY!\n");
 
   int i;
   for (i= 0; sfr_tabXA51[i].name != NULL; i++)

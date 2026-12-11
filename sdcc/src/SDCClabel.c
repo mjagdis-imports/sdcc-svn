@@ -117,6 +117,8 @@ deleteIfx (iCode * loop, int key)
     }
   else
     {
+      if (IS_SYMOP (IC_COND (loop)))
+        bitVectUnSetBit (OP_USES (IC_COND (loop)), loop->key);
       loop->prev->next = loop->next;
       loop->next->prev = loop->prev;
     }
@@ -264,6 +266,9 @@ labelIfx (iCode * ic)
           !IS_OP_VOLATILE (IC_COND (loop->next)) &&
           (!operandLitValue (IC_RIGHT (stat->prev)) ^ !operandLitValue (IC_RIGHT (loop->prev))))
         {
+          if (IS_SYMOP (IC_COND (loop->next)))
+            bitVectUnSetBit (OP_USES (IC_COND (loop->next)), loop->next->key);
+
           if (IC_FALSE (loop->next) && !operandLitValue (IC_RIGHT (loop->prev)) ||
               IC_TRUE (loop->next)  && operandLitValue (IC_RIGHT (loop->prev)))
             /* Complicated case: Insert goto, remove conditional jump. */
@@ -584,8 +589,7 @@ iCodeLabelOptimize (iCode * ic)
 {
   if (!optimize.label1 &&
       !optimize.label2 &&
-      !optimize.label3 &&
-      !optimize.label4)
+      !optimize.label3)
     return ic;
 
   /* build labelreferences */
@@ -613,8 +617,7 @@ iCodeLabelOptimize (iCode * ic)
         change += labelGotoGoto (ic);
 
       /* remove unreference labels */
-      if (optimize.label4)
-        change += labelUnrefLabel (ic);
+      change += labelUnrefLabel (ic);
 
       /* remove unreachable code */
       change += labelUnreach (ic);

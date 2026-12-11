@@ -51,7 +51,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
  */
 
 cl_tlcs::cl_tlcs(class cl_sim *asim):
-  cl_uc(asim)
+  cl_16le(asim)
 {
   //type= CPU_TLCS;
   //sleep_executed= 0;
@@ -98,8 +98,6 @@ int
 cl_tlcs::init(void)
 {
   cl_uc::init(); /* Memories now exist */
-  //ram= address_space(MEM_IRAM_ID);
-  //rom= address_space(MEM_ROM_ID);
   sp_limit= 0xf000;
   
   // zero out ram(this is assumed in regression tests)
@@ -832,7 +830,7 @@ cl_tlcs::exec_inst2_f3(u8_t c2)
     case 0x74: reg.hl= op_and_hl_a((reg.hl+reg.raf.a)); break; // AND HL,(HL+A)
     case 0x75: reg.hl= op_xor_hl_a((reg.hl+reg.raf.a)); break; // XOR HL,(HL+A)
     case 0x76: reg.hl= op_or_hl_a((reg.hl+reg.raf.a)); break; // OR HL,(HL+A)
-    case 0x77: reg.hl= op_sub_hl_a((reg.hl+reg.raf.a)); break; // CP HL,(HL+A)
+    case 0x77: op_sub_hl_a((reg.hl+reg.raf.a)); break; // CP HL,(HL+A)
     case 0x87: inst_inc(cell_hl_a()); break; // INC (HL+A)
     case 0x8f: inst_dec(cell_hl_a()); break; // DEC (HL+A)
     case 0x97: inst_inc16((reg.hl+reg.raf.a)); break; // INCW (HL+A)
@@ -1016,7 +1014,7 @@ cl_tlcs::exec_inst2_e0gg(u8_t c1, u8_t c2)
     case 0x74: reg.hl= op_and_hl_a(*aof_reg16_gg(c1)); break; // AND HL,(gg)
     case 0x75: reg.hl= op_xor_hl_a(*aof_reg16_gg(c1)); break; // XOR HL,(gg)
     case 0x76: reg.hl= op_or_hl_a(*aof_reg16_gg(c1)); break; // OR HL,(gg)
-    case 0x77: reg.hl= op_sub_hl_a(*aof_reg16_gg(c1)); break; // CP HL,(gg)
+    case 0x77: op_sub_hl_a(*aof_reg16_gg(c1)); break; // CP HL,(gg)
     case 0x87: inst_inc(gg); break; // INC (gg)
     case 0x8f: inst_dec(gg); break; // DEC (gg)
     case 0x97: inst_inc16gg(c1, *aof_reg16_gg(c1)); break; // INCW (gg)

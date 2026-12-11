@@ -111,7 +111,7 @@ cl_sim::type_entry(chars type_str)
 class cl_uc *
 cl_sim::mk_controller(void)
 {
-  return(new cl_uc(this));
+  return(new cl_16le(this));
 }
 
 
@@ -347,7 +347,8 @@ cl_sim::stop(int reason)
 	uc->displays->do_display(NULL);	  
       if (con == cmd->frozen()) {
 	con->set_flag(CONS_FROZEN, false);
-	con->print_prompt();
+	if (!con->get_flag(CONS_ECHO))
+	  con->print_prompt();
       }
       cmd->freeze(0);
     }

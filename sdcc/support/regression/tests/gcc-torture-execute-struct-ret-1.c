@@ -7,9 +7,9 @@ struct-ret-1.c from the execute part of the gcc torture tests.
 #include <stdio.h>
 #include <string.h>
 
-#if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // Lack of memory
+#if !defined(SDCC_PDK) // Lack of memory
 char out[100];
-#if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(SDCC_MOS) // Todo: enable when struct parmeters are supported!
+#if !defined(__SDCC_mcs51) // Todo: enable when struct parmeters are supported!
 
 typedef struct { double d; int i[3]; } B;
 typedef struct { char c[33],c1; } X;
@@ -36,7 +36,13 @@ X X1 = {"abcdefghijklmnopqrstuvwxyzABCDEF", 'G'};
 X X2 = {"123",'9'};
 X X3 = {"return-return-return",'R'};
 
-X f (B a, char b, double c, B d)
+/* ds390, hc08 and s08 need __reentrant for this indirect call with many arguments. */
+#if defined(__SDCC_ds390) || defined(__SDCC_hc08) || defined(__SDCC_s08)
+#define STRUCT_RET_REENTRANT __reentrant
+#else
+#define STRUCT_RET_REENTRANT
+#endif
+X f (B a, char b, double c, B d) STRUCT_RET_REENTRANT
 {
   static X xr = {"return val", 'R'};
   X r;
@@ -47,22 +53,27 @@ X f (B a, char b, double c, B d)
   return r;
 }
 
-X (*fp) (B, char, double, B) = &f;
+X (*fp) (B, char, double, B) STRUCT_RET_REENTRANT = &f;
+#undef STRUCT_RET_REENTRANT
 #endif
 #endif
 
 void
 testTortureExecute (void)
 {
-#if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // Lack of memory
-#if !defined(__SDCC_mcs51) && !defined(__SDCC_ds390) && !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(SDCC_MOS) // Todo: enable when struct parmeters are supported!
+#if !defined(SDCC_PDK) // Lack of memory
+#if !defined(__SDCC_mcs51) // Todo: enable when struct parmeters are supported!
   X Xr;
   char tmp[100];
 
   Xr = f (B1, c2, d3, B2);
+  ASSERT (strcmp (Xr.c, "return val") == 0);
+  ASSERT (Xr.c1 == c2);
   strcpy (tmp, out);
   Xr.c[0] = Xr.c1 = '\0';
   Xr = (*fp) (B1, c2, d3, B2);
+  ASSERT (strcmp (Xr.c, "return val") == 0);
+  ASSERT (Xr.c1 == c2);
   if (strcmp (tmp, out))
     ASSERT (0);
 

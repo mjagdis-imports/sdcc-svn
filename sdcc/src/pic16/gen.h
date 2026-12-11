@@ -2,7 +2,7 @@
   gen.h - header file for code generation for PIC16
 
              Written By -  Sandeep Dutta . sandeep.dutta@usa.net (1998)
-	     PIC port   - T. Scott Dattalo scott@dattalo.com (2000)
+	     PIC14 port   - T. Scott Dattalo scott@dattalo.com (2000)
 	     PIC16 port   - Martin Dubuc m.dubuc@rogers.com (2000)
 
    This program is free software; you can redistribute it and/or modify it
@@ -101,12 +101,12 @@ extern unsigned pic16_fReturnSizePic;
 #define AOP_TYPE(op) AOP(op)->type
 #define AOP_SIZE(op) AOP(op)->size
 
-#define AOP_NEEDSACC(x) (AOP(x) && (AOP_TYPE(x) == AOP_CRY ||  \
-                         AOP(x)->paged)) 
+#define AOP_NEEDSACC(x) (AOP(x) && (AOP_TYPE(x) == AOP_CRY ||  AOP(x)->paged)) 
 
 #define RESULTONSTACK(x) \
                          (IC_RESULT(x) && IC_RESULT(x)->aop && \
                          IC_RESULT(x)->aop->type == AOP_STK )
+
 #define RESULTONSTA(x)	(IC_RESULT(x) && IC_RESULT(x)->aop && IC_RESULT(x)->aop->type == AOP_STA)
 
 

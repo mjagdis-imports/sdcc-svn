@@ -267,7 +267,7 @@ static void set_spilt(G_t &G, const I_t &I, SI_t &scon)
             scon[(boost::add_edge(result, left, scon)).first].alignment_conflict_only = false;
 
           // Byte shifting in shift by constant might fail for partially spilt variables. Currently only the stm8 and f8 register allocators might partially spill variables.
-          if ((TARGET_IS_STM8 || TARGET_IS_F8) &&
+          if ((TARGET_IS_STM8 || TARGET_F8_LIKE) &&
             (G[i].ic->op == RIGHT_OP || G[i].ic->op == LEFT_OP || G[i].ic->op == ROT) &&
             IS_OP_LITERAL(IC_RIGHT(G[i].ic)) && ulFromVal (OP_VALUE_CONST (IC_RIGHT(G[i].ic))) > 4)
             scon[(boost::add_edge(result, left, scon)).first].alignment_conflict_only = false;
@@ -281,7 +281,7 @@ template <class SI_t>
 void color_stack_var(const var_t v, SI_t &SI, int start, int *ssize)
 {
   symbol *const sym = SI[v].sym;
-  const int size = getSize(sym->type);
+  const int size = getSize(sym->type) + sym->flexArrayLength;
   
   SI[v].color = start;
 
@@ -313,7 +313,7 @@ void color_stack_var_greedily(const var_t v, SI_t &SI, int alignment, int *ssize
 {
   int start;
   symbol *const sym = SI[v].sym;
-  const int size = getSize(sym->type);
+  const int size = getSize(sym->type) + sym->flexArrayLength;
  
   // Find a suitable free stack location.
   boost::icl::interval_set<int>::iterator si, si_end;

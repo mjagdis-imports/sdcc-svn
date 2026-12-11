@@ -62,7 +62,7 @@ cl_serial::init(void)
 {
   set_name("mcs51_uart");
   cl_serial_hw::init();
-  sfr= uc->address_space(MEM_SFR_ID);
+  sfr= ((cl_51core*)uc)->sfr;
   bas= uc->address_space("bits");
   if (sfr)
     {
@@ -109,20 +109,20 @@ cl_serial::new_hw_added(class cl_hw *new_hw)
 void
 cl_serial::added_to_uc(void)
 {
-  class cl_address_space *sfr= uc->address_space(MEM_SFR_ID);
+  class cl_address_space *sfr= ((cl_51core*)uc)->sfr;
   class cl_it_src *is;
   
   uc->it_sources->add(is= new cl_it_src(uc, bmES,
 					sfr->get_cell(IE), bmES,
 					sfr->get_cell(SCON), bmTI,
 					0x0023, false, false,
-					"serial transmit", 6));
+					"serial transmit", 6, NULL));
   is->init();
   uc->it_sources->add(is= new cl_it_src(uc, bmES,
 					sfr->get_cell(IE), bmES,
 					sfr->get_cell(SCON), bmRI,
 					0x0023, false, false,
-					"serial receive", 6));
+					"serial receive", 6, NULL));
   is->init();
 }
 

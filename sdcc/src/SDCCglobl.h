@@ -21,6 +21,8 @@
 #ifndef SDCCGLOBL_H
 #define SDCCGLOBL_H
 
+#define NELEM(x) (sizeof (x) / sizeof *(x))
+
 #include <memory.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -165,7 +167,7 @@
 
 #define STACK_EMPTY(stack)     ((p_##stack) < stack)
 #define STACK_FULL(stack)      ((p_##stack) >= (stack +             \
-                                sizeof(stack) / sizeof(*stack) - 1) )
+                                NELEM (stack) - 1) )
 
 #define STACK_PUSH_(stack, x)  (*++p_##stack = (x))
 #define STACK_POP_(stack)      (*p_##stack--)
@@ -201,16 +203,17 @@ struct optimize
     int label1;
     int label2;
     int label3;
-    int label4;
     int loopInvariant;
     int loopInduction;
     int noLoopReverse;
     int codeSpeed;
     int codeSize;
     bool purity;
-    int lospre;
-    int genconstprop;
-    int allow_unsafe_read;
+    bool nosidechannels;
+    bool lospre;
+    bool genconstprop;
+    bool allow_unsafe_read;
+    bool strict_aliasing;
     int noStdLibCall;
   };
 
