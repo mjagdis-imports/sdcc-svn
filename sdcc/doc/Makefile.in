@@ -14,6 +14,8 @@ include ../Makefile.common
 
 MANUAL = sdccman
 
+.PHONY: all install uninstall archive
+
 all: $(MANUAL).pdf $(MANUAL).html/index.html $(MANUAL).txt
 
 install:

@@ -1,5 +1,10 @@
 2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* doc/Makefile.in:
+	  Fix phonyness of ducmentation make targets.
+
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/pdk/gen.c:
 	  Fix an issue in pdk codegen for ifx operands in OTP-ROM exposed by the fix for bug #4311 earlier today.
 
