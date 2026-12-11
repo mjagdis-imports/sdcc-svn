@@ -1,9 +1,39 @@
+2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c, src/SDCCval.h: Resolve initialisers for anonymous
+	  aggregates against the declared subobjects during designator
+	  checking and share the resolved list with the emitters.
+	* src/SDCCast.c, src/SDCCglue.c, src/pic14/glue.c, src/pic16/glue.c:
+	  Emit the declared members of resolved initialisers.
+	* src/SDCCsymt.c: Recognise the anonymous fields referenced by the
+	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263–#4265).
+	* src/SDCCval.c, src/SDCCast.c: Preserve the whole-object value when
+	  later designators initialise some of its subobjects (bug #4267).
+	* support/regression/tests/gcc-torture-execute-pr87053.c:
+	  Check the union's selected structure member (bug #2948).
+	* support/regression/tests/bug-3393-designated.c,
+	  support/regression/tests/bug-3393-selected.c:
+	  Check nested union selection and omitted members of the selected
+	  structure. Do not require zero values in inactive members
+	  (bugs #3393, #4063).
+	* support/regression/tests/bug-3584.c,
+	  support/regression/tests/bug-3979.c,
+	  support/regression/tests/bug-4263.c,
+	  support/regression/tests/bug-4264.c,
+	  support/regression/tests/bug-4265.c,
+	  support/regression/tests/bug-4267.c:
+	  Cover anonymous aggregate braces, promoted designators, positional
+	  continuation and later overrides of a whole-object initialiser.
+	* src/SDCCast.c (fixupInlineInDeclarators): Only visit the optional
+	  whole-object expression when present; ordinary braced initialisers
+	  do not have one.
+
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCpeeph.c:
 	  Fix a bug that could result in peephole optimisation of inline asm even without --peep-asm.
 
-2026-11-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c (promoteAnonStructs), src/SDCCsymt.h: Retain
 	  the declared member hierarchy when promoting anonymous aggregates.

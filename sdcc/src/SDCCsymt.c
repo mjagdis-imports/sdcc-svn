@@ -1780,7 +1780,7 @@ addSymChain (symbol **symHead)
   /* Every declarator in the declaration is now visible. Check before
      lowering initialisers to the flattened member representation. */
   for (sym = *symHead; sym; sym = sym->next)
-    checkInitialiserDesignators (sym->type, sym->ival);
+    checkInitialiserDesignators (sym);
 }
 
 
@@ -1805,7 +1805,10 @@ funcInChain (sym_link * lnk)
 sym_link *
 structElemType (sym_link * stype, value * id)
 {
-  symbol *fields = (SPEC_STRUCT (stype) ? SPEC_STRUCT (stype)->fields : NULL);
+  structdef *sdef = SPEC_STRUCT (stype);
+  symbol *fields = sdef ? sdef->fields : NULL;
+  if (sdef && id && id->sym && !*id->sym->name)
+    fields = sdef->initialiserFields;
   sym_link *type, *etype;
   sym_link *petype = getSpec (stype);
 
@@ -1814,7 +1817,7 @@ structElemType (sym_link * stype, value * id)
       /* look for the id */
       while (fields)
         {
-          if (strcmp (fields->rname, id->name) == 0)
+          if (id->sym && !*id->sym->name ? fields == id->sym : strcmp (fields->rname, id->name) == 0)
             {
               sym_link *t;
               type = copyLinkChain (fields->type);
@@ -1857,8 +1860,8 @@ getStructElement (structdef * sdef, symbol * sym)
 {
   symbol *field;
 
-  for (field = sdef->fields; field; field = field->next)
-    if (strcmp (field->name, sym->name) == 0)
+  for (field = *sym->name ? sdef->fields : sdef->initialiserFields; field; field = field->next)
+    if (*sym->name ? strcmp (field->name, sym->name) == 0 : field == sym)
       return field;
 
   werror (E_NOT_MEMBER, sym->name);

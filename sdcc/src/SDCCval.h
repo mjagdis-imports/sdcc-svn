@@ -57,6 +57,12 @@ enum
   INIT_HOLE
 };
 
+enum
+{
+  INITIALISER_CHECKED = 1,
+  INITIALISER_RESOLVED
+};
+
 /* initializer lists use this structure */
 typedef struct initList
 {
@@ -64,7 +70,8 @@ typedef struct initList
   int lineno;
   const char *filename;
   bool isempty;                         // C23 empty initializer
-  bool designatorsChecked;              // checked against the declared hierarchy
+  unsigned char designatorsChecked;     // zero until checked or resolved
+  bool preserveOmitted;                 // implicit continuation of a whole-object initialiser
   struct designation *designation;
   union
   {
@@ -73,6 +80,7 @@ typedef struct initList
   }
   init;
 
+  struct ast *baseInitialiser;          // whole-object expression before nested overrides
   struct initList *next;
 }
 initList;
@@ -159,7 +167,8 @@ value *valueFromLit (double);
 initList *newiList (int, void *);
 initList *revinit (initList *);
 initList *copyIlist (initList *);
-void checkInitialiserDesignators (sym_link *, initList *);
+void checkInitialiserDesignators (struct symbol *);
+symbol *initialiserFields (sym_link *);
 initList *checkScalariList (const symbol *sym, sym_link *type, initList *ilist, bool typecheck);
 double list2int (initList *);
 value *list2val (initList *, int);

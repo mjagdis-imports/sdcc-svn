@@ -872,7 +872,8 @@ pic16_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, char ptype,
   fprintf(stderr, "%s\n",__FUNCTION__);
 #endif
 
-  sflds = SPEC_STRUCT (type)->fields;
+  bool resolved = !ilist || ilist->designatorsChecked == INITIALISER_RESOLVED;
+  sflds = resolved ? initialiserFields (type) : SPEC_STRUCT (type)->fields;
 
   if (ilist)
     {
@@ -888,18 +889,29 @@ pic16_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, char ptype,
       iloop = ilist->init.deep;
     }
 
+  if (!sflds)
+    return;
+
+  bool resolvedUnion = resolved && SPEC_STRUCT (type)->type == UNION;
+  if (resolvedUnion)
     {
-      // Hack to avoid the hack below (the one that fixed bug #2643) breaking zero-length bit-fields as first member of a struct (bug #3542).
-      //FIXME: shouldn't this be a while ?
-      if (IS_BITFIELD (sflds->type) && !SPEC_BLEN (sflds->etype))
-        sflds = sflds->next;
+      /* Resolved slots follow declared alternatives, omitting unnamed bit-fields. */
+      while (sflds && (!fieldHasIval (sflds) || (iloop && iloop->type == INIT_HOLE)))
+        {
+          if (fieldHasIval (sflds))
+            iloop = iloop->next;
+          sflds = sflds->next;
+        }
+    }
+  else if (IS_BITFIELD (sflds->type) && !SPEC_BLEN (sflds->etype))
+    sflds = sflds->next; /* Avoid counting a leading zero-width bit-field (#3542). */
 
   while (sflds)
     {
       unsigned int oldoffset = sflds->offset;
       initList *desigilist = NULL;
       symbol *after = NULL;
-      symbol *desig = designatedAlternative (sflds, iloop, &desigilist, &after);
+      symbol *desig = resolved ? NULL : designatedAlternative (sflds, iloop, &desigilist, &after);
 
       if (desig)
         {
@@ -928,14 +940,14 @@ pic16_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, char ptype,
           iloop = iloop ? iloop->next : NULL;
         }
 
-          // Handle members from anonymous unions. The offset test is the hack
-          // that fixed bug #2643; anonunionalias additionally catches an
-          // alternative that is a struct larger than the one written above,
-          // whose later members carry offsets of their own. A promoted member
-          // has an initializer of its own only when a designator named it,
-          // which the branch above dealt with, so consume its slot here
-          // rather than counting on a hole turning up at the end.
-      while (sflds && (sflds->anonunionalias || sflds->offset == oldoffset))
+      // Handle members from anonymous unions. The offset test is the hack
+      // that fixed bug #2643; anonunionalias additionally catches an
+      // alternative that is a struct larger than the one written above,
+      // whose later members carry offsets of their own. A promoted member
+      // has an initializer of its own only when a designator named it,
+      // which the branch above dealt with, so consume its slot here
+      // rather than counting on a hole turning up at the end.
+      while (!resolved && sflds && (sflds->anonunionalias || sflds->offset == oldoffset))
         {
           if (!sflds->anonunionalias)
             skip_holes++;
@@ -944,19 +956,25 @@ pic16_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, char ptype,
           sflds = sflds->next;
         }
 
-          // A skipped alternative can be bigger than the one written above,
-          // so pad up to the next field - or to the end of the struct - and
-          // keep the following members at their own offsets.
-        unsigned int nextoffset = sflds ? (unsigned int) sflds->offset : (unsigned int) getSize (type);
-        for ( ; written < nextoffset; written++)
-          pic16_emitDB (0, ptype, p);
-      }
+      // A skipped alternative can be bigger than the one written above,
+      // so pad up to the next field - or to the end of the struct - and
+      // keep the following members at their own offsets.
+      unsigned int nextoffset = sflds && !resolvedUnion ? (unsigned int) sflds->offset : (unsigned int) getSize (type);
+      for ( ; written < nextoffset; written++)
+        pic16_emitDB (0, ptype, p);
+
+      if (resolvedUnion)
+        {
+          while (iloop && iloop->type == INIT_HOLE)
+            iloop = iloop->next;
+          break;
+        }
+    }
 
   while (skip_holes && iloop && iloop->type == INIT_HOLE)
     {
       skip_holes--;
-          iloop = iloop ? iloop->next : NULL;
-        }
+      iloop = iloop->next;
     }
 
   if (iloop)
@@ -1192,6 +1210,7 @@ pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, vo
       if (IS_AGGREGATE (type))
         {
           ilist = newiList(INIT_DEEP, NULL); /* init w/ {} */
+          ilist->designatorsChecked = INITIALISER_RESOLVED;
         }
       else
         {

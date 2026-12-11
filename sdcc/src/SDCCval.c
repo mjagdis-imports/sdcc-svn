@@ -242,11 +242,17 @@ copyIlist (initList * src)
       dest = newiList (INIT_NODE, copyAst (src->init.node));
       dest->lineno = src->lineno;
       break;
+    case INIT_HOLE:
+      dest = newiList (INIT_HOLE, NULL);
+      break;
     }
 
   if (src->designation)
     dest->designation = copyDesignation (src->designation);
   dest->designatorsChecked = src->designatorsChecked;
+  dest->preserveOmitted = src->preserveOmitted;
+  if (src->baseInitialiser)
+    dest->baseInitialiser = copyAst (src->baseInitialiser);
 
   if (src->next)
     assert (dest != NULL);
@@ -274,7 +280,7 @@ typedef struct initialiserCursor
 /* Return the declared members in order, before any anonymous       */
 /* aggregate members were promoted for lookup.                      */
 /*------------------------------------------------------------------*/
-static symbol *
+symbol *
 initialiserFields (sym_link *type)
 {
   structdef *sdef = SPEC_STRUCT (type);
@@ -477,11 +483,120 @@ wholeObjectInitialiser (sym_link *type, initList *entry)
 }
 
 /*------------------------------------------------------------------*/
+/* resolvedSlot                                                     */
+/* Find or create the slot for a subobject. For { .a[2] = 7 }, the  */
+/* list under a holds [INIT_HOLE, INIT_HOLE, 7]. This lets both     */
+/* emitters find the original expression without resolving .a[2].   */
+/*------------------------------------------------------------------*/
+static initList *
+resolvedSlot (initList *root, const initialiserCursor *object, unsigned *ordinal, bool *hasBaseInitialiser)
+{
+  const initialiserCursor *parent = object->parent;
+  if (!parent)
+    return root;
+
+  initList *container = resolvedSlot (root, parent, NULL, hasBaseInitialiser);
+  if (!container)
+    return NULL;
+  if (container->type == INIT_NODE)
+    {
+      /* For { .p = initial, .p.y = 7 }, save initial separately:
+         the automatic emitter copies p before replacing just p.y. */
+      if (!hasBaseInitialiser)
+        return NULL;
+      container->baseInitialiser = container->init.node;
+      container->preserveOmitted = true;
+      *hasBaseInitialiser = true;
+    }
+  if (container->type != INIT_DEEP)
+    {
+      container->type = INIT_DEEP;
+      container->init.deep = NULL;
+      container->designatorsChecked = INITIALISER_RESOLVED;
+    }
+  unsigned slot = object->index;
+  if (object->field)
+    {
+      slot = 0;
+      for (symbol *field = nextInitialiserField (initialiserFields (parent->type));
+           field != object->field; field = nextInitialiserField (field->next))
+        slot++;
+
+      if (SPEC_STRUCT (parent->type)->type == UNION)
+        {
+          /* For union { int n; struct { int x, y; } s; }, the initialisers
+             { .s.x = 1, .s.y = 2, .n = 3 } build these lists in order:
+               .s.x = 1: [INIT_HOLE, { 1 }]
+               .s.y = 2: [INIT_HOLE, { 1, 2 }]
+               .n   = 3: [3]
+             The leading hole identifies s (slot 1). Keep its list when
+             .s.y also selects slot 1; discard it when .n selects slot 0. */
+          unsigned chosen = 0;
+          initList *entry = container->init.deep;
+          for (; entry && entry->type == INIT_HOLE; entry = entry->next)
+            chosen++;
+          if (entry && chosen != slot)
+            container->init.deep = NULL;
+        }
+    }
+
+  if (!object->field && (slot >= INT_MAX ||
+                         (DCL_ELEM (parent->type) && slot >= DCL_ELEM (parent->type))))
+    return NULL;
+
+  if (ordinal)
+    *ordinal = slot;
+
+  initList **link = &container->init.deep;
+  for (unsigned i = 0; ; i++, link = &(*link)->next)
+    {
+      if (!*link)
+        {
+          *link = newiList (INIT_HOLE, NULL);
+          (*link)->preserveOmitted = container->preserveOmitted;
+          (*link)->filename = container->filename;
+          (*link)->lineno = container->lineno;
+        }
+      if (i == slot)
+        return *link;
+    }
+}
+
+/*-----------------------------------------------------------------------*/
+/* usesDeclaredInitialiserFields                                         */
+/* Look for anonymous aggregate members in the object being initialised. */
+/* For example:                                                          */
+/*   struct T { struct { int x; }; };                                    */
+/*   struct T t = { .x = 2 };                                            */
+/*   struct { struct T a[2]; } s = { .a[0].x = 1 };                      */
+/*   struct { struct T *p; } r = { .p = &t };                            */
+/* The brace list for s reaches into a[0], so inspect T's members.       */
+/* The brace list for r only sets p, so stop at the pointer type.        */
+/*-----------------------------------------------------------------------*/
+static bool
+usesDeclaredInitialiserFields (sym_link *type)
+{
+  while (IS_ARRAY (type))
+    type = type->next;
+  if (!IS_STRUCT (type))
+    return false;
+  if (SPEC_STRUCT (type)->initialiserFields)
+    return true;
+  for (symbol *field = SPEC_STRUCT (type)->fields; field; field = field->next)
+    if (usesDeclaredInitialiserFields (field->type))
+      return true;
+  return false;
+}
+
+/*------------------------------------------------------------------*/
 /* checkInitialiserObject                                           */
-/* Validate the designators in one brace list.                      */
+/* Validate one brace list. If resolved is non-null, record the     */
+/* destination of each entry as well: for { .pair.x = 1, 2 }, store */
+/* 1 under pair.x and 2 under pair.y (with x followed by y).        */
 /*------------------------------------------------------------------*/
 static void
-checkInitialiserObject (sym_link *type, initList *ilist)
+checkInitialiserObject (sym_link *type, initList *ilist, initList *resolved, bool *complete,
+                        bool warnDuplicates, bool *hasBaseInitialiser)
 {
   if (!ilist || ilist->type != INIT_DEEP)
     return;
@@ -492,7 +607,7 @@ checkInitialiserObject (sym_link *type, initList *ilist)
         {
           if (entry->designation)
             werrorfl (entry->filename, entry->lineno, E_SCALAR_DESIGNATOR);
-          checkInitialiserObject (type, entry);
+          checkInitialiserObject (type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
         }
       return;
     }
@@ -507,7 +622,13 @@ checkInitialiserObject (sym_link *type, initList *ilist)
           object = designatedInitialiserObject (&root, entry->designation);
         }
       if (!object)
-        continue;               /* Excess/invalid entries are checked elsewhere. */
+        {
+          *complete = false;
+          continue;             /* Excess/invalid entries are checked elsewhere. */
+        }
+      /* For a structure whose first member is pair, { 1, 2 } descends
+         into pair before storing 1. With { { 1, 2 } } or { initial },
+         the first entry already initialises all of pair. */
       while (IS_AGGREGATE (object->type) && !wholeObjectInitialiser (object->type, entry))
         {
           initialiserCursor *child = firstInitialiserChild (object);
@@ -515,23 +636,84 @@ checkInitialiserObject (sym_link *type, initList *ilist)
             break;
           object = child;
         }
-      checkInitialiserObject (object->type, entry);
+      if (resolved && *complete)
+        {
+          unsigned ordinal;
+          initList *slot = resolvedSlot (resolved, object, &ordinal, hasBaseInitialiser);
+          if (!slot)
+            *complete = false;
+          else
+            {
+              if (warnDuplicates && slot->type != INIT_HOLE)
+                werrorfl (entry->filename, entry->lineno, W_DUPLICATE_INIT, (int) ordinal);
+              initList *next = slot->next;
+              *slot = *entry;
+              slot->next = next;
+              slot->designation = NULL;
+              if (entry->type == INIT_DEEP && IS_AGGREGATE (object->type))
+                {
+                  slot->init.deep = NULL;
+                  slot->designatorsChecked = INITIALISER_RESOLVED;
+                  checkInitialiserObject (object->type, entry, slot, complete, warnDuplicates, hasBaseInitialiser);
+                }
+              else
+                checkInitialiserObject (object->type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
+            }
+        }
+      else
+        checkInitialiserObject (object->type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
       object = nextInitialiserObject (object);
     }
   releaseInitialiserCursor (object);
 }
 
-/*------------------------------------------------------------------*/
-/* checkInitialiserDesignators                                      */
-/* Check a declaration's designators once.                          */
-/*------------------------------------------------------------------*/
-void
-checkInitialiserDesignators (sym_link *type, initList *ilist)
+/*-------------------------------------------------------------------------*/
+/* hasNestedInitialiserOverride                                            */
+/* Look for a possible partial override, as in { .p = initial, .p.y = 7 }. */
+/* Skip this resolution for ordinary lists such as { .x = 1, .y = 2 }.     */
+/*-------------------------------------------------------------------------*/
+static bool
+hasNestedInitialiserOverride (const initList *ilist)
 {
+  const initList *first = ilist->init.deep;
+  for (const initList *entry = first; entry; entry = entry->next)
+    if (entry != first && entry->designation && entry->designation->next ||
+        entry->type == INIT_DEEP && hasNestedInitialiserOverride (entry))
+      return true;
+  return false;
+}
+
+/*----------------------------------------------------------------------*/
+/* checkInitialiserDesignators                                          */
+/* Check a declaration's designators once. Keep a resolved list when    */
+/* the emitter needs declared members or an earlier whole-object value. */
+/*----------------------------------------------------------------------*/
+void
+checkInitialiserDesignators (symbol *sym)
+{
+  sym_link *type = sym->type;
+  initList *ilist = sym->ival;
   if (!type || !ilist || ilist->designatorsChecked)
     return;
-  ilist->designatorsChecked = true;
-  checkInitialiserObject (type, ilist);
+  ilist->designatorsChecked = INITIALISER_CHECKED;
+  bool automatic = sym->level && !IS_STATIC (sym->etype) && !IS_EXTERN (sym->etype) && SPEC_SCLS (sym->etype) != S_CODE;
+  bool useDeclaredFields = ilist->type == INIT_DEEP && usesDeclaredInitialiserFields (type);
+  bool resolve = useDeclaredFields ||
+    (automatic && ilist->type == INIT_DEEP && hasNestedInitialiserOverride (ilist));
+  initList resolved = {.type = INIT_DEEP, .filename = ilist->filename, .lineno = ilist->lineno,
+                       .designatorsChecked = INITIALISER_RESOLVED};
+  bool complete = true;
+  bool hasBaseInitialiser = false;
+  checkInitialiserObject (type, ilist, resolve ? &resolved : NULL, &complete,
+                          useDeclaredFields, automatic ? &hasBaseInitialiser : NULL);
+  /* Keep the original list after a failed lookup such as .p.missing.
+     Also keep it if resolution found nothing to preserve: for an ordinary
+     named member, { .p.x = 1, .p.y = 2 } has no earlier copy of p. */
+  if (complete && (useDeclaredFields || hasBaseInitialiser))
+    {
+      ilist->init.deep = resolved.init.deep;
+      ilist->designatorsChecked = INITIALISER_RESOLVED;
+    }
 }
 
 /*------------------------------------------------------------------*/
@@ -664,6 +846,8 @@ resolveIvalSym (initList *ilist, sym_link *type)
         }
       else if (ilist->type == INIT_DEEP)
         {
+          if (ilist->baseInitialiser)
+            ilist->baseInitialiser = decorateType (resolveSymbols (ilist->baseInitialiser), RESULT_TYPE_NONE, true);
           resolveIvalSym (ilist->init.deep, type);
         }
 
@@ -873,8 +1057,7 @@ static initList *reorderIlistFull (sym_link * type, initList * ilist, bool skipa
   symbol *sflds;
   int size=0, idx;
 
-  if (!IS_AGGREGATE (type))
-    /* uninteresting: no designated initializers */
+  if (!IS_AGGREGATE (type) || (ilist && ilist->designatorsChecked == INITIALISER_RESOLVED))
     return ilist;
 
   if (ilist && ilist->type == INIT_HOLE)
@@ -2206,7 +2389,8 @@ copyValue (value * src)
   value *dest;
 
   dest = newValue ();
-  dest->sym = copySymbol (src->sym);
+  /* References to anonymous fields identify the declaration by identity. */
+  dest->sym = src->sym && src->sym->implicit && !*src->sym->name ? src->sym : copySymbol (src->sym);
   strncpyz (dest->name, src->name, SDCC_NAME_MAX);
   dest->type = (src->type ? copyLinkChain (src->type) : NULL);
   dest->etype = (src->type ? getSpec (dest->type) : NULL);
