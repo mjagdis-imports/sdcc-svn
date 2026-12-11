@@ -1,3 +1,8 @@
+2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4335.c:
+	  Test for bug #4335 (which was fixed with #4334 earlier today).
+
 2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCval.c, src/SDCCval.h: Resolve initialisers for anonymous
