@@ -1,7 +1,7 @@
 /* Aggregate conditional expressions must produce complete values. */
 #include <testfwk.h>
 
-#if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) && !(defined(__SDCC_mcs51) && defined(__SDCC_MODEL_SMALL)) // Lack of memory
+#if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) && !(defined(__SDCC_mcs51) && (defined(__SDCC_MODEL_SMALL) || defined(__SDCC_MODEL_MEDIUM))) && !(defined(__SDCC_s08) && defined(__SDCC_STACK_AUTO)) && !(defined(__SDCC_mos6502) && defined(__SDCC_STACK_AUTO)) // Lack of memory
 #define TEST_LARGE_AGGREGATES
 #endif
 
