@@ -889,7 +889,7 @@ updateOpRW (asmLineNode *aln, char *op, char *optype, int currentDPS)
     *dot = '\0';
 
   opdat = bsearch (op, ds390operandDataTable,
-                   sizeof(ds390operandDataTable)/sizeof(ds390operanddata),
+                   NELEM (ds390operandDataTable),
                    sizeof(ds390operanddata), ds390operandCompare);
 
   if (opdat)
@@ -1082,7 +1082,7 @@ asmLineNodeFromLineNode (lineNode *ln, int currentDPS)
   aln->regsWritten = newBitVect (END_IDX);
 
   opdat = bsearch (inst, ds390opcodeDataTable,
-                   sizeof(ds390opcodeDataTable)/sizeof(ds390opcodedata),
+                   NELEM (ds390opcodeDataTable),
                    sizeof(ds390opcodedata), ds390opcodeCompare);
 
   if (opdat)

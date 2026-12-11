@@ -350,6 +350,7 @@ newSymbol (const char *name, long scope)
   sym->level = scope;           /* set the level */
   sym->block = currBlockno;
   sym->seqPoint = seqPointNo;
+  sym->flexArrayLength = 0;
   sym->lineDef = lexLineno;     /* set the line number */
   sym->fileDef = lexFilename;
   sym->for_newralloc = 0;
@@ -1775,6 +1776,11 @@ addSymChain (symbol **symHead)
       if (!IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) && sym->ival)
         checkNullInitialiser (sym);
     }
+
+  /* Every declarator in the declaration is now visible. Check before
+     lowering initialisers to the flattened member representation. */
+  for (sym = *symHead; sym; sym = sym->next)
+    checkInitialiserDesignators (sym);
 }
 
 
@@ -1799,7 +1805,10 @@ funcInChain (sym_link * lnk)
 sym_link *
 structElemType (sym_link * stype, value * id)
 {
-  symbol *fields = (SPEC_STRUCT (stype) ? SPEC_STRUCT (stype)->fields : NULL);
+  structdef *sdef = SPEC_STRUCT (stype);
+  symbol *fields = sdef ? sdef->fields : NULL;
+  if (sdef && id && id->sym && !*id->sym->name)
+    fields = sdef->initialiserFields;
   sym_link *type, *etype;
   sym_link *petype = getSpec (stype);
 
@@ -1808,7 +1817,7 @@ structElemType (sym_link * stype, value * id)
       /* look for the id */
       while (fields)
         {
-          if (strcmp (fields->rname, id->name) == 0)
+          if (id->sym && !*id->sym->name ? fields == id->sym : strcmp (fields->rname, id->name) == 0)
             {
               sym_link *t;
               type = copyLinkChain (fields->type);
@@ -1851,8 +1860,8 @@ getStructElement (structdef * sdef, symbol * sym)
 {
   symbol *field;
 
-  for (field = sdef->fields; field; field = field->next)
-    if (strcmp (field->name, sym->name) == 0)
+  for (field = *sym->name ? sdef->fields : sdef->initialiserFields; field; field = field->next)
+    if (*sym->name ? strcmp (field->name, sym->name) == 0 : field == sym)
       return field;
 
   werror (E_NOT_MEMBER, sym->name);
@@ -2090,6 +2099,15 @@ promoteAnonStructs (structdef * sdef)
   int base;
 
   wassertl (sdef->type == STRUCT || sdef->type == UNION, "struct/union type not yet recorded");
+
+  /* Keep the declared hierarchy for checking initialisers. The flattened
+     list below remains the representation used by lookup and emission. */
+  for (field = sdef->fields; field; field = field->next)
+    if (!*field->name && IS_STRUCT (field->type))
+      {
+        sdef->initialiserFields = copySymbolChain (sdef->fields);
+        break;
+      }
 
   /* In a union, every alternative after the first named one aliases the
      storage the union is initialized through. Once the members have been
@@ -6230,17 +6248,43 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
       /* do the pointer stuff */
       pointerTypes (sym->type, lnk);
       addDecl (sym, 0, lnk);
+
+      /* Check completeness now: a later tag definition cannot make this
+         no-linkage object declaration valid retroactively (bug #4220). */
+      if (sym->level && !sym->_isparm && !IS_EXTERN (sym->etype) &&
+          !IS_TYPEDEF (sym->etype) && IS_STRUCT (sym->type) &&
+          !SPEC_STRUCT (sym->type)->fields)
+        werrorfl (sym->fileDef, sym->lineDef,
+                  E_NO_LINKAGE_INCOMPLETE_TYPE, sym->name);
+
       /* A function declared at block scope without a storage-class
          specifier has the same linkage as if declared extern. */
       if (sym->level && IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) &&
           !IS_STATIC (sym->etype) && !IS_EXTERN (sym->etype))
         SPEC_EXTR (sym->etype) = 1;
 
-      /* A structure with a flexible array member cannot be an array element. */
+      /* Check every array derivation, including those nested in pointer or
+         typedef types.  There need not be an object of the array type.
+         Revisit this check if WG14 adopts a successor to N3839 that
+         relaxes the array element type constraints. */
       for (sym_link *type = sym->type; type && type->next; type = type->next)
-        if (IS_ARRAY (type) && IS_STRUCT (type->next) &&
-            SPEC_STRUCT (type->next)->b_flexArrayMember)
-          werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        {
+          if (!IS_ARRAY (type))
+            continue;
+
+          sym_link *element = type->next;
+          if (IS_FUNC (element))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_FUNCTION_ELEMENT, sym->name);
+          else if (IS_VOID (element) ||
+                   (IS_ARRAY (element) &&
+                    DCL_ARRAY_LENGTH_TYPE (element) == ARRAY_LENGTH_UNKNOWN) ||
+                   (IS_STRUCT (element) && !SPEC_STRUCT (element)->fields))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_INCOMPLETE_ELEMENT, sym->name);
+          else if (IS_STRUCT (element) && SPEC_STRUCT (element)->b_flexArrayMember)
+            werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        }
     }
 
   return sym1;

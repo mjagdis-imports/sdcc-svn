@@ -1,6 +1,6 @@
 /*  Test the types of switch statement.
 
-    type: char, int, long
+    type: char, int, long, long long
     sign: signed, unsigned
     storage: static, 
     attr: volatile

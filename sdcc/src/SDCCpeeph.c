@@ -3304,6 +3304,8 @@ matchRule (lineNode * pl,
   spl = pl;
   while (spl && rpl)
     {
+      if (spl->isInline)
+        return false;
 
       /* if the source line starts with a ';' then
          comment line don't process or the source line

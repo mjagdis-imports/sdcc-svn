@@ -188,7 +188,7 @@ static pcPattern pcpArr[] = {
   {PCP_NUMBER,    pcpat_number,     NULL}
 };
 
-#define PCPATTERNS (sizeof(pcpArr)/sizeof(pcPattern))
+#define PCPATTERNS NELEM (pcpArr)
 
 // Assembly Line Token
 typedef enum {
@@ -253,7 +253,7 @@ static pcPattern altArr[] = {
 
 };
 
-#define ALTPATTERNS (sizeof(altArr)/sizeof(pcPattern))
+#define ALTPATTERNS NELEM (altArr)
 
 // forward declarations
 static void * DLL_append(DLList *list, DLList *next);

@@ -72,11 +72,26 @@ static struct
   short regsinuse;
   set *sendSet;
   int tsxStackPushes;
+  int paramOffset;
 }
 _G;
 
 static asmop *hc08_aop_pass[8];
 static asmop tsxaop;
+
+/* Values larger than 8 bytes are returned through a hidden pointer. */
+static bool
+isBigReturn (sym_link *ftype)
+{
+  return (getSize (ftype->next) > 8);
+}
+
+/* With a big return value, stack parameters are 2 bytes further away. */
+static int
+stackOfsOfSym (const symbol *sym)
+{
+  return (sym->stack + (sym->stack > 0 ? _G.paramOffset : 0));
+}
 
 extern int hc08_ptrRegReq;
 extern int hc08_nRegs;
@@ -588,7 +603,7 @@ aopName (asmop * aop)
       sprintf (buf, "EXT(%s)", aop->aopu.aop_dir);
       return buf;
     case AOP_SOF:
-      sprintf (buf, "SOF(%s)", OP_SYMBOL (aop->op)->name);
+      sprintf (buf, "SOF(%s)", aop->op ? OP_SYMBOL (aop->op)->name : "-");
       return buf;
     case AOP_REG:
       sprintf (buf, "REG(%s,%s,%s,%s)",
@@ -2235,7 +2250,7 @@ aopForSym (iCode * ic, symbol * sym, bool result)
       sym->aop = aop = newAsmop (AOP_SOF);
 //      aop->aopu.aop_dir = sym->rname;
       aop->size = getSize (sym->type);
-      aop->aopu.aop_stk = sym->stack;
+      aop->aopu.aop_stk = stackOfsOfSym (sym);
 
       if (!regalloc_dry_run && hc08_reg_hx->isFree && hc08_reg_hx->aop != &tsxaop)
         {
@@ -3987,7 +4002,8 @@ genSend (set *sendSet)
 }
 
 /**************************************************************************
- * pushbigreturn - emit code to push hidden pointer for struct return
+ * pushbigreturn - push the hidden pointer for a big return value. Keeps
+ *                 registers that are still in use.
  *************************************************************************/
 static void
 pushbigreturn (operand *result)
@@ -3997,10 +4013,25 @@ pushbigreturn (operand *result)
   symbol *sym = OP_SYMBOL (result);
   wassert (sym);
 
+  /* The pointer must be next to the return address. If hx is in use, */
+  /* reserve space for the pointer first, then save the registers.    */
+  bool hxinuse = !hc08_reg_h->isFree || !hc08_reg_x->isFree;
+  int reservedpushes = 0;
+  bool needpullx = false, needpullh = false, needpulla = false;
+  if (hxinuse)
+    {
+      adjustStack (-2);
+      reservedpushes = _G.stackPushes;
+      needpullx = pushRegIfUsed (hc08_reg_x);
+      needpullh = pushRegIfUsed (hc08_reg_h);
+      /* hc08 needs a to store h. */
+      needpulla = !IS_S08 && pushRegIfUsed (hc08_reg_a);
+    }
+
   if (sym->onStack)
     {
       /* if it has an offset then we need to compute it */
-      int offset = _G.stackOfs + _G.stackPushes + sym->stack;
+      int offset = _G.stackOfs + _G.stackPushes + stackOfsOfSym (sym);
       hc08_useReg (hc08_reg_hx);
       emitcode ("tsx", "");
       hc08_dirtyReg (hc08_reg_hx, false);
@@ -4026,7 +4057,33 @@ pushbigreturn (operand *result)
   else
     loadRegFromImm (hc08_reg_hx, sym->rname);
 
-  pushReg (hc08_reg_hx, true);
+  if (!hxinuse)
+    {
+      pushReg (hc08_reg_hx, true);
+      return;
+    }
+
+  /* Write hx into the reserved space: h at ofs,s, x at ofs+1,s. */
+  int ofs = _G.stackPushes - reservedpushes + 1;
+  if (IS_S08)
+    {
+      emitcode ("sthx", "%d,s", ofs);
+      regalloc_dry_run_cost += 3;
+    }
+  else
+    {
+      /* hc08 has no sthx n,s: store x, then h via a. */
+      emitcode ("stx", "%d,s", ofs + 1);
+      regalloc_dry_run_cost += 3;
+      transferRegReg (hc08_reg_h, hc08_reg_a, true);
+      emitcode ("sta", "%d,s", ofs);
+      regalloc_dry_run_cost += 3;
+      pullOrFreeReg (hc08_reg_a, needpulla);
+    }
+
+  hc08_freeReg (hc08_reg_hx);
+  pullOrFreeReg (hc08_reg_h, needpullh);
+  pullOrFreeReg (hc08_reg_x, needpullx);
 }
 
 /**************************************************************************
@@ -4048,7 +4105,7 @@ genCall (iCode * ic)
 
   dtype = operandType (IC_LEFT (ic));
   etype = getSpec (dtype);
-  const bool bigreturn = (getSize (dtype->next) > 8 );
+  const bool bigreturn = isBigReturn (dtype);
 
   /* if send set is not empty then assign */
   if (_G.sendSet && !regalloc_dry_run)
@@ -4133,6 +4190,7 @@ genPcall (iCode * ic)
 
   dtype = operandType (IC_LEFT (ic))->next;
   etype = getSpec (dtype);
+  const bool bigreturn = isBigReturn (dtype);
   /* if caller saves & we have not saved then */
   if (!ic->regsSaved)
     saveRegisters (ic);
@@ -4143,7 +4201,14 @@ genPcall (iCode * ic)
     {
       updateiTempRegisterUse (IC_LEFT (sendic));
     }
-  
+
+  // Push the hidden pointer first, it must be next to the return address.
+  if (bigreturn)
+    {
+      updateiTempRegisterUse (IC_LEFT (ic));
+      pushbigreturn (IC_RESULT (ic));
+    }
+
   if (!IS_LITERAL (etype))
     {
       /* push the return address on to the stack */
@@ -4185,8 +4250,12 @@ genPcall (iCode * ic)
   hc08_dirtyReg (hc08_reg_a, false);
   hc08_dirtyReg (hc08_reg_hx, false);
 
+  // Adjust stack pointer for the hidden pointer parameter.
+  if (bigreturn)
+    adjustStack (2);
+
   /* if we need assign a result value */
-  if ((IS_ITEMP (IC_RESULT (ic)) &&
+  else if ((IS_ITEMP (IC_RESULT (ic)) &&
        (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic)))
     {
       hc08_useReg (hc08_reg_a);
@@ -4279,6 +4348,7 @@ genFunction (iCode * ic)
 
   _G.stackOfs = 0;
   _G.stackPushes = 0;
+  _G.paramOffset = isBigReturn (ftype) ? 2 : 0;
   if (options.debug && !regalloc_dry_run)
     debugFile->writeFrameAddress (NULL, hc08_reg_sp, 0);
 
@@ -4469,6 +4539,78 @@ genEndFunction (iCode * ic)
 }
 
 /**************************************************************************
+ * retValObject - for return f (), RETURN gets the address of the value
+ *                (iTemp = &[obj]). Returns obj, or NULL (e.g. return *p).
+ *************************************************************************/
+static operand *
+retValObject (operand *op)
+{
+  if (!IS_ITEMP (op))
+    return NULL;
+
+  symbol *sym = OP_SYMBOL (op);
+  iCode *dic = NULL;
+  if (sym->remat)
+    dic = sym->rematiCode;
+  else if (bitVectnBitsOn (OP_DEFS (op)) == 1)
+    dic = hTabItemWithKey (iCodehTab, bitVectFirstBit (OP_DEFS (op)));
+
+  /* Must be the address of the start of an object. */
+  if (!dic || dic->op != ADDRESS_OF || operandLitValue (IC_RIGHT (dic)))
+    return NULL;
+  return IC_LEFT (dic);
+}
+
+/**************************************************************************
+ * genRetBig - copy a big return value to the hidden pointer
+ *************************************************************************/
+static void
+genRetBig (operand *left, iCode *ic)
+{
+  int size = getSize (currFunc->type->next);
+
+  /* For return f (); RETURN gets the address of the value. */
+  operand *val = left;
+  if (IS_PTR (operandType (left)))
+    {
+      val = retValObject (left);
+      if (!val) /* e.g. return *p; */
+        {
+          UNIMPLEMENTED;
+          return;
+        }
+      aopOp (val, ic, false);
+    }
+  asmop *srcaop = AOP (val);
+
+  /* The hidden pointer is right above the return address. */
+  asmop *ptraop = newAsmop (AOP_SOF);
+  ptraop->size = 2;
+  ptraop->aopu.aop_stk = 2;
+
+  loadRegFromAop (hc08_reg_hx, ptraop, 0);
+  for (int i = 0; i < size; i++)
+    {
+      int loffset = size - 1 - i; /* The msb is at the lowest address. */
+      if (srcaop->type == AOP_DIR)
+        {
+          emitcode ("mov", "%s,x+", aopAdrStr (srcaop, loffset, false));
+          regalloc_dry_run_cost += 2;
+        }
+      else
+        {
+          loadRegFromAop (hc08_reg_a, srcaop, loffset);
+          storeRegIndexed (hc08_reg_a, i, NULL);
+          hc08_freeReg (hc08_reg_a);
+        }
+    }
+  Safe_free (ptraop);
+
+  if (val != left)
+    freeAsmop (val, NULL, ic, true);
+}
+
+/**************************************************************************
  * genRet - generate code for return statement
  *************************************************************************/
 static void
@@ -4491,12 +4633,11 @@ genRet (iCode * ic)
      move the return value into place */
   aopOp (IC_LEFT (ic), ic, false);
   size = AOP_SIZE (left);
-  const bool bigreturn = (size>8);
 
-  if (bigreturn) // todo: implement!
+  if (isBigReturn (currFunc->type))
     {
-      if (!regalloc_dry_run)
-        werror ( E_FUNC_AGGR);
+      genRetBig (left, ic);
+      freeAsmop (left, NULL, ic, true);
       goto jumpret;
     }
 
@@ -10291,7 +10432,7 @@ genAddrOf (iCode * ic)
       needpullx = pushRegIfSurv (hc08_reg_x);
       needpullh = pushRegIfSurv (hc08_reg_h);
       /* if it has an offset then we need to compute it */
-      offset = _G.stackOfs + _G.stackPushes + sym->stack;
+      offset = _G.stackOfs + _G.stackPushes + stackOfsOfSym (sym);
       hc08_useReg (hc08_reg_hx);
       emitcode ("tsx", "");
       hc08_dirtyReg (hc08_reg_hx, false);

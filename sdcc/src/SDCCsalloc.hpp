@@ -281,7 +281,7 @@ template <class SI_t>
 void color_stack_var(const var_t v, SI_t &SI, int start, int *ssize)
 {
   symbol *const sym = SI[v].sym;
-  const int size = getSize(sym->type);
+  const int size = getSize(sym->type) + sym->flexArrayLength;
   
   SI[v].color = start;
 
@@ -313,7 +313,7 @@ void color_stack_var_greedily(const var_t v, SI_t &SI, int alignment, int *ssize
 {
   int start;
   symbol *const sym = SI[v].sym;
-  const int size = getSize(sym->type);
+  const int size = getSize(sym->type) + sym->flexArrayLength;
  
   // Find a suitable free stack location.
   boost::icl::interval_set<int>::iterator si, si_end;

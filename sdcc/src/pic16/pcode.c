@@ -6101,7 +6101,7 @@ static void dumpCond(int cond)
     "PCC_REL_ADDR"
   };
 
-  int ncond = sizeof(pcc_str) / sizeof(char *);
+  int ncond = NELEM (pcc_str);
   int i,j;
 
   fprintf(stderr, "0x%04X\n",cond);
@@ -8680,7 +8680,7 @@ static const char *pic_optype_names[] = {
 
 const char *dumpPicOptype(PIC_OPTYPE type)
 {
-        assert( type >= 0 && type < sizeof(pic_optype_names)/sizeof( char *) );
+        assert( type >= 0 && type < NELEM (pic_optype_names) );
         return (pic_optype_names[ type ]);
 }
 
