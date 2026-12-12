@@ -8,6 +8,9 @@
 
 #include <stdlib.h>
 
+#ifndef __SDCC
+#define _MALLOC_SPEC
+#endif
 
 #if __STDC_VERSION__ >= 201112L
 #if !defined(__APPLE__)
