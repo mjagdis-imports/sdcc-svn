@@ -1,3 +1,10 @@
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose a cast to a function type
+	  (bug #4218).
+	* support/valdiag/tests/bug-4218.c: Test rejection of a cast to a
+	  function type and acceptance of a cast to a pointer to that type.
+
 2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCopt.c,

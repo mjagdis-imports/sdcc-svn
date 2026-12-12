@@ -5719,8 +5719,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       /*         casting            */
       /*----------------------------*/
     case CAST:                 /* change the type   */
-      /* cannot cast to struct / union */
-      if (IS_AGGREGATE (LTYPE (tree)))
+      /* Reject casts to array, structure, union or function types. */
+      if (IS_AGGREGATE (LTYPE (tree)) || IS_FUNC (LTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_CAST_ILLEGAL);
           goto errorTreeReturn;
