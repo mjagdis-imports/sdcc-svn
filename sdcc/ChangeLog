@@ -1,3 +1,11 @@
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (rewriteStructAssignment): Remove const from the
+	  destination pointer passed to the generated copy when initialising
+	  a const aggregate (bug #4338).
+	* support/valdiag/tests/bug-4338.c: Test const aggregate initialisation,
+	  a subsequent write and a pointer conversion that discards const.
+
 2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-2855.c:

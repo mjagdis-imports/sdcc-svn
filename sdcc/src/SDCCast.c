@@ -4008,6 +4008,20 @@ rewriteStructAssignment (ast *tree)
   ast *dest = newNode ('&', tree->left, NULL);
   copyAstLoc (dest, tree->left);
 
+  ast *copyDest = dest;
+  if (tree->initMode && isConst (LTYPE (tree)))
+    {
+      /* Initialisation may write to a const object. Remove const only
+         from the destination pointer passed to the generated copy. */
+      dest = decorateType (dest, RESULT_TYPE_NONE, true);
+      sym_link *destType = copyLinkChain (TTYPE (dest));
+      SPEC_CONST (destType->next) = 0;
+      ast *type = newAst_LINK (destType);
+      copyAstLoc (type, dest);
+      copyDest = newNode (CAST, type, dest);
+      copyAstLoc (copyDest, dest);
+    }
+
   /* prepare remaining arguments */
   ast *src = newNode ('&', tree->right, NULL);
   copyAstLoc (src, tree->right);
@@ -4015,7 +4029,7 @@ rewriteStructAssignment (ast *tree)
   copyAstLoc (size, tree->left);
   ast *srcsize = newNode (PARAM, src, size);
   copyAstLoc (srcsize, tree);
-  ast *params = newNode (PARAM, dest, srcsize);
+  ast *params = newNode (PARAM, copyDest, srcsize);
   copyAstLoc (params, tree);
 
   /* create call to the appropriate memcpy function */
