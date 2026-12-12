@@ -27,7 +27,7 @@ ifdef CROSSCOMPILING
   SDCCFLAGS += -I$(top_srcdir)
 endif
 
-SDCCFLAGS += -mz80 --less-pedantic --allow-unsafe-read
+SDCCFLAGS += -mz80 --less-pedantic --data-loc 0xa000 --allow-unsafe-read
 LINKFLAGS += z80.lib
 
 OBJEXT = .rel

@@ -4,6 +4,9 @@
 	  Workaround for _MALLOC_SPEC to make test compile with host compiler.
 	* support/regression/tests/bug-4131.c:
 	  Fix a test exclusion condition: this test can't work for mcs51 with local variables on stack (due to lack of stack size), but should work for s08.
+	* support/regression/tests/smallserpent.c.in,
+	  support/regression/ports/*/spec.mk:
+	  Adjustments for smallserpent test, which requires a lot of code memory.
 
 2026-12-12 Gabriele Gorla <gorlik@yahoo.com>
 
