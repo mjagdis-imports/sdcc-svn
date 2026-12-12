@@ -39,12 +39,12 @@ void _MALLOC_SPEC *realloc (void *ptr, size_t size)
   if(size == 0)
     {
       free(ptr);
-      return ((unsigned char _MALLOC_SPEC *)0);
+      return ((void _MALLOC_SPEC *)0);
     }
 
   if (ptr)
     {
-      current_head = PTR2REC(ptr);
+      current_head = PTR2REC((void _MALLOC_SPEC *)ptr);
       current_size = current_head->bits.count - 1;
       /* not changing the size */
       if (size == current_size)

@@ -31,7 +31,7 @@
 #include <malloc.h>
 #include <string.h>
 
-extern char _MALLOC_SPEC *__sdcc_heap;
+extern char _MALLOC_SPEC __sdcc_heap[];
 extern const unsigned int __sdcc_heap_size;
 
 void _MALLOC_SPEC *malloc (size_t size)
@@ -77,7 +77,7 @@ void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size)
     _malloc_rec _MALLOC_SPEC *current_head, *next_head, *realloc_head;
     size_t block_size;
 
-  if(*__sdcc_heap==0)
+  if(__sdcc_heap[0]==0)
     __sdcc_heap_init();
 
   if (size >= MAX_BLOCK_SIZE)
@@ -88,7 +88,7 @@ void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size)
   else
     realloc_head = NULL;
 
-  current_head = next_head = __sdcc_heap;
+  current_head = next_head = (_malloc_rec _MALLOC_SPEC *)__sdcc_heap;
   block_size = 0;
   size++;
   while (next_head->datum != 0)

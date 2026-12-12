@@ -33,5 +33,5 @@ void free(void *buf)
 {
   /* mark block as deallocated */
   if (buf)
-    PTR2REC(buf)->bits.alloc = 0;
+    PTR2REC((void _MALLOC_SPEC *)buf)->bits.alloc = 0;
 }

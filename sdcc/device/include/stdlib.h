@@ -127,8 +127,6 @@ void _MALLOC_SPEC *realloc (void *ptr, size_t size);
 
 /* SDCC extensions */
 #if defined(__SDCC_pic14) || defined(__SDCC_pic16)
-/* initialize heap, should be called before any call to malloc/realloc/calloc */
-unsigned char __sdcc_heapinit(void _MALLOC_SPEC *ptr, size_t heapsize);
 void _MALLOC_SPEC *__calloc (size_t size);
 size_t memfree (void);
 size_t memfreemax (void);
