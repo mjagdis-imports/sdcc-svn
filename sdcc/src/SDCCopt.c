@@ -2083,7 +2083,6 @@ killiCode (eBBlock **ebbs, int i, int count, iCode *ic)
             prereqv->reqv = newreqv;
         }
     }
-  ic->result = NULL;
 
   if (volLeft || volRight)
     {
@@ -2095,11 +2094,13 @@ killiCode (eBBlock **ebbs, int i, int count, iCode *ic)
         ic->left = NULL;
       if (!volRight)
         ic->right = NULL;
+      ic->result = NULL;
     }
   else
     {
       /* nothing is volatile, eliminate the iCode */
       unsetDefsAndUses (ic);
+      ic->result = NULL;
       remiCodeFromeBBlock (ebbs[i], ic);
       /* for the left & right remove the usage */
       if (IS_SYMOP (ic->left) && OP_SYMBOL (ic->left)->isstrlit)

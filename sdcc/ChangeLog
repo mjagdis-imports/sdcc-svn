@@ -1,3 +1,9 @@
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4273.c:
+	  Fix bug #4273.
+
 2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCast.c (rewriteStructAssignment): Remove const from the
