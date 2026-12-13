@@ -2052,6 +2052,8 @@ compStructSize (structdef * sdef)
             }
           loop->offset = sum;
           checkDecl (loop, 1);
+          if (isVariablyModifiedType (loop->type))
+            werrorfl (loop->fileDef, loop->lineDef, E_VMT_MEMBER);
           sum += getSize (loop->type);
 
           /* A union containing a flexible-array structure inherits its

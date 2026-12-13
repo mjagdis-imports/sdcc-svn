@@ -413,6 +413,7 @@ enum {
   E_SCALAR_DESIGNATOR          = 381, // designator not permitted in scalar initialiser
   E_VLA_COMPOUND_LITERAL       = 382, // compound literal cannot have variable length array type
   E_VMT_LINKAGE                 = 383, // identifier with linkage cannot have variably modified type
+  E_VMT_MEMBER                  = 384, // structure or union member cannot have variably modified type
   // If you get a merge conflict here, some #pragma disable_warning in support/valdiag and support/regression will likely need to be adapted to the resolution. Check there!
 
   // don't touch this!

@@ -829,6 +829,8 @@ struct
      "compound literal cannot have variable length array type", 0},
   {E_VMT_LINKAGE, ERROR_LEVEL_ERROR,
      "identifier with linkage cannot have variably modified type", 0},
+  {E_VMT_MEMBER, ERROR_LEVEL_ERROR,
+     "structure or union member cannot have variably modified type", 0},
 };
 
 /* -------------------------------------------------------------------------------
