@@ -5726,75 +5726,75 @@ validateLink (sym_link * l, const char *macro, const char *args, const char sele
   return l;                     // never reached, makes compiler happy.
 }
 
+/*------------------------------------------------------------------*/
+/* enumRangeFitsInType - check both bounds against the integer type   */
+/*------------------------------------------------------------------*/
 static bool
-llFitsInIntType (long long ll, sym_link *type)
+enumRangeFitsInType (TYPE_TARGET_LONGLONG min, TYPE_TARGET_ULONGLONG max, sym_link *type)
 {
-  long long min = 0, max = 0;
+  TYPE_TARGET_LONGLONG typeMin = 0;
+  TYPE_TARGET_ULONGLONG typeMax = 0;
 
-  // determine min and max values for explicitly or implicitly unsigned integers
   if (SPEC_USIGN (type) || SPEC_NOUN (type) == V_BOOL)
     {
       switch (SPEC_NOUN (type))
         {
         case V_BOOL:
-          max = 1ll;
+          typeMax = 1;
           break;
         case V_CHAR:
-          max = 0xffll;
+          typeMax = UINT8_MAX;
           break;
         case V_INT:
           if (SPEC_LONGLONG (type))
-            max = 0x7fffffffffffffffll;  // actual ull max would not fit and input is ll, anyway
+            typeMax = UINT64_MAX;
           else if (SPEC_LONG (type))
-            max = 0xffffffffll;
+            typeMax = UINT32_MAX;
           else
-            max = 0xffffll;
+            typeMax = UINT16_MAX;
           break;
         case V_BITINT:
-          if (SPEC_BITINTWIDTH (type) >= 63)
-            max = 0x7fffffffffffffffll;  // actual ull max would not fit and input is ll, anyway
-          else
-            max = (1ll << SPEC_BITINTWIDTH(type)) - 1;
+          typeMax = SPEC_BITINTWIDTH (type) >= 64 ? UINT64_MAX : (UINT64_C (1) << SPEC_BITINTWIDTH (type)) - 1;
           break;
         default:
           assert (0);  // not implemented for non-integer types
         }
     }
-  else  // determine min and max values for signed integers
+  else
     {
       switch (SPEC_NOUN (type))
         {
         case V_CHAR:
-          min = -128ll;
-          max = 127ll;
+          typeMin = INT8_MIN;
+          typeMax = INT8_MAX;
           break;
         case V_INT:
           if (SPEC_LONGLONG (type))
             {
-              min = -9223372036854775808ull;  // the "-" is not part of the literal, which does not fit in ll
-              max = 9223372036854775807ll;
+              typeMin = INT64_MIN;
+              typeMax = INT64_MAX;
             }
           else if (SPEC_LONG (type))
             {
-              min = -2147483648ll;
-              max = 2147483647ll;
+              typeMin = INT32_MIN;
+              typeMax = INT32_MAX;
             }
           else
             {
-              min = -32768ll;
-              max = 32767ll;
+              typeMin = INT16_MIN;
+              typeMax = INT16_MAX;
             }
           break;
         case V_BITINT:
-          min = -(1ll << (SPEC_BITINTWIDTH(type) - 1));
-          max = (1ll << (SPEC_BITINTWIDTH(type) - 1)) - 1;
+          typeMax = SPEC_BITINTWIDTH (type) >= 64 ? INT64_MAX : (UINT64_C (1) << (SPEC_BITINTWIDTH (type) - 1)) - 1;
+          typeMin = -(TYPE_TARGET_LONGLONG) typeMax - 1;
           break;
         default:
           assert (0);  // not implemented for non-integer types
         }
     }
 
-  return ll >= min && ll <= max;
+  return min >= typeMin && max <= typeMax;
 }
 
 /*--------------------------------------------------------------------*/
@@ -5803,7 +5803,8 @@ llFitsInIntType (long long ll, sym_link *type)
 sym_link *
 newEnumType (symbol *enumlist, sym_link *userRequestedType)
 {
-  long long int min, max, v;
+  TYPE_TARGET_LONGLONG min = 0;
+  TYPE_TARGET_ULONGLONG max = 0;
   symbol *sym;
   sym_link *type = newLink (SPECIFIER);
   SPEC_ENUM (type) = 1;
@@ -5843,58 +5844,62 @@ newEnumType (symbol *enumlist, sym_link *userRequestedType)
       return type;
     }
 
-  /* Determine the range of the enumerated values */
-  sym = enumlist;
-  min = max = (long long int) ullFromVal (valFromType (sym->type));
-  for (sym = sym->next; sym; sym = sym->next)
+  /* Include zero in the range: every possible underlying type can
+     represent it. Keep unsigned values above the signed maximum intact. */
+  for (sym = enumlist; sym; sym = sym->next)
     {
-      v = (long long int) ullFromVal (valFromType (sym->type));
-      if (v < min)
-        min = v;
-      if (v > max)
+      TYPE_TARGET_ULONGLONG v = ullFromLit (sym->type);
+      if (!SPEC_USIGN (sym->etype) && v > INT64_MAX)
+        {
+          /* ullFromLit converts a negative value modulo UINT64_MAX + 1.
+             Subtract from UINT64_MAX before converting back to keep the cast in range. */
+          TYPE_TARGET_LONGLONG negative = -1 - (TYPE_TARGET_LONGLONG) (UINT64_MAX - v);
+          if (negative < min)
+            min = negative;
+        }
+      else if (v > max)
         max = v;
     }
 
   // If the type was explicitly requested, return it!
   if (userRequestedType)
     {
-      if (!llFitsInIntType (min, type) || !llFitsInIntType (max, type))
+      if (!enumRangeFitsInType (min, max, type))
         werror (E_ENUM_TYPE_RANGE_TOO_SMALL);
       return type;
     }
 
   // Before C23, enumeration constants were required to fit into an int.
-  if (!options.std_c23 && (!llFitsInIntType (min, type) || !llFitsInIntType (max, type)))
-    werror (W_ENUM_INT_RANGE_C23);
+  bool exceedsIntRange = !options.std_c23 && !enumRangeFitsInType (min, max, type);
 
   // Otherwise: use the smallest integer type that is compatible with this range that is neither
-  // bool nor a bit-precise type (both bool and bit-prcise types are disallowed here by ISO C23).
-  if (min >= 0 && max <= 255)
+  // bool nor a bit-precise type (both bool and bit-precise types are disallowed here by ISO C23).
+  if (min >= 0 && max <= UINT8_MAX)
     {
       SPEC_NOUN (type) = V_CHAR;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -128 && max <= 127)
+  else if (min >= INT8_MIN && max <= INT8_MAX)
     {
       SPEC_NOUN (type) = V_CHAR;
       SPEC_SIGN (type) = 1;
     }
-  else if (min >= 0 && max <= 65535)
+  else if (min >= 0 && max <= UINT16_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -32768 && max <= 32767)
+  else if (min >= INT16_MIN && max <= INT16_MAX)
     {
       SPEC_NOUN (type) = V_INT;
     }
-  else if (min >= 0 && max <= 4294967295)
+  else if (min >= 0 && max <= UINT32_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_LONG (type) = 1;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -2147483648 && max <= 2147483647)
+  else if (min >= INT32_MIN && max <= INT32_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_LONG (type) = 1;
@@ -5907,8 +5912,10 @@ newEnumType (symbol *enumlist, sym_link *userRequestedType)
         SPEC_USIGN (type) = 1;
     }
 
-  if (!llFitsInIntType (min, type) || !llFitsInIntType (max, type))
+  if (!enumRangeFitsInType (min, max, type))
     werror (E_ENUM_TYPE_RANGE_TOO_SMALL);
+  else if (exceedsIntRange)
+    werror (W_ENUM_INT_RANGE_C23);
 
   return type;
 }

@@ -1,3 +1,17 @@
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (enumRangeFitsInType): Replace llFitsInIntType
+	  with a check against the target type's signed lower and unsigned
+	  upper limits. Use the fixed-width limits for 64-bit types.
+	* src/SDCCsymt.c (newEnumType): Track signed and unsigned bounds
+	  separately and recover negative enumerator values without an
+	  out-of-range signed conversion. Diagnose when no available integer
+	  type can represent the range in any mode (bug #4223). Warn about
+	  the pre-C23 int limit only if a type can represent the range.
+	* support/valdiag/tests/bug-4223.c: Check inferred and fixed
+	  underlying types at the integer limits from <limits.h>. Check
+	  that C11 distinguishes a warning from an unrepresentable range.
+
 2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCgen.c,
