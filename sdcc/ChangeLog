@@ -1,3 +1,10 @@
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdcc/support/regression/tests/bug-4147-stdbit.c:
+	  Handle pre-C23 host compiler.
+	* sdcc/support/regression/randport.c:
+	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c (enumRangeFitsInType): Replace llFitsInIntType

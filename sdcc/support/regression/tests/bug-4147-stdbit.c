@@ -6,10 +6,14 @@
  */
 #pragma std_c23
 #include <testfwk.h>
+
+#if __STDC_VERSION__ >= 202311L || defined(__SDCC)
 #include <stdbit.h>
+#endif
 
 void testTypedByteOperations(void)
 {
+#if __STDC_VERSION__ >= 202311L || defined(__SDCC)
     volatile unsigned char x = 0x80u;
     volatile unsigned char y = 0x7fu;
     volatile unsigned char z = 0xfeu;
@@ -48,10 +52,12 @@ void testTypedByteOperations(void)
     ASSERT(stdc_bit_width_uc((unsigned char)0u) == 0);
     ASSERT(stdc_has_single_bit_uc(x));
     ASSERT(!stdc_has_single_bit_uc(y));
+#endif
 }
 
 void testTypedWiderOperations(void)
 {
+#if __STDC_VERSION__ >= 202311L || defined(__SDCC)
     volatile unsigned short us = 0x8000u;
     volatile unsigned int ui = 1u;
     volatile unsigned long ul = 0x80000000ul;
@@ -65,10 +71,12 @@ void testTypedWiderOperations(void)
     ASSERT(stdc_bit_width_ul(ul) == 32);
     ASSERT(stdc_first_leading_one_ull(ull) == 1);
     ASSERT(stdc_bit_width_ull(ull) == 64);
+#endif
 }
 
 void testFloorAndCeiling(void)
 {
+#if __STDC_VERSION__ >= 202311L || defined(__SDCC)
     volatile unsigned char x = 255u;
     volatile unsigned long long all = 0xffffffffffffffffull;
 
@@ -78,6 +86,7 @@ void testFloorAndCeiling(void)
     ASSERT(stdc_bit_ceil_uc((unsigned char)3u) == 4u);
     ASSERT(stdc_bit_floor_ull(0x8000000000000000ull) == 0x8000000000000000ull);
     ASSERT(stdc_bit_floor_ull(all) == 0x8000000000000000ull);
+#endif
 }
 
 void testBitIntWidths(void)
@@ -98,3 +107,4 @@ void testBitIntWidths(void)
     ASSERT(stdc_first_leading_one(b56) == 1);
 #endif
 }
+

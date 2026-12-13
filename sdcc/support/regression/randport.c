@@ -5,13 +5,13 @@
 #include <stdbool.h>
 
 // When adding a port here, also adjust EXCLUDE_extra in Makefile.in!
-#define NUM_BASEPORTS 37
+#define NUM_BASEPORTS 39
 const char *baseports[NUM_BASEPORTS] = {
   "ds390", "f8", "f8l", "hc08", "mcs51-huge", "mcs51-large", "mcs51-large-stack-auto", "mcs51-medium",
   "mcs51-small", "mcs51-small-stack-auto", "pdk14", "pdk15", "pdk15-stack-auto", "s08", "s08-stack-auto", "stm8",
-  "stm8-large", "tlcs90", "uc6502", "uc6502-stack-auto", "uc65c02", "ucez80", "ucgbz80", "ucr2k",
-  "ucr2ka", "ucr3ka", "ucr4k", "ucr5k", "ucr6k", "ucr800", "ucz180", "ucz180-resiy",
-  "ucz80", "ucz80n", "ucz80-resiy", "ucz80-undoc", "ucz80-unsafe-read"};
+  "stm8-large", "tlcs90", "uc6502", "uc6502-stack-auto", "uc65c02", "uc65c02-stack-auto", "uc6280", "ucez80",
+  "ucgbz80", "ucr2k", "ucr2ka", "ucr3ka", "ucr4k", "ucr5k", "ucr6k", "ucr800",
+  "ucz180", "ucz180-resiy", "ucz80", "ucz80n", "ucz80-resiy", "ucz80-undoc", "ucz80-unsafe-read"};
 
 // Switching off optimizations for these ports often results in the binary no longer fitting into memory, and that becomes the main cause of test failures.
 const bool lowmemport[NUM_BASEPORTS] = {
@@ -19,10 +19,10 @@ const bool lowmemport[NUM_BASEPORTS] = {
   false, false, true,  true,  true,  false, false, false,
   false, false, false, false, false, false, false, false,
   false, false, false, false, false, false, false, false,
-  false, false, false, false, false};
+  false, false, false, false, false, false, false};
 
-#define NUM_OPTIONS 7
-const char *options[NUM_OPTIONS] = {"--nopurity", "--nolospre", "--nogenconstprop", "--nolabelopt", "--noloopreverse", "--no-peep", "--nosidechannels"};
+#define NUM_OPTIONS 8 // todo: --strictaliasing does not disable optimisations, so we could try it even for lowmemports.
+const char *options[NUM_OPTIONS] = {"--nopurity", "--nolospre", "--nogenconstprop", "--nolabelopt", "--noloopreverse", "--no-peep", "--nosidechannels", "--strictaliasing"};
 
 #define BUFFERLEN 256
 
