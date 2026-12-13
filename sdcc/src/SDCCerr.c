@@ -750,7 +750,7 @@ struct
   { E_CONSTEXPR_RANGE_PRECISION, ERROR_LEVEL_ERROR,
      "type of constexpr declaration has insufficient range or precision", 0 },
   { E_CONSTEXPR_INVALID_QUAL, ERROR_LEVEL_ERROR,
-     "object of constexpr type cannot be atomic, variably modified, volatile or restrict qualified", 0 },
+     "constexpr object or one of its members cannot be atomic, variably modified, volatile or restrict qualified", 0 },
   { W_STATIC_ARRAY_PARAM_LENGTH, ERROR_LEVEL_WARNING,
      "argument for [static] array parameter is not of sufficient length", 0 },
   { W_INVALID_PTR_DEREF, ERROR_LEVEL_WARNING, 

@@ -1,3 +1,14 @@
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (constexprHasVolatileOrRestrictMember): Find members with
+	  volatile- or restrict-qualified types without following pointers.
+	* src/SDCCsymt.c (checkSClass): Diagnose such members in objects
+	  declared constexpr (bug #4175).
+	* src/SDCCerr.c (ErrTab): Mention members in the diagnostic.
+	* src/SDCCerr.h (E_CONSTEXPR_INVALID_QUAL): Update the description.
+	* support/valdiag/tests/bug-4175.c: Test direct and nested members,
+	  including arrays, unselected union members and valid cases.
+
 2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCast.c (decorateType): Diagnose a cast to a function type

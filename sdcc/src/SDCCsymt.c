@@ -2239,6 +2239,27 @@ checkQualifiers (symbol *sym, sym_link *type, bool check_vla_unspec, bool decay)
 }
 
 /*------------------------------------------------------------------*/
+/* constexprHasVolatileOrRestrictMember - check member types        */
+/*------------------------------------------------------------------*/
+static bool
+constexprHasVolatileOrRestrictMember (sym_link *type)
+{
+  while (IS_ARRAY (type))
+    type = type->next;
+  if (!IS_STRUCT (type))
+    return false;
+
+  /* Descend through array elements and declared members, not through
+     pointers. Check every union member, regardless of the initialiser. */
+  for (symbol *member = SPEC_STRUCT (type)->fields; member; member = member->next)
+    if (isVolatile (member->type) || isRestrict (member->type) ||
+        constexprHasVolatileOrRestrictMember (member->type))
+      return true;
+
+  return false;
+}
+
+/*------------------------------------------------------------------*/
 /* checkSClass - check the storage class specification              */
 /*------------------------------------------------------------------*/
 static void
@@ -2544,6 +2565,9 @@ checkSClass (symbol *sym, bool isProto)
           SPEC_RESTRICT (sym->etype) = false;
           SPEC_ATOMIC (sym->etype) = false;
         }
+      else if (!SPEC_IMPLICIT_CONSTEXPR (sym->etype) &&
+               constexprHasVolatileOrRestrictMember (sym->type))
+        werrorfl (sym->fileDef, sym->lineDef, E_CONSTEXPR_INVALID_QUAL);
     }
 }
 

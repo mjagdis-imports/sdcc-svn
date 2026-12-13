@@ -371,7 +371,7 @@ enum {
   W_INSECURE_ID                 = 341, // insecure identifier not compliant with UTS #39
   E_CONSTEXPR_WITHOUT_INIT      = 342, // constexpr declaration without initialization
   E_CONSTEXPR_RANGE_PRECISION   = 343, // type of constexpr declaration has insufficient range or precision
-  E_CONSTEXPR_INVALID_QUAL      = 344, // object of constexpr type cannot be atomic, variably modified, volatile or restrict qualified
+  E_CONSTEXPR_INVALID_QUAL      = 344, // constexpr object or one of its members cannot be atomic, variably modified, volatile or restrict qualified
   W_STATIC_ARRAY_PARAM_LENGTH   = 345, // argument for [static] array parameter is not of sufficient length
   W_INVALID_PTR_DEREF           = 346, // possibly invalid pointer dereferenced or array index out of bounds - see also W_IDX_OUT_OF_BOUNDS (for cases where we know exact index and bound)
   W_PARAM_FWD_DECL              = 347, // parameter forward declaration not allowed in ISO C
