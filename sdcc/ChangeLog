@@ -1,4 +1,12 @@
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+ 
+	* src/SDCCsymt.c (addSymChain): Reject variably modified types on
+	  block-scope extern declarations (bug #4343).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_LINKAGE): Add the diagnostic.
+	* support/valdiag/tests/bug-4343.c: Test pointers with variable
+	  and fixed bounds in block-scope extern declarations.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c, src/SDCCsymt.h (isVariableLengthArrayType): Make
 	  the array type check available to allocLocal.

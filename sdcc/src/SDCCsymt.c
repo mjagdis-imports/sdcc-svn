@@ -1597,9 +1597,9 @@ addSymChain (symbol **symHead)
           FUNC_ISNORETURN (sym->type) = 1;
         }
 
-      if (!sym->level && isVariablyModifiedType (sym->type))
+      if ((!sym->level || IS_EXTERN (sym->etype)) && isVariablyModifiedType (sym->type))
         {
-          werrorfl (sym->fileDef, sym->lineDef, E_VLA_SCOPE);
+          werrorfl (sym->fileDef, sym->lineDef, sym->level ? E_VMT_LINKAGE : E_VLA_SCOPE);
           if (!sym->level && IS_ARRAY (sym->type))
             continue;
         }

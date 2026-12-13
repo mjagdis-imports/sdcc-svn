@@ -827,6 +827,8 @@ struct
      "designator not permitted in scalar initialiser", 0},
   {E_VLA_COMPOUND_LITERAL, ERROR_LEVEL_ERROR,
      "compound literal cannot have variable length array type", 0},
+  {E_VMT_LINKAGE, ERROR_LEVEL_ERROR,
+     "identifier with linkage cannot have variably modified type", 0},
 };
 
 /* -------------------------------------------------------------------------------
