@@ -3995,7 +3995,8 @@ eBBlockFromiCode (iCode *ic)
       loops = createLoopRegions (ebbi);
       computeDataFlow (ebbi);
       killDeadCode (ebbi, true);
-      cseAllBlocks (ebbi, false); // generalized constant propagation might have proven some operands to be constant, redo GCSE for the algebraic optimisations.
+      if(!TARGET_IS_DS390) // Looks like doing cse here triggers some ds390 backend bug #436.
+        cseAllBlocks (ebbi, false); // generalized constant propagation might have proven some operands to be constant, redo GCSE for the algebraic optimisations.
       if (options.dump_i_code)
         dumpEbbsToFileExt (DUMP_GENCONSTPROP1, ebbi);
     }

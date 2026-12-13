@@ -1,3 +1,9 @@
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgen.c,
+	  src/SDCCopt.c:
+	  Revert fix for ds390 bug #4336, since it caused mcs51 regressions.
+
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
  
 	* src/SDCCsymt.c (compStructSize): Reject structure and union members
