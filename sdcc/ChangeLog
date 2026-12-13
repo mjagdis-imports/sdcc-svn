@@ -1,5 +1,13 @@
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (decorateType): Reject expressions of void type in
+	  _Countof (bug #4137).
+	* src/SDCCast.c (countofOp): Reject void type names in _Countof.
+	* support/valdiag/tests/bug-4137.c: Test void operands in both forms
+	  and a valid array type name.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCsymt.c (constexprHasVolatileOrRestrictMember): Find members with
 	  volatile- or restrict-qualified types without following pointers.
 	* src/SDCCsymt.c (checkSClass): Diagnose such members in objects

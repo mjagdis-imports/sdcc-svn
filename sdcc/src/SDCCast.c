@@ -6339,7 +6339,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 
         dbuf_init (&dbuf, 128);
         dbuf_printf (&dbuf, "%d", length);
-        if (!length && !IS_VOID (tree->right->ftype))
+        if (!length)
           werrorfl (tree->filename, tree->lineno, E_COUNTOF_INVALID_TYPE);
         tree->type = EX_VALUE;
         tree->opval.val = constVal (dbuf_c_str (&dbuf));
@@ -7109,7 +7109,7 @@ countofOp (sym_link *type)
   /* get the element count and convert it to character  */
   dbuf_init (&dbuf, 128);
   dbuf_printf (&dbuf, "%d", count = getElemCount (type));
-  if (!count && !IS_VOID (type))
+  if (!count)
     werror (E_COUNTOF_INVALID_TYPE);
 
   /* now convert into value  */
