@@ -1532,6 +1532,29 @@ arraySizes (sym_link *type, const char *name)
 }
 
 /*------------------------------------------------------------------*/
+/* hasVariableArrayBound - check one resolved array dimension        */
+/*------------------------------------------------------------------*/
+static bool
+hasVariableArrayBound (const sym_link *type)
+{
+  return (IS_ARRAY (type) && DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_KNOWN_CONST &&
+          DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_UNKNOWN);
+}
+
+/*------------------------------------------------------------------*/
+/* isVariablyModifiedType - look for a VLA in the type chain        */
+/*------------------------------------------------------------------*/
+static bool
+isVariablyModifiedType (const sym_link *type)
+{
+  for (; IS_DECL (type); type = type->next)
+    if (hasVariableArrayBound (type))
+      return true;
+
+  return false;
+}
+
+/*------------------------------------------------------------------*/
 /* addSymChain - adds a symbol chain to the symboltable             */
 /*------------------------------------------------------------------*/
 void
@@ -1557,11 +1580,11 @@ addSymChain (symbol **symHead)
           FUNC_ISNORETURN (sym->type) = 1;
         }
 
-      if (!sym->level && IS_ARRAY (sym->type) &&
-        DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_KNOWN_CONST && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_UNKNOWN)
+      if (!sym->level && isVariablyModifiedType (sym->type))
         {
-          werror (E_VLA_SCOPE);
-          continue;
+          werrorfl (sym->fileDef, sym->lineDef, E_VLA_SCOPE);
+          if (!sym->level && IS_ARRAY (sym->type))
+            continue;
         }
 
       if (!sym->level && !(IS_SPEC (sym->etype) && IS_TYPEDEF (sym->etype)))

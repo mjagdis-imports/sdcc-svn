@@ -316,7 +316,7 @@ enum {
   E_EMPTY_INIT_UNKNOWN_SIZE     = 286, /* array of unknown size cannnot be initialized by an empty initializer */
   E_VLA_TYPE_C99                = 287, /* variable length array type requires ISO C99 or later */
   E_VLA_OBJECT                  = 288, /* object of variable length array type not supported */
-  E_VLA_SCOPE                   = 289, /* variable length array declarators must have function prototype scope or block scope */
+  E_VLA_SCOPE                   = 289, /* variably modified type not allowed at file scope */
   E_VLA_INIT                    = 290, /* variable length arrays can be initialized by empty initalizers only */
   W_ENUM_INT_RANGE_C23          = 291, /* enumeration constant outside the range of int requires ISO C23 or later */
   E_Z88DK_CALLEE_VARARG         = 292, /* __z88dk_callee with variable arguments not supported */

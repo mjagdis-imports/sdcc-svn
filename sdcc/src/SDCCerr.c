@@ -640,7 +640,7 @@ struct
   { E_VLA_OBJECT, ERROR_LEVEL_ERROR,
      "object of variable length array type not supported", 0 },
   { E_VLA_SCOPE, ERROR_LEVEL_ERROR,
-     "variable length array declarators must have function prototype scope or block scope", 0 },
+     "variably modified type not allowed at file scope", 0 },
   { E_VLA_INIT, ERROR_LEVEL_ERROR,
      "variable length arrays can be initialized by empty initalizers only", 0 },
   { W_ENUM_INT_RANGE_C23, ERROR_LEVEL_WARNING,
