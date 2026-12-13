@@ -4,6 +4,8 @@
 	  Handle pre-C23 host compiler.
 	* sdcc/support/regression/randport.c:
 	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+	* src/z80/gen.c:
+	  Fix a tlcs90 ^ codegen issue.
 
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
