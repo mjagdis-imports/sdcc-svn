@@ -1555,6 +1555,21 @@ isVariablyModifiedType (const sym_link *type)
 }
 
 /*------------------------------------------------------------------*/
+/* isVariableLengthArrayType - check the resolved array dimensions   */
+/*------------------------------------------------------------------*/
+static bool
+isVariableLengthArrayType (const sym_link *type)
+{
+  /* An inner array can make the size variable, but an array behind a
+     pointer does not affect the size of the pointer object. */
+  for (; IS_ARRAY (type); type = type->next)
+    if (hasVariableArrayBound (type))
+      return true;
+
+  return false;
+}
+
+/*------------------------------------------------------------------*/
 /* addSymChain - adds a symbol chain to the symboltable             */
 /*------------------------------------------------------------------*/
 void
@@ -1574,6 +1589,8 @@ addSymChain (symbol **symHead)
       printf("addSymChain for %p %s level %ld extern %d\n", sym, sym->name, sym->level, IS_EXTERN (sym->etype));
 #endif
       arraySizes (sym->type, sym->name);
+      if (sym->iscomplit && isVariableLengthArrayType (sym->type))
+        werrorfl (sym->fileDef, sym->lineDef, E_VLA_COMPOUND_LITERAL);
       if (IS_NORETURN (sym->etype))
         {
           SPEC_NORETURN (sym->etype) = 0;

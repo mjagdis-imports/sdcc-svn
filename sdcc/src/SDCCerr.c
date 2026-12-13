@@ -825,6 +825,8 @@ struct
      "array '%s' has a function element type", 0},
   {E_SCALAR_DESIGNATOR, ERROR_LEVEL_ERROR,
      "designator not permitted in scalar initialiser", 0},
+  {E_VLA_COMPOUND_LITERAL, ERROR_LEVEL_ERROR,
+     "compound literal cannot have variable length array type", 0},
 };
 
 /* -------------------------------------------------------------------------------

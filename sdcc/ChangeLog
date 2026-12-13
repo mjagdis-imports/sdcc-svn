@@ -1,5 +1,16 @@
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCsymt.c (isVariableLengthArrayType): Use the shared
+	  variable-bound check on each array dimension, stopping at pointers.
+	* src/SDCCsymt.c (addSymChain): Diagnose compound literals of variable
+	  length array type after resolving their bounds (bug #4216).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VLA_COMPOUND_LITERAL):
+	  Add the diagnostic for variable length array compound literals.
+	* support/valdiag/tests/bug-4216.c: Test invalid variable length
+	  array types and valid fixed-size and variably modified pointer types.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCsymt.c (hasVariableArrayBound): Distinguish variable bounds
 	  from constant and unknown bounds on one array dimension.
 	* src/SDCCsymt.c (isVariablyModifiedType): Look for a variable array
