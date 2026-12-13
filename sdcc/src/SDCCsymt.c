@@ -1557,7 +1557,7 @@ isVariablyModifiedType (const sym_link *type)
 /*------------------------------------------------------------------*/
 /* isVariableLengthArrayType - check the resolved array dimensions   */
 /*------------------------------------------------------------------*/
-static bool
+bool
 isVariableLengthArrayType (const sym_link *type)
 {
   /* An inner array can make the size variable, but an array behind a
@@ -2649,8 +2649,7 @@ checkDecl (symbol * sym, int isProto)
         werror (W_MAIN_TYPE); // This is just a warning, not an error, for those that put a custom crt0 into a custom stdlib, then use it without --no-std-crt0.
     }
 
-  if (IS_ARRAY (sym->type) && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_KNOWN_CONST && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_UNKNOWN &&
-    sym->ival && !sym->ival->isempty)
+  if (sym->ival && !sym->ival->isempty && isVariableLengthArrayType (sym->type))
     werrorfl (sym->fileDef, sym->lineDef, E_VLA_INIT);
   /* if this is an array without any dimension
      then update the dimension from the initial value */

@@ -1,5 +1,17 @@
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCsymt.c, src/SDCCsymt.h (isVariableLengthArrayType): Make
+	  the array type check available to allocLocal.
+	* src/SDCCsymt.c (checkDecl): Diagnose a non-empty initialiser when
+	  an inner array dimension makes the object a VLA (bug #4342).
+	* src/SDCCmem.c (allocLocal): Reject unsupported VLA objects with
+	  an inner variable bound, preserving the handling of unknown bounds.
+	* support/valdiag/tests/bug-4342.c: Check both diagnostics (non-empty
+	  initialiser and unsupported VLA) and acceptance of fixed-size arrays
+	  and arrays of pointers to VLAs.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCsymt.c (isVariableLengthArrayType): Use the shared
 	  variable-bound check on each array dimension, stopping at pointers.
 	* src/SDCCsymt.c (addSymChain): Diagnose compound literals of variable
