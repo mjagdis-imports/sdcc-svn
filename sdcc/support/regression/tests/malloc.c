@@ -5,12 +5,6 @@
 #include <stdint.h>
 #include <testfwk.h>
 
-#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
-#define HEAP_SIZE 200
-_MALLOC_SPEC char __sdcc_heap[HEAP_SIZE];
-const unsigned int __sdcc_heap_size = HEAP_SIZE;
-#endif
-
 void mallocfree(void)
 {
 	char *a, *b, *c;

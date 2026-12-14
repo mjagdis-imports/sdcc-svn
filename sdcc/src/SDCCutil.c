@@ -1406,6 +1406,28 @@ void getPrefixSuffix(const char *arg)
   strcpy (suffix, p + strlen (sdcc));
 }
 
+static void
+appendSuffixIfMissing (char *command)
+{
+  size_t commandLen = strlen (command);
+  size_t suffixLen = strlen (suffix);
+
+  /*
+   * On Windows, executable extensions are case-insensitive.
+   * Avoid appending .exe to an executable that already has it.
+   */
+  if (suffixLen == 4 && strcmp (suffix, ".exe") == 0 &&
+      commandLen >= 4 &&
+      command[commandLen - 4] == '.' &&
+      tolower ((unsigned char) command[commandLen - 3]) == 'e' &&
+      tolower ((unsigned char) command[commandLen - 2]) == 'x' &&
+      tolower ((unsigned char) command[commandLen - 1]) == 'e')
+    return;
+
+  /* Preserve the original prefix/suffix behavior otherwise. */
+  strcat (command, suffix);
+}
+
 char *setPrefixSuffix(const char *arg)
 {
   const char *p;
@@ -1418,7 +1440,6 @@ char *setPrefixSuffix(const char *arg)
   /* find the core name of command line */
   for (p = arg; (*p) && isblank (*p); p++);
   arg = p;
-  assert (strstr (arg, ".exe") == NULL);
 
   /*
    * A quoted command name may contain whitespace.
@@ -1438,7 +1459,7 @@ char *setPrefixSuffix(const char *arg)
           strncat (cmd, arg, 1);
           strcat (cmd, prefix);
           strncat (cmd, arg + 1, end - (arg + 1));
-          strcat (cmd, suffix);
+          appendSuffixIfMissing (cmd);
           strcat (cmd, end);
 
           return cmd;
@@ -1450,7 +1471,7 @@ char *setPrefixSuffix(const char *arg)
   /* compose new command line with prefix and suffix */
   strcpy (cmd, prefix);
   strncat (cmd, arg, p - arg);
-  strcat (cmd, suffix);
+  appendSuffixIfMissing (cmd);
   strcat (cmd, p);
 
   return cmd;

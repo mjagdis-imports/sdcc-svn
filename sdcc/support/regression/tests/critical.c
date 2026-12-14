@@ -90,6 +90,8 @@ testCritical (void)
   ASSERT(critical_function_inline(5, 11, 1) == 15);
 }
 
+extern inline long critical_function_inline(long a, long b, long c) __critical;
+
 #if defined(__SDCC_mcs51)
 void
 T2_isr (void) __interrupt (5) __using (2)

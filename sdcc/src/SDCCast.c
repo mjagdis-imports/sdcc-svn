@@ -4008,6 +4008,20 @@ rewriteStructAssignment (ast *tree)
   ast *dest = newNode ('&', tree->left, NULL);
   copyAstLoc (dest, tree->left);
 
+  ast *copyDest = dest;
+  if (tree->initMode && isConst (LTYPE (tree)))
+    {
+      /* Initialisation may write to a const object. Remove const only
+         from the destination pointer passed to the generated copy. */
+      dest = decorateType (dest, RESULT_TYPE_NONE, true);
+      sym_link *destType = copyLinkChain (TTYPE (dest));
+      SPEC_CONST (destType->next) = 0;
+      ast *type = newAst_LINK (destType);
+      copyAstLoc (type, dest);
+      copyDest = newNode (CAST, type, dest);
+      copyAstLoc (copyDest, dest);
+    }
+
   /* prepare remaining arguments */
   ast *src = newNode ('&', tree->right, NULL);
   copyAstLoc (src, tree->right);
@@ -4015,7 +4029,7 @@ rewriteStructAssignment (ast *tree)
   copyAstLoc (size, tree->left);
   ast *srcsize = newNode (PARAM, src, size);
   copyAstLoc (srcsize, tree);
-  ast *params = newNode (PARAM, dest, srcsize);
+  ast *params = newNode (PARAM, copyDest, srcsize);
   copyAstLoc (params, tree);
 
   /* create call to the appropriate memcpy function */
@@ -5705,8 +5719,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
       /*         casting            */
       /*----------------------------*/
     case CAST:                 /* change the type   */
-      /* cannot cast to struct / union */
-      if (IS_AGGREGATE (LTYPE (tree)))
+      /* Reject casts to array, structure, union or function types. */
+      if (IS_AGGREGATE (LTYPE (tree)) || IS_FUNC (LTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_CAST_ILLEGAL);
           goto errorTreeReturn;
@@ -6325,7 +6339,7 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 
         dbuf_init (&dbuf, 128);
         dbuf_printf (&dbuf, "%d", length);
-        if (!length && !IS_VOID (tree->right->ftype))
+        if (!length)
           werrorfl (tree->filename, tree->lineno, E_COUNTOF_INVALID_TYPE);
         tree->type = EX_VALUE;
         tree->opval.val = constVal (dbuf_c_str (&dbuf));
@@ -7095,7 +7109,7 @@ countofOp (sym_link *type)
   /* get the element count and convert it to character  */
   dbuf_init (&dbuf, 128);
   dbuf_printf (&dbuf, "%d", count = getElemCount (type));
-  if (!count && !IS_VOID (type))
+  if (!count)
     werror (E_COUNTOF_INVALID_TYPE);
 
   /* now convert into value  */

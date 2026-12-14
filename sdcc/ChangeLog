@@ -1,3 +1,164 @@
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/critical.c:
+	  Provide extern variant of inline function in a test.
+
+2026-12-13 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/SDCCutil.c
+	  Additional fix for bug #4112. Patch from zeynelsagcan.
+
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdcc/support/regression/tests/bug-4147-stdbit.c:
+	  Handle pre-C23 host compiler.
+	* sdcc/support/regression/randport.c:
+	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+	* src/z80/gen.c:
+	  Fix a tlcs90 ^ codegen issue.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (enumRangeFitsInType): Replace llFitsInIntType
+	  with a check against the target type's signed lower and unsigned
+	  upper limits. Use the fixed-width limits for 64-bit types.
+	* src/SDCCsymt.c (newEnumType): Track signed and unsigned bounds
+	  separately and recover negative enumerator values without an
+	  out-of-range signed conversion. Diagnose when no available integer
+	  type can represent the range in any mode (bug #4223). Warn about
+	  the pre-C23 int limit only if a type can represent the range.
+	* support/valdiag/tests/bug-4223.c: Check inferred and fixed
+	  underlying types at the integer limits from <limits.h>. Check
+	  that C11 distinguishes a warning from an unrepresentable range.
+
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgen.c,
+	  src/SDCCopt.c:
+	  Revert fix for ds390 bug #4336, since it caused mcs51 regressions.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+ 
+	* src/SDCCsymt.c (compStructSize): Reject structure and union members
+	  of variably modified type after resolving array bounds (bug #4344).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_MEMBER): Add the diagnostic.
+	* support/valdiag/tests/bug-4344.c: Test arrays with variable and
+	  fixed bounds in declarations of structure and union members.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (addSymChain): Reject variably modified types on
+	  block-scope extern declarations (bug #4343).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_LINKAGE): Add the diagnostic.
+	* support/valdiag/tests/bug-4343.c: Test pointers with variable
+	  and fixed bounds in block-scope extern declarations.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c, src/SDCCsymt.h (isVariableLengthArrayType): Make
+	  the array type check available to allocLocal.
+	* src/SDCCsymt.c (checkDecl): Diagnose a non-empty initialiser when
+	  an inner array dimension makes the object a VLA (bug #4342).
+	* src/SDCCmem.c (allocLocal): Reject unsupported VLA objects with
+	  an inner variable bound, preserving the handling of unknown bounds.
+	* support/valdiag/tests/bug-4342.c: Check both diagnostics (non-empty
+	  initialiser and unsupported VLA) and acceptance of fixed-size arrays
+	  and arrays of pointers to VLAs.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (isVariableLengthArrayType): Use the shared
+	  variable-bound check on each array dimension, stopping at pointers.
+	* src/SDCCsymt.c (addSymChain): Diagnose compound literals of variable
+	  length array type after resolving their bounds (bug #4216).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VLA_COMPOUND_LITERAL):
+	  Add the diagnostic for variable length array compound literals.
+	* support/valdiag/tests/bug-4216.c: Test invalid variable length
+	  array types and valid fixed-size and variably modified pointer types.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (hasVariableArrayBound): Distinguish variable bounds
+	  from constant and unknown bounds on one array dimension.
+	* src/SDCCsymt.c (isVariablyModifiedType): Look for a variable array
+	  bound anywhere in the declarator type chain.
+	* src/SDCCsymt.c (addSymChain): Diagnose variably modified types
+	  declared at file scope (bug #4225).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h: Better describe the file-scope
+	  check, as it applies to all variably modified types -- not only VLAs.
+	* support/valdiag/tests/bug-4225.c: Test file scope, including pointers
+	  to VLAs and an array typedef with an inner variable bound. Check
+	  valid block-scope and prototype-scope declarations and unknown bounds.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Reject expressions of void type in
+	  _Countof (bug #4137).
+	* src/SDCCast.c (countofOp): Reject void type names in _Countof.
+	* support/valdiag/tests/bug-4137.c: Test void operands in both forms
+	  and a valid array type name.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (constexprHasVolatileOrRestrictMember): Find members with
+	  volatile- or restrict-qualified types without following pointers.
+	* src/SDCCsymt.c (checkSClass): Diagnose such members in objects
+	  declared constexpr (bug #4175).
+	* src/SDCCerr.c (ErrTab): Mention members in the diagnostic.
+	* src/SDCCerr.h (E_CONSTEXPR_INVALID_QUAL): Update the description.
+	* support/valdiag/tests/bug-4175.c: Test direct and nested members,
+	  including arrays, unselected union members and valid cases.
+
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose a cast to a function type
+	  (bug #4218).
+	* support/valdiag/tests/bug-4218.c: Test rejection of a cast to a
+	  function type and acceptance of a cast to a pointer to that type.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4273.c:
+	  Fix bug #4273.
+
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (rewriteStructAssignment): Remove const from the
+	  destination pointer passed to the generated copy when initialising
+	  a const aggregate (bug #4338).
+	* support/valdiag/tests/bug-4338.c: Test const aggregate initialisation,
+	  a subsequent write and a pointer conversion that discards const.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-2855.c:
+	  Workaround for _MALLOC_SPEC to make test compile with host compiler.
+	* support/regression/tests/bug-4131.c:
+	  Fix a test exclusion condition: this test can't work for mcs51 with local variables on stack (due to lack of stack size), but should work for s08.
+	* support/regression/tests/smallserpent.c.in,
+	  support/regression/ports/*/spec.mk:
+	  Adjustments for smallserpent test, which requires a lot of code memory.
+
+2026-12-12 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/stdlib.h,
+	  device/lib/heap.c,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Cleanup warnings in PIC malloc code.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgen.c,
+	  src/SDCCopt.c:
+	  Fix bug #4336.
+
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4335.c:
