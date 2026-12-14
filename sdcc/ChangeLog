@@ -1,5 +1,7 @@
 2026-12-14 Maarten Brock <sourceforge.brock AT dse.nl>
 
+	* src/SDCCsymt.h (isVariableLengthArrayType): fix warning by dropping const
+	* src/SDCCsymt.c (hasVariableArrayBound, isVariablyModifiedType): idem
 	* sdas/linksrc/lkmain.c (main): fix warning,
 	  (parse): generate proper warning for -b,
 	  (setgbl): properly fix warning instead of casting it away
