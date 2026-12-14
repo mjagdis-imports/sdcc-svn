@@ -1,3 +1,7 @@
+2026-12-13 Gabriele Gorla <gorlik@yahoo.com>
+	* src/SDCCutil.c
+	  Additional fix for bug #4112. Patch from zeynelsagcan.
+
 2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sdcc/support/regression/tests/bug-4147-stdbit.c:
