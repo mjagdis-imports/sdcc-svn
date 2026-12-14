@@ -1,4 +1,10 @@
-2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-14 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* sdas/linksrc/lkmain.c (main): fix warning,
+	  (parse): generate proper warning for -b,
+	  (setgbl): properly fix warning instead of casting it away
+
+82026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/critical.c:
 	  Provide extern variant of inline function in a test.
