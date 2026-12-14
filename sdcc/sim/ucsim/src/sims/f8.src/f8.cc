@@ -31,8 +31,11 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 
 #include "dregcl.h"
 
-#include "wdcl.h"
+#include "sysinfocl.h"
+#include "irqctrlcl.h"
+#include "watchdogcl.h"
 #include "timercl.h"
+#include "gpiocl.h"
 
 #include "f8cl.h"
 
@@ -163,10 +166,19 @@ cl_f8::mk_hw_elements(void)
   add_hw(h= new cl_dreg(this, 0, "dreg"));
   h->init();
 
-  add_hw(h= new cl_timer(this, 0x0018, "timer"));
+  add_hw(h= new cl_sysinfo(this, 0x0000, "sysinfo", type->type == CPU_F8L));
   h->init();
 
-  add_hw(h= new cl_wd(this, 0x0020, "wd"));
+  add_hw(h= new cl_irqctrl(this, 0x0028, "irqctrl"));
+  h->init();
+
+  add_hw(h= new cl_timer(this, 0x0018, "timer0"));
+  h->init();
+
+  add_hw(h= new cl_watchdog(this, 0x0020, "watchdog"));
+  h->init();
+
+  add_hw(h= new cl_gpio(this, 0x0028, "gpio0"));
   h->init();
 }
 

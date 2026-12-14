@@ -68,9 +68,9 @@ cl_timer::init(void)
 {
   cl_hw::init();
   
-  cfg = register_cell(uc->rom, 0);
-  cntl= register_cell(uc->rom, 2);
-  cnth= register_cell(uc->rom, 3);
+  cfg = register_cell(uc->rom, addr+0);
+  cntl= register_cell(uc->rom, addr+2);
+  cnth= register_cell(uc->rom, addr+3);
   return 0;
 }
 

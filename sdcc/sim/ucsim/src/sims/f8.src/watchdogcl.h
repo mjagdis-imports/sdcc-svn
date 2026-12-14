@@ -1,5 +1,5 @@
 /*
- * Simulator of microcontrollers (wdcl.h)
+ * Simulator of microcontrollers (watchdogcl.h)
  *
  * Copyright (C) 2026 Drotos Daniel
  * 
@@ -25,13 +25,13 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 02111-1307, USA. */
 /*@1@*/
 
-#ifndef F8WDCL_HEADER
-#define F8WDCL_HEADER
+#ifndef F8WATCHDOGCL_HEADER
+#define F8WATCHDOGCL_HEADER
 
 #include "hwcl.h"
 
 
-class cl_wd: public cl_hw
+class cl_watchdog: public cl_hw
 {
 public:
   t_addr addr;
@@ -39,7 +39,7 @@ public:
   u8_t pre;
   u16_t cnt;
 public:
-  cl_wd(class cl_uc *auc, t_addr the_addr, const char *aname);
+  cl_watchdog(class cl_uc *auc, t_addr the_addr, const char *aname);
   virtual int init(void);
   virtual void reset(void);
   virtual t_mem read(class cl_memory_cell *cell);
@@ -55,4 +55,4 @@ public:
 #endif
 
 
-/* End of f8.src/wdcl.h */
+/* End of f8.src/watchdogcl.h */

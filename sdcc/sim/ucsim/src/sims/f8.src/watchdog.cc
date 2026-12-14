@@ -1,5 +1,5 @@
 /*
- * Simulator of microcontrollers (wd.cc)
+ * Simulator of microcontrollers (watchdog.cc)
  *
  * Copyright (C) 2026 Drotos Daniel
  * 
@@ -25,10 +25,10 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 02111-1307, USA. */
 /*@1@*/
 
-#include "wdcl.h"
+#include "watchdogcl.h"
 
 
-cl_wd::cl_wd(class cl_uc *auc, t_addr the_addr, const char *aname):
+cl_watchdog::cl_watchdog(class cl_uc *auc, t_addr the_addr, const char *aname):
   cl_hw(auc, HW_WDT, 0, aname)
 {
   addr= the_addr;
@@ -56,7 +56,7 @@ cl_wd::cl_wd(class cl_uc *auc, t_addr the_addr, const char *aname):
 			read_data_odd = watchdog_counter_dread[15:8];
  */
 int
-cl_wd::init(void)
+cl_watchdog::init(void)
 {
   cl_hw::init();
   zero= register_cell(uc->rom, 0);
@@ -69,7 +69,7 @@ cl_wd::init(void)
 
 
 void
-cl_wd::reset(void)
+cl_watchdog::reset(void)
 {
   ctrl->W(0);
   pre= 0;
@@ -78,7 +78,7 @@ cl_wd::reset(void)
 
 
 t_mem
-cl_wd::read(class cl_memory_cell *cell)
+cl_watchdog::read(class cl_memory_cell *cell)
 {
   if (cell == cntl)
     {
@@ -93,7 +93,7 @@ cl_wd::read(class cl_memory_cell *cell)
 }
 
 void
-cl_wd::write(class cl_memory_cell *cell, t_mem *val)
+cl_watchdog::write(class cl_memory_cell *cell, t_mem *val)
 {
   if (conf(cell, val))
     return;
@@ -126,7 +126,7 @@ cl_wd::write(class cl_memory_cell *cell, t_mem *val)
 
 
 int
-cl_wd::tick(int cycles)
+cl_watchdog::tick(int cycles)
 {
   if (ctrl->R() & 1)
     {
@@ -143,7 +143,7 @@ cl_wd::tick(int cycles)
 
 
 void
-cl_wd::check(void)
+cl_watchdog::check(void)
 {
   if (cnt == 0xffff)
     {
@@ -153,16 +153,15 @@ cl_wd::check(void)
 
 
 void
-cl_wd::do_reset(u8_t reason)
+cl_watchdog::do_reset(u8_t reason)
 {
-  u8_t old= ctrl->R();
   uc->reset();
-  ctrl->W((old & 1) | reason);
+  ctrl->W(reason);
 }
 
 
 void
-cl_wd::print_info(class cl_console_base *con)
+cl_watchdog::print_info(class cl_console_base *con)
 {
   u8_t v= ctrl->R();
   con->dd_printf("Simulation of %s[%d] is turned %s\n", get_name(), id,
@@ -178,4 +177,4 @@ cl_wd::print_info(class cl_console_base *con)
 }
 
 
-/* End of f8.src/wd.cc */
+/* End of f8.src/watchdog.cc */

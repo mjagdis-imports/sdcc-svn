@@ -1,3 +1,10 @@
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sim/ucsim/src/sims/f8.src/objs.mk,
+	  sim/ucsim/src/sims/f8.src/*.h,
+	  sim/ucsim/src/sims/f8.src/*.cc:
+	  Simulate further f8(l) peripherals.
+
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4335.c:
