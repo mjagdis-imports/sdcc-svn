@@ -1,3 +1,7 @@
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* device/lib/_mullong.c: fix warning
+
 2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/Makefile.in:
@@ -31,7 +35,8 @@
 	* sdcc/support/regression/tests/bug-4147-stdbit.c:
 	  Handle pre-C23 host compiler.
 	* sdcc/support/regression/randport.c:
-	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+	  Include --strictaliasing option, huc6280 port in pseudorandomised
+	  regression testing.
 	* src/z80/gen.c:
 	  Fix a tlcs90 ^ codegen issue.
 
@@ -56,7 +61,7 @@
 	  Revert fix for ds390 bug #4336, since it caused mcs51 regressions.
 
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
- 
+
 	* src/SDCCsymt.c (compStructSize): Reject structure and union members
 	  of variably modified type after resolving array bounds (bug #4344).
 	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_MEMBER): Add the diagnostic.
@@ -153,7 +158,8 @@
 	* support/regression/tests/bug-2855.c:
 	  Workaround for _MALLOC_SPEC to make test compile with host compiler.
 	* support/regression/tests/bug-4131.c:
-	  Fix a test exclusion condition: this test can't work for mcs51 with local variables on stack (due to lack of stack size), but should work for s08.
+	  Fix a test exclusion condition: this test can't work for mcs51 with local
+	  variables on stack (due to lack of stack size), but should work for s08.
 	* support/regression/tests/smallserpent.c.in,
 	  support/regression/ports/*/spec.mk:
 	  Adjustments for smallserpent test, which requires a lot of code memory.
@@ -194,7 +200,7 @@
 	* src/SDCCast.c, src/SDCCglue.c, src/pic14/glue.c, src/pic16/glue.c:
 	  Emit the declared members of resolved initialisers.
 	* src/SDCCsymt.c: Recognise the anonymous fields referenced by the
-	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263–#4265).
+	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263-#4265).
 	* src/SDCCval.c, src/SDCCast.c: Preserve the whole-object value when
 	  later designators initialise some of its subobjects (bug #4267).
 	* support/regression/tests/gcc-torture-execute-pr87053.c:
