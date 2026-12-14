@@ -1,5 +1,6 @@
 2026-12-14 Maarten Brock <sourceforge.brock AT dse.nl>
 
+	* support/regression/Makefile.in: exclude ucr3ka-medium from a normal make
 	* src/z80/main.c (get_model): fix warning for unused fn
 	* src/SDCCsymt.h (isVariableLengthArrayType): fix warning by dropping const
 	* src/SDCCsymt.c (hasVariableArrayBound, isVariablyModifiedType): idem
