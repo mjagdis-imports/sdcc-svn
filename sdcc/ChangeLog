@@ -1,3 +1,10 @@
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/Makefile.in:
+	  Add test-uc6280 to test-mos.
+	* support/regression/tests/bug-4306.c:
+	  Enable no-longer-failing test.
+
 2026-12-14 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* support/regression/tests/bug2783061.c: fix warning
@@ -9,7 +16,7 @@
 	  (parse): generate proper warning for -b,
 	  (setgbl): properly fix warning instead of casting it away
 
-82026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/critical.c:
 	  Provide extern variant of inline function in a test.
@@ -241,7 +248,7 @@
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
-	  Fix phonyness of ducmentation make targets.
+	  Fix phonyness of docmentation make targets.
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4334.c:
 	  Fix bug #4334.
