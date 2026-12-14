@@ -1535,7 +1535,7 @@ arraySizes (sym_link *type, const char *name)
 /* hasVariableArrayBound - check one resolved array dimension        */
 /*------------------------------------------------------------------*/
 static bool
-hasVariableArrayBound (const sym_link *type)
+hasVariableArrayBound (sym_link *type)
 {
   return (IS_ARRAY (type) && DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_KNOWN_CONST &&
           DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_UNKNOWN);
@@ -1545,7 +1545,7 @@ hasVariableArrayBound (const sym_link *type)
 /* isVariablyModifiedType - look for a VLA in the type chain        */
 /*------------------------------------------------------------------*/
 static bool
-isVariablyModifiedType (const sym_link *type)
+isVariablyModifiedType (sym_link *type)
 {
   for (; IS_DECL (type); type = type->next)
     if (hasVariableArrayBound (type))
@@ -1558,7 +1558,7 @@ isVariablyModifiedType (const sym_link *type)
 /* isVariableLengthArrayType - check the resolved array dimensions   */
 /*------------------------------------------------------------------*/
 bool
-isVariableLengthArrayType (const sym_link *type)
+isVariableLengthArrayType (sym_link *type)
 {
   /* An inner array can make the size variable, but an array behind a
      pointer does not affect the size of the pointer object. */
