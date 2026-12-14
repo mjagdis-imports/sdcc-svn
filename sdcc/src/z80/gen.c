@@ -1295,7 +1295,7 @@ op8_cost (const asmop *op, int offset)
   switch (op->type)
     {
     case AOP_REG:
-      if (op->aopu.aop_reg[offset]->rIdx == IYL_IDX || op->aopu.aop_reg[offset]->rIdx == IYH_IDX) // eZ80
+      if (op->aopu.aop_reg[offset]->rIdx == IYL_IDX || op->aopu.aop_reg[offset]->rIdx == IYH_IDX) // eZ80, Z80N.
         {
           wassert (HAS_IYL_INST);
           cost (2, 2);
@@ -11506,7 +11506,8 @@ genEor (const iCode *ic, iCode *ifx, asmop *result_aop, asmop *left_aop, asmop *
             continue;
           }
         else if (IS_TLCS90 && aopSame (result_aop, i, left_aop, i, 1) &&
-          left_aop->type == AOP_REG && (right_aop->type == AOP_LIT || right_aop->type == AOP_IMMD))
+          left_aop->type == AOP_REG && !aopInReg (result_aop, i, IYL_IDX) && !aopInReg (result_aop, i, IYH_IDX) &&
+          (right_aop->type == AOP_LIT || right_aop->type == AOP_IMMD))
           {
             emit3_o (A_XOR, left_aop, i, right_aop, i);
             i++;

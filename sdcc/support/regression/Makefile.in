@@ -148,7 +148,8 @@ PORTS = $(filter-out .svn, $(notdir $(wildcard $(PORTS_DIR)/*)))
 
 # not a port.
 EXCLUDE_PORTS = \
-	mcs51-common
+	mcs51-common \
+	ucr3ka-medium
 
 # unstable
 EXCLUDE_PORTS += \

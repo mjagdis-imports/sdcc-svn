@@ -29,7 +29,7 @@ ifdef CROSSCOMPILING
   SDCCFLAGS += -I$(top_srcdir)
 endif
 
-SDCCFLAGS += -mz180 --less-pedantic --reserve-regs-iy
+SDCCFLAGS += -mz180 --less-pedantic --data-loc 0xa000 --reserve-regs-iy
 LINKFLAGS += z180.lib
 
 OBJEXT = .rel

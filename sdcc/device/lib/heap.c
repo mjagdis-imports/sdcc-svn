@@ -38,7 +38,7 @@
 #if defined(__SDCC_pic14)
 #define HEAP_SIZE 80
 #elif defined(__SDCC_pic16)
-#define HEAP_SIZE 512
+#define HEAP_SIZE 256
 #else
 #define HEAP_SIZE 1024
 #endif

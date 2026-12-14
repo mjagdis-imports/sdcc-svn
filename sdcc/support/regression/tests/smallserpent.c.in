@@ -27,9 +27,8 @@
 #define LACK_OF_MEMORY
 #endif
 
-#ifndef __SDCC_tlcs90 // Bug #3910
 #ifndef __SDCC_ds390 // Bug #3911
-//#ifndef __SDCC_f8 // Bug #3912
+#ifndef __SDCC_f8 // Bug #3912
 #ifndef LACK_OF_MEMORY
 
 #if defined(__SDCC) && __STDC_VERSION__ <= 202311L
@@ -659,7 +658,6 @@ const struct test
       },
     };
 #endif
-//#endif
 #endif
 #endif
 
@@ -667,7 +665,6 @@ void testSerpent (void)
 {
 #if !defined(__SDCC_stm8) // Bug #3914
 #if !defined(__SDCC_ds390) // Bug #3911
-#if !defined(__SDCC_z80) && !defined(__SDCC_z80n) && !defined(__SDCC_z180) && !defined(__SDCC_r2k) && !defined(__SDCC_r2ka) && !defined(__SDCC_r3ka) && !defined(__SDCC_r4k) && !defined(__SDCC_r5k) && !defined(__SDCC_r6k) && !defined(__SDCC_sm83) && !defined(__SDCC_tlcs90) && !defined(__SDCC_ez80) && !defined(__SDCC_r800) // Bug #3910
 #ifndef __SDCC_f8 // Bug #3912
 #ifndef LACK_OF_MEMORY
   serpent_context context;
@@ -688,7 +685,6 @@ void testSerpent (void)
       ASSERT(!memcmp(scratch, test_data[i].text_plain, sizeof (scratch)));
 #endif
     }
-#endif
 #endif
 #endif
 #endif
