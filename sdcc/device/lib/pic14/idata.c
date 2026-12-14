@@ -56,7 +56,7 @@ typedef struct {
  * This structure provides the number and position of the above
  * structs. to initialize all variables in the .hex file.
  */
-extern __code struct {
+extern const __code struct {
     unsigned	records;    // number of entries in this file
     cinit_t	entry[];    // initialization descriptor
 } cinit;
@@ -68,8 +68,8 @@ void
 _sdcc_gsinit_startup(void)
 {
     unsigned num, size;
-    __code cinit_t *cptr;
-    __code char *src;
+    __code const cinit_t *cptr;
+    __code const char *src;
     __data char *dst;
 
     num = cinit.records;
@@ -78,7 +78,7 @@ _sdcc_gsinit_startup(void)
     // iterate over all cinit entries
     while (num--) {
 	size = cptr->size;
-	src = (__code char *) cptr->src;
+	src = (__code const char *) cptr->src;
 	dst = (__data char *) cptr->dst;
 
 	// copy data byte-wise from ROM to RAM

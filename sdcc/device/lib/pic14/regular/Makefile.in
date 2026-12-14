@@ -166,8 +166,7 @@ PORT_LIBC = \
   wctob \
   wctomb \
   __memcpy \
-  printfl \
-  memmisc
+  printfl
 
 PORT_LIBM = $(COMMON_LIBM)
 

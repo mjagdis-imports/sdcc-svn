@@ -246,11 +246,6 @@ objects-pic14:
 	$(MAKE) port-specific-objects-pic14
 	$(MAKE) clean_intermediate-pic14
 
-objects-pic16:
-	$(MAKE) build-dir
-	$(MAKE) port-specific-objects-pic16
-	$(MAKE) clean_intermediate-pic
-
 # these 3 can call the makefiles automatically
 # not currently used
 model-mcs51:
@@ -491,35 +486,15 @@ port-specific-objects:
 	  $(MAKE) -C $(PORT) PORT=$(PORT) || exit 1; \
 	fi || :
 
-port-specific-objects-pic16:
-	# BUG: ignore errors
-	if [ -f $(PORT)/Makefile ]; then \
-	  $(MAKE) -C $(PORT) || exit 0; \
-	  for i in $(PORT)/*/lib*.a; do cp -f $$i $(PORTDIR)/`basename $$i .a`.lib; done; \
-	  cp -f $(PORT)/*/crt0*.o $(PORTDIR); \
-	fi || :
-
-
 port-specific-objects-pic14:
 	$(MAKE) -C $(PORT)/regular PORT=$(PORT) MODELFLAGS="-mpic14 -p16f877"
-	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1718" 
-
-
-#	if [ -f $(PORT)/Makefile ]; then \
-#	  $(MAKE) -C $(PORT) || exit 1; \
-#          find $(PORT) -name 'lib*.a' | while read i; do \
-#            cp -f "$$i" $(PORTDIR)/`basename "$$i" .a`.lib; \
-#          done; \
-#	fi || :
+	$(MAKE) -C $(PORT)/enhanced PORT=$(PORT) MODELFLAGS="-mpic14 -p16f1788" 
 
 clean_intermediate:
 	rm -f $(PORTDIR)/*.lst $(PORTDIR)/*.sym
 
 clean_intermediate-pic14:
 	rm -f $(PORTDIR)/*/*.lst $(PORTDIR)/*/*.sym
-
-clean_intermediate-pic:
-	$(MAKE) -C $(PORT) clean-intermediate
 
 # Compiling and installing everything and running test
 # ---------------------------------------------------
@@ -533,7 +508,7 @@ install: all installdirs
 	if ls $(BUILDDIR) | grep -q -E '(mcs51|ds390|ds400)'; then $(CP_U) -r $(srcdir)/mcs51-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(mos|huc)'; then $(CP_U) -r $(srcdir)/mos-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(^z80|z180|r800)'; then $(CP_U) -r $(srcdir)/z80-common $(sdcc_libdir)/src; fi
-	if ls $(BUILDDIR) | grep -q -E '(r[2-6]k|tlcs|ez80)'; then $(CP_U) -r $(srcdir)/rabbit-common $(sdcc_libdir)/src; fi
+	if ls $(BUILDDIR) | grep -q -E '(r[2-6]k|tlcs|ez80)'; then $(CP_U) -r $(srcdir)/rab-common $(sdcc_libdir)/src; fi
 	if ls $(BUILDDIR) | grep -q -E '(pdk)'; then $(CP_U) -r $(srcdir)/pdk-common $(sdcc_libdir)/src; fi
 	$(CP_U) $(srcdir)/*.c $(sdcc_libdir)/src
 	find $(sdcc_libdir)/src -depth \

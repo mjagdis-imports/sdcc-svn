@@ -222,11 +222,6 @@ test-pdk: test-pdk14 test-pdk15 test-pdk15-stack-auto
 # Shorthand for testing the mos6502 ports only
 test-mos: test-uc6502 test-uc65c02 test-uc6280 test-uc65c02-stack-auto
 
-# what is this?
-test-host2:
-	$(MAKE) $(MAKE_SUB_FLAGS) test-common
-	$(MAKE) $(MAKE_SUB_FLAGS) test-port PORT=host
-
 # generate test list (and possibly expand tests)
 cases/MakeList:
 	$(MAKE) -C cases MakeList

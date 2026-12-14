@@ -29,8 +29,6 @@
 
 #include "SDCCerr.h"
 
-#define NELEM(x) (sizeof (x) / sizeof *(x))
-
 #define USE_STDOUT_FOR_ERRORS   0
 
 #if USE_STDOUT_FOR_ERRORS
@@ -642,7 +640,7 @@ struct
   { E_VLA_OBJECT, ERROR_LEVEL_ERROR,
      "object of variable length array type not supported", 0 },
   { E_VLA_SCOPE, ERROR_LEVEL_ERROR,
-     "variable length array declarators must have function prototype scope or block scope", 0 },
+     "variably modified type not allowed at file scope", 0 },
   { E_VLA_INIT, ERROR_LEVEL_ERROR,
      "variable length arrays can be initialized by empty initalizers only", 0 },
   { W_ENUM_INT_RANGE_C23, ERROR_LEVEL_WARNING,
@@ -752,7 +750,7 @@ struct
   { E_CONSTEXPR_RANGE_PRECISION, ERROR_LEVEL_ERROR,
      "type of constexpr declaration has insufficient range or precision", 0 },
   { E_CONSTEXPR_INVALID_QUAL, ERROR_LEVEL_ERROR,
-     "object of constexpr type cannot be atomic, variably modified, volatile or restrict qualified", 0 },
+     "constexpr object or one of its members cannot be atomic, variably modified, volatile or restrict qualified", 0 },
   { W_STATIC_ARRAY_PARAM_LENGTH, ERROR_LEVEL_WARNING,
      "argument for [static] array parameter is not of sufficient length", 0 },
   { W_INVALID_PTR_DEREF, ERROR_LEVEL_WARNING, 
@@ -821,6 +819,18 @@ struct
      "initialiser for constexpr integer object is not an integer constant expression", 0},
   {W_NULL_TO_NONOPTIONAL, ERROR_LEVEL_WARNING,
      "null pointer constant converted to a pointer whose referenced type is not '_Optional'-qualified", 1},
+  {E_ARRAY_INCOMPLETE_ELEMENT, ERROR_LEVEL_ERROR,
+     "array '%s' has an incomplete element type", 0},
+  {E_ARRAY_FUNCTION_ELEMENT, ERROR_LEVEL_ERROR,
+     "array '%s' has a function element type", 0},
+  {E_SCALAR_DESIGNATOR, ERROR_LEVEL_ERROR,
+     "designator not permitted in scalar initialiser", 0},
+  {E_VLA_COMPOUND_LITERAL, ERROR_LEVEL_ERROR,
+     "compound literal cannot have variable length array type", 0},
+  {E_VMT_LINKAGE, ERROR_LEVEL_ERROR,
+     "identifier with linkage cannot have variably modified type", 0},
+  {E_VMT_MEMBER, ERROR_LEVEL_ERROR,
+     "structure or union member cannot have variably modified type", 0},
 };
 
 /* -------------------------------------------------------------------------------

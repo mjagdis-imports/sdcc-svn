@@ -138,7 +138,7 @@ testTortureExecute (void)
 #if !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // Bug #2874
 #if defined(__SDCC_pic16)
   //broken, skip
-#elif defined(__SDCC_mcs51) && defined(__SDCC_STACK_AUTO) && !defined(__SDCC_USE_XSTACK) && defined(INLINED_yes)
+//#elif defined(__SDCC_mcs51) && defined(__SDCC_STACK_AUTO) && !defined(__SDCC_USE_XSTACK) && defined(INLINED_yes) commented out to chek if bug #2287 still exists in current trunk - wait for results for macOS snapshots, then either delete the line or reenable it.
   //broken, skip
 #else
   f1 (3, 16.0, 128L, 32.0);

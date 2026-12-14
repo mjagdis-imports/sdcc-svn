@@ -29,7 +29,7 @@
 
 #include <string.h>
 
-void *memccpy (void *restrict dst, const void *restrict src, char c, size_t n)
+void *memccpy (void *restrict dst, const void *restrict src, STD_STRING_TYPE c, size_t n)
 {
   char *d = dst;
   const char *s = src;

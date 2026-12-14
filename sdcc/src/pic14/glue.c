@@ -1,7 +1,7 @@
 /*-------------------------------------------------------------------------
-
   glue.c - glues everything we have done together into one file.
-                Written By -  Sandeep Dutta . sandeep.dutta@usa.net (1998)
+
+  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
 
    This program is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -16,10 +16,6 @@
    You should have received a copy of the GNU General Public License
    along with this program; if not, write to the Free Software
    Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-
-   In other words, you are welcome to use, share and improve this program.
-   You are forbidden to forbid anyone else to use, share and improve
-   what you give them.   Help stamp out software-hoarding!
 -------------------------------------------------------------------------*/
 
 #include "glue.h"
@@ -1463,7 +1459,8 @@ pic14_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf
   int size = getSize (type);
   DBG_MSG ("printIvalStruct entry");
 
-  sflds = SPEC_STRUCT (type)->fields;
+  bool resolved = !ilist || ilist->designatorsChecked == INITIALISER_RESOLVED;
+  sflds = resolved ? initialiserFields (type) : SPEC_STRUCT (type)->fields;
 
   if (ilist)
     {
@@ -1481,11 +1478,15 @@ pic14_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf
     {
       DBG_MSG ("(union, %d byte) handled below", size);
       /* skip past holes, print value */
-      while (iloop && iloop->type == INIT_HOLE)
+      while (sflds && (iloop && iloop->type == INIT_HOLE || resolved &&
+                        IS_BITFIELD (sflds->type) && SPEC_BUNNAMED (sflds->etype)))
         {
-          iloop = iloop->next;
+          if (!resolved || !IS_BITFIELD (sflds->type) || !SPEC_BUNNAMED (sflds->etype))
+            iloop = iloop->next;
           sflds = sflds->next;
         }
+      if (!sflds)
+        return;
       pic14_printIval (sym, sflds->type, iloop, oBuf, true);
       /* pad out with zeros if necessary */
       size -= getSize (sflds->type);
@@ -1520,7 +1521,7 @@ pic14_printIvalStruct (symbol *sym, sym_link *type, initList *ilist, struct dbuf
             }
 
           // Handle members from anonymous unions. Just a hack to fix bug #2643.
-          while (sflds && sflds->offset == oldoffset)
+          while (!resolved && sflds && sflds->offset == oldoffset)
             {
               /* FIXME: this breaks bug-1981238 (initialNoPad) */
               DBG_MSG ("WARNING: skip holes disabled");
@@ -1983,6 +1984,7 @@ pic14_printIval (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oB
       if (IS_AGGREGATE (type))
         {
           ilist = newiList (INIT_DEEP, NULL);   /* init w/ {} */
+          ilist->designatorsChecked = INITIALISER_RESOLVED;
         }
       else
         {

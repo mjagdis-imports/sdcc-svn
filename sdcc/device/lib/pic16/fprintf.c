@@ -2,6 +2,7 @@
    fprintf.c
 
    Copyright (C) 2005, Vangelis Rokas <vrokas AT otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -37,6 +38,7 @@ extern void io_str (char *);
 int
 fprintf (FILE *stream, const char *fmt, ...)
 {
+  int i;
   va_list ap;
 
 #if _DEBUG
@@ -46,5 +48,7 @@ fprintf (FILE *stream, const char *fmt, ...)
 #endif
 
   va_start (ap, fmt);
-  return vfprintf (stream, fmt, ap);
+  i = vfprintf (stream, fmt, ap);
+  va_end (ap);
+  return i;
 }

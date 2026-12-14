@@ -316,7 +316,7 @@ enum {
   E_EMPTY_INIT_UNKNOWN_SIZE     = 286, /* array of unknown size cannnot be initialized by an empty initializer */
   E_VLA_TYPE_C99                = 287, /* variable length array type requires ISO C99 or later */
   E_VLA_OBJECT                  = 288, /* object of variable length array type not supported */
-  E_VLA_SCOPE                   = 289, /* variable length array declarators must have function prototype scope or block scope */
+  E_VLA_SCOPE                   = 289, /* variably modified type not allowed at file scope */
   E_VLA_INIT                    = 290, /* variable length arrays can be initialized by empty initalizers only */
   W_ENUM_INT_RANGE_C23          = 291, /* enumeration constant outside the range of int requires ISO C23 or later */
   E_Z88DK_CALLEE_VARARG         = 292, /* __z88dk_callee with variable arguments not supported */
@@ -371,7 +371,7 @@ enum {
   W_INSECURE_ID                 = 341, // insecure identifier not compliant with UTS #39
   E_CONSTEXPR_WITHOUT_INIT      = 342, // constexpr declaration without initialization
   E_CONSTEXPR_RANGE_PRECISION   = 343, // type of constexpr declaration has insufficient range or precision
-  E_CONSTEXPR_INVALID_QUAL      = 344, // object of constexpr type cannot be atomic, variably modified, volatile or restrict qualified
+  E_CONSTEXPR_INVALID_QUAL      = 344, // constexpr object or one of its members cannot be atomic, variably modified, volatile or restrict qualified
   W_STATIC_ARRAY_PARAM_LENGTH   = 345, // argument for [static] array parameter is not of sufficient length
   W_INVALID_PTR_DEREF           = 346, // possibly invalid pointer dereferenced or array index out of bounds - see also W_IDX_OUT_OF_BOUNDS (for cases where we know exact index and bound)
   W_PARAM_FWD_DECL              = 347, // parameter forward declaration not allowed in ISO C
@@ -408,6 +408,12 @@ enum {
   E_CONSTEXPR_INTEGER          = 377, // constexpr integer requires integer constant expression
   W_NULL_TO_NONOPTIONAL        = 378, // null pointer constant converted to a pointer whose referenced type is not '_Optional'-qualified
 
+  E_ARRAY_INCOMPLETE_ELEMENT    = 379, // array element has incomplete type
+  E_ARRAY_FUNCTION_ELEMENT      = 380, // array element has function type
+  E_SCALAR_DESIGNATOR          = 381, // designator not permitted in scalar initialiser
+  E_VLA_COMPOUND_LITERAL       = 382, // compound literal cannot have variable length array type
+  E_VMT_LINKAGE                 = 383, // identifier with linkage cannot have variably modified type
+  E_VMT_MEMBER                  = 384, // structure or union member cannot have variably modified type
   // If you get a merge conflict here, some #pragma disable_warning in support/valdiag and support/regression will likely need to be adapted to the resolution. Check there!
 
   // don't touch this!

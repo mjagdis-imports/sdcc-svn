@@ -145,25 +145,21 @@ int *foxton(_Optional int *poi)
 // a diagnostic message for the expression pof(), because of the optional-qualified referenced
 // type and unconstrained value of pof:
 #ifdef TEST8
-#if 0 // BUG
 void anna(_Optional typeof(void (void)) *pof)
 {
-  pof(); // recommended diagnostic /* IGNORE */ // BUG, should be warning!
+  pof(); // recommended diagnostic /* WARNING */
 }
-#endif
 #endif
 
 // EXAMPLE 2 No diagnostic message is recommended for the expression pof(), despite the
 // optional-qualified referenced type and unconstrained value of pof, because the operand of
 // typeof is not evaluated:
 #ifdef TEST9
-#if 0 // BUG
 int *barton(_Optional typeof(int (void)) *pof)
 {
   static typeof(pof()) retval;
   return &retval;
 }
-#endif
 #endif
 
 // EXAMPLE 1 The expression pos->i has type _Optional int because pos is a pointer to a
@@ -613,8 +609,8 @@ _Optional int oi; // constraint violation /* ERROR */
 
 // function declarations
 const typeof(int (float)) cfri;     // undefined behavior /* IGNORE */
-volatile typeof(int (float)) vfri;  // undefined behavior
-_Optional typeof(int (float)) ofri; // constraint violation // compilation already stops two lines above here, so we never get to emit a diagnostic for this line
+volatile typeof(int (float)) vfri;  // undefined behavior /* IGNORE */
+_Optional typeof(int (float)) ofri; // constraint violation /* ERROR */
 
 // typedef declares neither an object nor a function
 typedef _Optional int TOI;                   // valid
@@ -636,7 +632,7 @@ struct SPO {
   TAOI *paoi; // pointer to array of optional int
   _Optional int (*paoi2)[10]; // as above
   _Optional TAI *poai; // pointer to optional array of int
-  _Optional typeof(int (void)) *pofri; // ptr to optional fn /* IGNORE */ // bug - incomplete support
+  _Optional typeof(int (void)) *pofri; // ptr to optional fn
 };
 
 // valid: pointer to optional structure
@@ -644,15 +640,18 @@ _Optional struct { int i; } *pos;
 
 // constraint violation: member type is optional-qualified
 struct SO {
-  _Optional int oi; // bug - we never make it here due to running into bug above
-  TOI oi2;
-  TAOI aoi; // array of optional int
-  _Optional int aoi2[10]; // as above
-  _Optional TAI oai; // optional array of int
+  _Optional int oi; /* ERROR */
+  TOI oi2; /* ERROR */
+  TAOI aoi; /* ERROR */ // array of optional int
+  _Optional int aoi2[10]; /* ERROR */ // as above
+  _Optional TAI oai; /* ERROR */ // optional array of int
 };
 
 // constraint violation: member type is optional-qualified
-struct { _Optional int oi; } *pso;
+struct
+{
+  _Optional int oi; /* ERROR */
+} *pso;
 #endif
 
 // EXAMPLE 1 The following snippet illustrates the result of applying the typeof operators to a
@@ -672,29 +671,26 @@ static_assert(_Generic(pi, int *: 1, default: 0));
 // ensure that the replacement list expands to a syntactically valid sequence of tokens if invoked
 // with a type name that is not a type specifier, such as int [10]:
 #ifdef TEST38
-#if 0 // Incomplete support for _Optional for function types.
 #define DECL_PTR(T, N) \
   static typeof (T) *N; \
   void set_##N (typeof (T) *arg_##N) { N = arg_##N; } \
   typeof (T) *get_##N (void) { return N; }
 
-DECL_PTR(int (double), round) // type "int (*)(double)"
+// Ignore SDCC's warning that double uses float precision.
+DECL_PTR(int (double), round) // type "int (*)(double)" /* IGNORE */
 DECL_PTR(_Optional int, opt_limit) // type "_Optional int *"
-#endif
 #endif
 
 // EXAMPLE 3 The typeof operators can be used to declare a pointer to an optional-qualified
 // function type, but not to declare an optional-qualified function type:
 #ifdef TEST39
-#if 0 // Incomplete support for _Optional for function types.
 // valid: referenced type is qualified
 _Optional typeof(int (float)) *pofri;
 _Optional typeof_unqual(int (float)) *pofri2;
 
 // constraint violation: function type is optional-qualified
-_Optional typeof(int (float)) ofri;
-_Optional typeof_unqual(int (float)) ofri2;
-#endif
+_Optional typeof(int (float)) ofri; /* ERROR */
+_Optional typeof_unqual(int (float)) ofri2; /* ERROR */
 #endif
 
 // EXAMPLE 4 A function-like macro is defined that removes only the _Optional qualifier from
@@ -1346,7 +1342,7 @@ _Optional TAAI oaai; // as above /* ERROR */
 // valid: referenced type of pointer is optional-qualified
 void fpoi( _Optional int *poi);
 void fpaaoi(_Optional int (*paaoi)[2][3]);
-void fpofri(_Optional typeof(int (float)) *pofri); /* IGNORE */ // TODO: Implement!
+void fpofri(_Optional typeof(int (float)) *pofri);
 
 // valid after adjustment to pointer-to-array type
 void faaoi(_Optional int aaoi[2][3]);
@@ -1361,9 +1357,9 @@ static_assert(_Generic(fofri,
               default:0));
 
 // constraint violation: parameter type is optional-qualified
-void foi(_Optional int oi); // TODO: error, but we currently never get here due to stopping at bug above.
-void fopi(int *_Optional opi); // TODO: error, but we currently never get here due to stopping at bug above.
-void fopaai(int (*_Optional opaai)[2][3]); // TODO: error, but we currently never get here due to stopping at bug above.
+void foi(_Optional int oi); /* ERROR */
+void fopi(int *_Optional opi); /* ERROR */
+void fopaai(int (*_Optional opaai)[2][3]); /* ERROR */
 #endif
 
 // EXAMPLE 2 The following declarations of an identifier for a function are valid because the
@@ -1386,7 +1382,7 @@ static_assert(_Generic(roundup, int (*)(float): 1, default: 0));
 #ifdef TEST72
 _Optional int *frpoi(float);
 _Optional int (*frpaoi(void))[10];
-_Optional typeof(int (void)) *frpofri(void); /* IGNORE */ // TODO: Implement!
+_Optional typeof(int (void)) *frpofri(void);
 #endif
 
 // EXAMPLE 4 The value of poi is either a null pointer or it points to the first element of an array
@@ -1419,9 +1415,18 @@ int galileo(_Optional int aoi[1])
   return aoi[0]; // recommended diagnostic /* WARNING */
 }
 
-int gold(_Optional typeof(int (float)) ofri) /* IGNORE */ // TODO: Implement!
+/* Use a named function type to attach __reentrant where indirect calls
+   require it; SDCC cannot attach it to an abstract function type name. */
+#if __has_reentrant || defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || \
+    defined(__SDCC_pdk15)
+typedef int GoldFunction(float) __reentrant;
+#else
+typedef int GoldFunction(float);
+#endif
+
+int gold(_Optional typeof(GoldFunction) ofri)
 {
-  return ofri(3.14); // recommended diagnostic // TODO: warning, but we currently never get here due to bug above.
+  return ofri(3.14); /* WARNING */
 }
 #endif
 

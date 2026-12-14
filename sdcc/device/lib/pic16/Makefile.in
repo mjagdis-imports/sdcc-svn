@@ -18,7 +18,7 @@ LIB		= pic16.lib
 SDAR		= @GPLIB@
 
 ASFLAGS = -DHAVE_CONFIG -I$(srcdir) -I$(INCDIR)/pic16 \
-	-I$(top_srcdir)/device/non-free/include/pic16 
+	-I$(top_srcdir)/device/non-free/include/pic16 -p18f452
 #-p18f1718
 
 PORT_SDCC = $(COMMON_SDCC) \
@@ -50,6 +50,7 @@ PORT_SDCC = $(COMMON_SDCC) \
   eeprom16_write \
   eeprom8_write \
   gptrload \
+  stack \
   _mulschar \
   _muluchar
 
@@ -76,6 +77,7 @@ PORT_LIBC = \
   errno \
   free \
   gets \
+  heap \
   imaxabs \
   isalnum \
   isalpha \
@@ -95,7 +97,6 @@ PORT_LIBC = \
   ldiv \
   llabs \
   lldiv \
-  ltoa \
   malloc \
   mblen \
   mbrlen \
@@ -112,7 +113,6 @@ PORT_LIBC = \
   memcmp \
   __memcpy \
   memcpy \
-  memmisc \
   memmove \
   memset \
   memset_explicit \
@@ -124,6 +124,7 @@ PORT_LIBC = \
   setjmp \
   sprintf \
   __stdc_bit_ceilull \
+  __stdc_bit_floorull \
   __stdc_bit_width \
   __stdc_count_ones \
   __stdc_first_leading_one \
@@ -164,6 +165,8 @@ PORT_LIBC = \
   strmusart \
   strmputchar \
   streams \
+  tolower \
+  toupper \
   uabs \
   ulabs \
   ullabs \

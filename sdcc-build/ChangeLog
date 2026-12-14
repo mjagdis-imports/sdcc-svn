@@ -1,3 +1,8 @@
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdcc-build/lib/variables.mk:
+	  Include huc6280 port in regression testing.
+
 2026-10-05 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* lib/bootstrap.mk: adapted for rename of sdas COPYING3 to gpl3.txt

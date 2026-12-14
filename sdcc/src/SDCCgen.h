@@ -41,7 +41,7 @@ typedef struct lineElem_s
 {
   char *line;
   iCode *ic;
-  unsigned int isInline:1;
+  unsigned int isInline:1;  // Is an inline asm line that needs to be preserved literally.
   unsigned int isComment:1;
   unsigned int isDebug:1;
   unsigned int isLabel:1;

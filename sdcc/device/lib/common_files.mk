@@ -184,6 +184,7 @@ COMMON_LIBC = \
   setjmp \
   sprintf \
   __stdc_bit_ceilull \
+  __stdc_bit_floorull \
   __stdc_bit_width \
   __stdc_count_ones \
   __stdc_first_leading_one \

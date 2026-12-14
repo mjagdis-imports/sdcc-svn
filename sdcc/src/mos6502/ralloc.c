@@ -63,7 +63,7 @@ reg_info m6502_regs[] =
 /* Shared with gen.c */
 int m6502_ptrRegReq;             /* one byte pointer register required */
 
-int m6502_nRegs = sizeof(m6502_regs)/sizeof(reg_info);
+int m6502_nRegs = NELEM (m6502_regs);
 
 reg_info *m6502_reg_a;
 reg_info *m6502_reg_x;

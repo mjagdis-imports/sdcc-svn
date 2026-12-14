@@ -38,6 +38,9 @@ test_sfr (void)
   SFR_32 = 0x12345678;
   SFR_32 -= 0x02040608;
   ASSERT (SFR_32 == 0x10305070);
+#if 0 // bug #4070
+  ASSERT (SFR_16 == 0x1030);
+#endif
 #endif
 }
 

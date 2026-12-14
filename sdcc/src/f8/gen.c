@@ -1404,10 +1404,10 @@ aopOp (operand *op, const iCode *ic, bool result)
   /* Rematerialize symbols where all bytes are spilt. */
   if (sym->remat && (sym->isspilt || regalloc_dry_run))
     {
-      bool completely_spilt = TRUE;
+      bool completely_spilt = true;
       for (int i = 0; i < getSize (sym->type); i++)
         if (sym->regs[i])
-          completely_spilt = FALSE;
+          completely_spilt = false;
       if (completely_spilt)
         {
           op->aop = aopForRemat (sym);
@@ -1427,8 +1427,8 @@ aopOp (operand *op, const iCode *ic, bool result)
 
   /* None of the above, which only leaves temporaries. */
   { 
-    bool completely_in_regs = TRUE;
-    bool completely_on_stack = TRUE;
+    bool completely_in_regs = true;
+    bool completely_on_stack = true;
     asmop *aop = newAsmop (AOP_REGSTK);
 
     aop->size = getSize (operandType (op));
@@ -1441,7 +1441,7 @@ aopOp (operand *op, const iCode *ic, bool result)
         aop->aopu.bytes[i].in_reg = !!sym->regs[i];
         if (sym->regs[i])
           {
-            completely_on_stack = FALSE;
+            completely_on_stack = false;
             aop->aopu.bytes[i].byteu.reg = sym->regs[i];
             aop->regs[sym->regs[i]->rIdx] = i;
           }

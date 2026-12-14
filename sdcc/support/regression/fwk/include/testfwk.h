@@ -91,13 +91,13 @@ void __printf(const char *szFormat, ...);
 #endif
 
 #if defined(SDCC_PDK)
-//# define __data // data is implemented for pdk
 # define __idata
 # define __pdata
 # define __xdata
-# define __code // TODO: __code will be supported in the future.
+# define __code    // TODO: __code should be supported in the future.
 # define __near
 # define __far
+#define __critical // TODO: __critical should be supported in the future.
 #endif
 
 #if defined(PORT_HOST)

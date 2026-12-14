@@ -30,21 +30,9 @@
 #include <string.h>
 #include <stdint.h>
 
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-#define HEAPSPACE __xdata
-#elif defined(__SDCC_pdk13) || defined(__SDCC_pdk14) || defined(__SDCC_pdk15)
-#define HEAPSPACE __near
-#else
-#define HEAPSPACE
-#endif
-
-#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_ds400)
-void HEAPSPACE *calloc (size_t nmemb, size_t size)
-#else
-void *calloc (size_t nmemb, size_t size)
-#endif
+void _MALLOC_SPEC *calloc (size_t nmemb, size_t size)
 {
-	void HEAPSPACE *ptr;
+	void _MALLOC_SPEC *ptr;
 
 	unsigned long msize = (unsigned long)nmemb * (unsigned long)size;
 

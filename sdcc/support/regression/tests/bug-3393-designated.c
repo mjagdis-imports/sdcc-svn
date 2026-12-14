@@ -123,9 +123,10 @@ testDesignatedUnionObject (void)
       {
 	      union U v = {.c = 5};
 
+	      /* For v and gc, only c is selected. Any zero fill past it
+	         is a property of the representation, not initialisation
+	         of y or w in the inactive alternative. */
 	      ASSERT (v.c == 5);
-	      ASSERT (v.y == 0);
-	      ASSERT (v.w == 0);
       }
 
       ASSERT (gu.x == 0);       /* held 8: the 8 landed at offset 0 */
@@ -133,8 +134,6 @@ testDesignatedUnionObject (void)
       ASSERT (gu.w == 0);
 
       ASSERT (gc.c == 5);
-      ASSERT (gc.y == 0);
-      ASSERT (gc.w == 0);
 }
 
 /* An anonymous union nested inside an alternative of another one. Flattening
@@ -181,27 +180,9 @@ testDesignatedNestedUnion (void)
       ASSERT (v.u == 0);
       ASSERT (v.z == 4);
 
-      /* At file scope the object is built by printIvalStruct() instead, on
-         the targets that emit an initialized global as a data image. That
-         walks the flat member list too, and takes a run of members promoted
-         out of an anonymous union for a whole union; under nesting the run
-         is only part of one, so the designated alternative goes unrecognized
-         and its value is dropped. The image reads 01 00 00 00 04 where
-         01 00 09 00 04 is right. The members outside the union are placed
-         correctly either way, so they are checked here. */
       ASSERT (gt.a == 1);
       ASSERT (gt.z == 4);
-#if 0 /* still fails wherever an initialized global becomes a data image -
-         z80, stm8 and hc08 among others. The targets that generate code for
-         one instead, mcs51 and pdk14 among them, already get this right, so
-         the checks are compiled out rather than excluded per port.
-         Not addressed here: it predates this series, and the union's extent
-         cannot be recovered from the flat list at all - y sits at the byte
-         where the first alternative ends, so no scan over member offsets can
-         tell that it belongs to the union. Fixing it means letting the
-         initializer walk see the nesting the flattening discards. */
       ASSERT (gt.t == 9);
       ASSERT (gt.s == 0);
       ASSERT (gt.u == 0);
-#endif
 }

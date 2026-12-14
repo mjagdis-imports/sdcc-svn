@@ -731,7 +731,7 @@ updateOpRW (asmLineNode *aln, const char *op_in, const char *optype)
   if (bit_sep && bit_sep[1] >= '0' && bit_sep[1] <= '7')
     bit = bit_sep[1] - '0';
   opdat = bsearch (op, mcs51operandDataTable,
-                   sizeof(mcs51operandDataTable)/sizeof(mcs51operanddata),
+                   NELEM (mcs51operandDataTable),
                    sizeof(mcs51operanddata), mcs51operandCompare);
 
   if (opdat && strchr(optype, 'r'))
@@ -866,7 +866,7 @@ asmLineNodeFromLineNode (lineNode *ln)
   int opsize;
   const char *p;
   char inst[8];
-  mcs51opcodedata *opdat;
+  const mcs51opcodedata *opdat;
   bool op_ignore_case;
 
   p = ln->line;
@@ -884,7 +884,9 @@ asmLineNodeFromLineNode (lineNode *ln)
     }
   *op = '\0';
 
-  if (*p == ';' || *p == ':' || *p == '=')
+  /* a label, an assignment, or a comment without an instruction.
+     In "nop; text" the comment follows the mnemonic directly.  */
+  if (*p == ':' || *p == '=' || (*p == ';' && !*inst))
     return aln;
 
   p = skip_spaces (p);
@@ -922,7 +924,7 @@ asmLineNodeFromLineNode (lineNode *ln)
   aln->regsWritten = newBitVect (END_IDX);
 
   opdat = bsearch (inst, mcs51opcodeDataTable,
-                   sizeof(mcs51opcodeDataTable)/sizeof(mcs51opcodedata),
+                   NELEM (mcs51opcodeDataTable),
                    sizeof(mcs51opcodedata), mcs51opcodeCompare);
 
   if (opdat)

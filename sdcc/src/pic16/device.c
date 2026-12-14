@@ -160,6 +160,22 @@ symCompare (const void *a, const void *b)
   return (strcmp ((*i)->rname, (*j)->rname));
 }
 
+extern set *rel_idataSymSet;
+
+/* A tentative definition used before its initializer may also be present
+   in the direct register list. Its initialized definition owns the storage. */
+static bool
+pic16_hasRelIsectionDefinition (const char *name)
+{
+  symbol *sym;
+
+  for (sym = setFirstItem (rel_idataSymSet); sym; sym = setNextItem (rel_idataSymSet))
+    if (sym->ival && !strcmp (sym->rname, name))
+      return true;
+
+  return false;
+}
+
 void
 pic16_dump_usection (FILE *of, set *section, int fix)
 {
@@ -201,12 +217,16 @@ pic16_dump_usection (FILE *of, set *section, int fix)
       fprintf (of, "\n\n\tudata\n");
       for (r = setFirstItem (section); r; r = setNextItem (section))
         {
+          if (pic16_hasRelIsectionDefinition (r->name))
+            continue;
           fprintf (of, "%s\tres\t%d\n", r->name, r->size);
           statistics.udsize += r->size;
         } // for
 #else
       for (r = setFirstItem (section); r; r = setNextItem (section))
         {
+          if (pic16_hasRelIsectionDefinition (r->name))
+            continue;
           //fprintf (of, "\nudata_%s_%s\tudata\n", moduleName, r->name);
           fprintf (of, "\nudata_%s_%u\tudata\n", moduleName, usection_no++);
           fprintf (of, "%s\tres\t%d\n", r->name, r->size);

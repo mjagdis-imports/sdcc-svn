@@ -9,6 +9,9 @@ unsigned char effect_y_line;
 #if defined(__SDCC_sm83)
 volatile __sfr __at(0xff02) reg_SCY;
 volatile __sfr __at(0xff04) reg_LY;
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+volatile __sfr __at(0x182) reg_SCY;
+volatile __sfr __at(0x184) reg_LY;
 #elif defined(__SDCC_mcs51) || defined(__SDCC_ds390)
 volatile __sfr __at(0x82) reg_SCY;
 volatile __sfr __at(0x84) reg_LY;

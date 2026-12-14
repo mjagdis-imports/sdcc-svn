@@ -29,7 +29,7 @@
 
 #include <string.h>
 
-void *memset_explcit (void *s, int c, size_t n)
+void *memset_explcit (void *s, STD_STRING_TYPE c, size_t n)
 {
   return(memset(s, c, n));
 }

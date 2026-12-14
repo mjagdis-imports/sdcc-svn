@@ -2,6 +2,7 @@
    sprintf.c
 
    Copyright (C) 2005, Vangelis Rokas <vrokas AT otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,14 +31,15 @@
 #include <stdio.h>
 
 int
-sprintf (char *ebuf, char *fmt, ...)
+sprintf (char *str, const char *fmt, ...)
 {
-  unsigned int i;
+  int i;
   va_list ap;
 
   va_start (ap, fmt);
-  i = vfprintf ((FILE *) ebuf, fmt, ap);
-  ebuf[i] = '\0';
+  i = vfprintf ((FILE *) str, fmt, ap);
+  str[i] = '\0';
+  va_end (ap);
 
   return i;
 }

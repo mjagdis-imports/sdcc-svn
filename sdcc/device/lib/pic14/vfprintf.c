@@ -401,9 +401,9 @@ vfprintf (FILE *stream, const char *fmt, va_list ap)
 #elif defined(FLOAT_PLACEHOLDER)
       else if (flags & _FLOAT)
         {
+          str = (char*)"<NO FLOAT>";
           /* read but ignore the argument */
           f = va_arg (ap, float);
-          str = (char*)"<NO FLOAT>";
 #ifdef PRECISION
           precision = _UNSET;
 #endif /* PRECISION */

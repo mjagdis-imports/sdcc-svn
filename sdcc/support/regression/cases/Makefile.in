@@ -877,6 +877,15 @@ m4_%.c: $(TESTS_DIR)/%.m4
 	@$(PYTHON) $(MAKE_DRV) $*.m4c $@
 	@touch $@
 
+# MSYS path conversion does not apply to paths embedded in generated C.
+define emit_test_source_include
+	@test_source="$<"; \
+	if test -n "$$MSYSTEM" && command -v cygpath >/dev/null 2>&1; then \
+	  test_source=$$(cygpath -am "$$test_source") || exit 1; \
+	fi; \
+	printf '#include "%s"\n' "$$test_source" >> "$@"
+endef
+
 qct_%.c: $(QC_TESTS_DIR)/%.c Makefile
 	@echo '#include <testfwk.h>' > $@
 	@echo '#ifdef __SDCC' >> $@
@@ -891,7 +900,7 @@ qct_%.c: $(QC_TESTS_DIR)/%.c Makefile
 	@printf '#define MAINARGS' >> $@
 	@(grep -q main.*argv $< && echo " 0, 0" || \
 	 (grep -q main.*argc $< && echo " 0" || echo )) >> $@
-	@echo '#include "$<"' >> $@
+	$(emit_test_source_include)
 	@printf 'void __runSuite(void) { __prints("Running main\\n"); ASSERT(!main_(MAINARGS)); }' >> $@
 	@echo >> $@
 
@@ -912,7 +921,7 @@ tcc_%.c: $(TCC_TESTS_DIR)/%.c Makefile
 # non-standard __FUNCTION__
 	@grep -q __FUNCTION__ $< && echo "#define __FUNCTION__ __func__" >> $@ || :
 	@grep -q tcc_backtrace $< && echo "#define tcc_backtrace printf" >> $@ || :
-	@echo '#include "$<"' >> $@
+	$(emit_test_source_include)
 	@echo '#undef abort' >> $@ # yikes, 77_push_pop_macro.c
 
 	@echo '#ifdef __SDCC' >> $@
@@ -954,7 +963,7 @@ gte_%.c: $(GTE_TESTS_DIR)/%.c Makefile
 	@(grep -q main.*argv $< && echo " 0, 0" || \
 	 (grep -q main.*argc $< && echo " 0" || echo )) >> $@
 
-	@echo '#include "$<"' >> $@
+	$(emit_test_source_include)
 	@printf 'void __runSuite(void) { __prints("Running main\\n");' >> $@
 	@grep -q exit $< && echo 'if(!setjmp(after_main))' >> $@ || :
 	@printf 'main_(MAINARGS); }\n' >> $@

@@ -88,7 +88,7 @@ AC_CHECK_LIB(":libu8ident.a",u8ident_init)
 AC_LANG_PUSH([C++])
 AC_CHECK_HEADERS(treedec/combinations.hpp,,AC_MSG_NOTICE([[treedec library missing, falling back to Thorup.]]))
 AC_CHECK_HEADERS(gala/graph.h)
-AC_CHECK_HEADERS(boost/graph/adjacency_list.hpp,,AC_MSG_ERROR([[boost library not found (boost/graph/adjacency_list.hpp).]]))
+AC_CHECK_HEADERS(boost/graph/adjacency_list.hpp boost/icl/interval_set.hpp,,AC_MSG_ERROR([[boost library not found (boost/graph/adjacency_list.hpp boost/icl/interval_set.hpp).]]))
 AC_LANG_POP([C++])
 
 AC_ARG_WITH([ccache],

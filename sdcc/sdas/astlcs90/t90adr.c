@@ -50,8 +50,7 @@
  */
 
 int
-addr(esp)
-struct expr *esp;
+addr(struct expr *esp)
 {
   int c, mode, indx;
 
@@ -201,8 +200,7 @@ admode(struct adsym *sp)
  *      srch --- does string match ?
  */
 int
-srch(str)
-char *str;
+srch(char *str)
 {
   char *ptr;
   ptr = ip;

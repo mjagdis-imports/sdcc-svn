@@ -2083,7 +2083,6 @@ killiCode (eBBlock **ebbs, int i, int count, iCode *ic)
             prereqv->reqv = newreqv;
         }
     }
-  ic->result = NULL;
 
   if (volLeft || volRight)
     {
@@ -2095,11 +2094,13 @@ killiCode (eBBlock **ebbs, int i, int count, iCode *ic)
         ic->left = NULL;
       if (!volRight)
         ic->right = NULL;
+      ic->result = NULL;
     }
   else
     {
       /* nothing is volatile, eliminate the iCode */
       unsetDefsAndUses (ic);
+      ic->result = NULL;
       remiCodeFromeBBlock (ebbs[i], ic);
       /* for the left & right remove the usage */
       if (IS_SYMOP (ic->left) && OP_SYMBOL (ic->left)->isstrlit)
@@ -3994,6 +3995,8 @@ eBBlockFromiCode (iCode *ic)
       loops = createLoopRegions (ebbi);
       computeDataFlow (ebbi);
       killDeadCode (ebbi, true);
+      if(!TARGET_IS_DS390) // Looks like doing cse here triggers some ds390 backend bug #436.
+        cseAllBlocks (ebbi, false); // generalized constant propagation might have proven some operands to be constant, redo GCSE for the algebraic optimisations.
       if (options.dump_i_code)
         dumpEbbsToFileExt (DUMP_GENCONSTPROP1, ebbi);
     }

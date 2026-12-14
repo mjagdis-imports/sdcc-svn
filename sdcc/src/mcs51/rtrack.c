@@ -291,7 +291,7 @@ bool _mcs51_rtrackUpdate (const char *line)
 
           if (0 <= regIdx)
             {
-              char *argument = strstr (line, ",") + 1;
+              const char *argument = strstr (line, ",") + 1;
               char *s;
               int value;
 
@@ -408,7 +408,7 @@ bool _mcs51_rtrackUpdate (const char *line)
                                        regs8051[DPL_IDX].rtrack.value;
                   unsigned int i;
 
-                  for (i = 0; i < sizeof (reachable) / sizeof (reachable[0]); i++)
+                  for (i = 0; i < NELEM (reachable); i++)
                     {
                       if (dptr + reachable[i].offset == value)
                         {
@@ -496,7 +496,7 @@ bool _mcs51_rtrackUpdate (const char *line)
       if (!strncmp (line, "mov\t_", 5) ||
           !strncmp (line, "mov\t(", 5))
         {
-          char* argument = strstr (line, ",") + 1;
+          const char* argument = strstr (line, ",") + 1;
 
           if (argument && !strncmp (argument, "#0x", 3))
             {
@@ -628,7 +628,7 @@ bool _mcs51_rtrackUpdate (const char *line)
       int regIdx = mcs51_regname_to_idx (line + 5);
       if (0 <= regIdx)
         {
-          char *argument = strstr (line, ",") + 1;
+          const char *argument = strstr (line, ",") + 1;
           char *s;
           int value;
 

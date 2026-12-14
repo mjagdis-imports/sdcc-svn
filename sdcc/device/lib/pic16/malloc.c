@@ -2,6 +2,7 @@
    malloc.c - dynamic memory allocation
 
    Copyright (C) 2004, Vangelis Rokas <vrokas at otenet.gr>
+   Copyright (C) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -26,94 +27,100 @@
    might be covered by the GNU General Public License.
 -------------------------------------------------------------------------*/
 
+#include <stdlib.h>
 #include <malloc.h>
+#include <string.h>
 
-/* this is an external pointer to HEAP. It should be defined in
- * the user's program, or it can be a symbol created by linker */
-extern unsigned char _MALLOC_SPEC *heap;
+extern char _MALLOC_SPEC __sdcc_heap[];
+extern const unsigned int __sdcc_heap_size;
 
-unsigned char _MALLOC_SPEC *malloc(unsigned char len)
+void _MALLOC_SPEC *malloc (size_t size)
 {
-  _malloc_rec _MALLOC_SPEC *pHeap;			/* pointer to block header */
-  _malloc_rec _MALLOC_SPEC *temp;
-  unsigned char bLen, eLen;			/* size of block  */
-#if MALLOC_MAX_FIRST
-  unsigned char pass=1;
-#endif
+    return __sdcc_alloc (NULL, size);
+}
 
-    if(len >= MAX_BLOCK_SIZE)
-      goto do_end;
+void __sdcc_heap_init()
+{
+  _malloc_rec _MALLOC_SPEC *head;
+  size_t used_size = 0;
+  size_t block_size;
+  size_t heap_size;
 
-    pHeap = (_malloc_rec _MALLOC_SPEC *)&heap;
+  head = (_malloc_rec _MALLOC_SPEC *)__sdcc_heap;
+  /* we need one byte as the end of block list marker */
+  heap_size=__sdcc_heap_size-1;
 
-    while(1) {
-      bLen = pHeap->bits.count;
-      
-      /* if datum is zero, then last block, return NULL */
-      if(pHeap->datum == 0) {
-#if !MALLOC_MAX_FIRST
-        goto do_end;
-#else
-        if(!pass)
-          goto do_end;
-        
-        /* in the first pass, we search for blocks that have
-         * the requested size, in the second pass, try to merge
-         * adjacent blocks to 'make' the requested block */
-        pHeap = (_malloc_rec _MALLOC_SPEC *)&heap;
-        pass--;
-        continue;
-#endif
-      }
+  while (used_size < heap_size)
+    {
+      /* a guess of the next block size */
+      block_size = (heap_size - used_size); /* thus: block_size > 0 */
+      if (block_size > MAX_BLOCK_SIZE)
+        block_size = MAX_BLOCK_SIZE;
 
-      /* if current block is allocated then proceed to next */
-      if(pHeap->bits.alloc)
-        goto do_continue;
+      /* now we can create the block */
+      head->datum = block_size;
+      head = NEXTREC(head);
 
-		
-      /* current block is not allocated, try to allocate */
-			
-      /* if current block is not enough for allocation, then proceed to next */
-      if(bLen <= len) {
-
-#if MALLOC_MAX_FIRST
-        /* if we are in the first pass, check next block */
-        if(pass)
-          goto do_continue;
-
-        /* otherwise try merge */
-#endif
-
-        temp = _mergeHeapBlock(pHeap, len);
-        
-        if(!temp)
-          /* otherwise proceed with next block */
-          goto do_continue;
-
-        //pHeap = temp; /* temp == pHeap */
-        bLen = pHeap->bits.count;
-      }
-
-      /* current block is enough to hold the new block */
-
-      /* allocate by filling the fields */
-      eLen = (len+1);
-      pHeap->datum = 0x80 | eLen;
-
-      if(bLen > eLen) {
-        /* if current block size is greater than the requested one,
-         * create a new empty block at the end of the newly allocated */
-        temp = (_malloc_rec _MALLOC_SPEC *)((unsigned int)pHeap + eLen);
-        temp->datum = (bLen - eLen);
-      }
-
-      return ((unsigned char _MALLOC_SPEC *)((unsigned int)pHeap + 1));
-
-do_continue:
-      pHeap = (_malloc_rec _MALLOC_SPEC *)((unsigned int)pHeap + bLen);
+      used_size += block_size;
     }
 
-do_end:
-  return ((unsigned char _MALLOC_SPEC *)0);
-
+    /* mark end of block list */
+    head->datum = 0;
 }
+
+/* try to allocate a block from the heap of at least size bytes,
+ * merging adjacent blocks if necessary.
+ * if ptr is not NULL, it may be included into the merged blocks.
+ */
+void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size)
+{
+    _malloc_rec _MALLOC_SPEC *current_head, *next_head, *realloc_head;
+    size_t block_size;
+
+  if(__sdcc_heap[0]==0)
+    __sdcc_heap_init();
+
+  if (size >= MAX_BLOCK_SIZE)
+    return ((void _MALLOC_SPEC *)NULL);
+
+  if (ptr)
+    realloc_head = PTR2REC(ptr);
+  else
+    realloc_head = NULL;
+
+  current_head = next_head = (_malloc_rec _MALLOC_SPEC *)__sdcc_heap;
+  block_size = 0;
+  size++;
+  while (next_head->datum != 0)
+    {
+      if (next_head->bits.alloc == 0 || next_head == realloc_head)
+        {
+          block_size += next_head->bits.count;
+          if (block_size >= size)
+            {
+              /* block found */
+              if (realloc_head)
+                {
+                  memmove (REC2PTR(current_head), ptr, realloc_head->bits.count - 1);
+                  if (next_head != realloc_head)
+                    realloc_head->bits.alloc = 0;
+                }
+              current_head->datum = ALLOC_FLAG + size;
+              if (block_size > size)
+                {
+                  next_head = NEXTREC(current_head);
+                  next_head->datum = block_size - size;
+                }
+              return REC2PTR(current_head);
+            }
+          next_head = NEXTREC(next_head);
+        }
+      else
+        {
+          current_head = next_head = NEXTREC(next_head);
+          block_size = 0;
+        }
+    }
+  return ((void _MALLOC_SPEC *)NULL);
+}
+

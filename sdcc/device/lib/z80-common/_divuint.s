@@ -1,5 +1,5 @@
 ;--------------------------------------------------------------------------
-;  divunsigned.s
+;  divuint.s
 ;
 ;  Copyright (C) 2000-2021, Michael Hope, Philipp Klaus Krause, Marco Bodrato
 ;
@@ -34,18 +34,6 @@
 .area   _CODE
 
 .globl	___divuint
-.globl	___divuchar
-
-
-___divuchar:
-	ld	e, l
-	ld	l, a
-
-        ;; Fall through
-___divu8::
-        ld      h,#0x00
-        ld      d,h
-        ; Fall through to ___divu16
 
         ;; unsigned 16-bit division
         ;;

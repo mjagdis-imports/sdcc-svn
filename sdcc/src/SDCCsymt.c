@@ -350,6 +350,7 @@ newSymbol (const char *name, long scope)
   sym->level = scope;           /* set the level */
   sym->block = currBlockno;
   sym->seqPoint = seqPointNo;
+  sym->flexArrayLength = 0;
   sym->lineDef = lexLineno;     /* set the line number */
   sym->fileDef = lexFilename;
   sym->for_newralloc = 0;
@@ -1531,6 +1532,44 @@ arraySizes (sym_link *type, const char *name)
 }
 
 /*------------------------------------------------------------------*/
+/* hasVariableArrayBound - check one resolved array dimension        */
+/*------------------------------------------------------------------*/
+static bool
+hasVariableArrayBound (const sym_link *type)
+{
+  return (IS_ARRAY (type) && DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_KNOWN_CONST &&
+          DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_UNKNOWN);
+}
+
+/*------------------------------------------------------------------*/
+/* isVariablyModifiedType - look for a VLA in the type chain        */
+/*------------------------------------------------------------------*/
+static bool
+isVariablyModifiedType (const sym_link *type)
+{
+  for (; IS_DECL (type); type = type->next)
+    if (hasVariableArrayBound (type))
+      return true;
+
+  return false;
+}
+
+/*------------------------------------------------------------------*/
+/* isVariableLengthArrayType - check the resolved array dimensions   */
+/*------------------------------------------------------------------*/
+bool
+isVariableLengthArrayType (const sym_link *type)
+{
+  /* An inner array can make the size variable, but an array behind a
+     pointer does not affect the size of the pointer object. */
+  for (; IS_ARRAY (type); type = type->next)
+    if (hasVariableArrayBound (type))
+      return true;
+
+  return false;
+}
+
+/*------------------------------------------------------------------*/
 /* addSymChain - adds a symbol chain to the symboltable             */
 /*------------------------------------------------------------------*/
 void
@@ -1550,17 +1589,19 @@ addSymChain (symbol **symHead)
       printf("addSymChain for %p %s level %ld extern %d\n", sym, sym->name, sym->level, IS_EXTERN (sym->etype));
 #endif
       arraySizes (sym->type, sym->name);
+      if (sym->iscomplit && isVariableLengthArrayType (sym->type))
+        werrorfl (sym->fileDef, sym->lineDef, E_VLA_COMPOUND_LITERAL);
       if (IS_NORETURN (sym->etype))
         {
           SPEC_NORETURN (sym->etype) = 0;
           FUNC_ISNORETURN (sym->type) = 1;
         }
 
-      if (!sym->level && IS_ARRAY (sym->type) &&
-        DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_KNOWN_CONST && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_UNKNOWN)
+      if ((!sym->level || IS_EXTERN (sym->etype)) && isVariablyModifiedType (sym->type))
         {
-          werror (E_VLA_SCOPE);
-          continue;
+          werrorfl (sym->fileDef, sym->lineDef, sym->level ? E_VMT_LINKAGE : E_VLA_SCOPE);
+          if (!sym->level && IS_ARRAY (sym->type))
+            continue;
         }
 
       if (!sym->level && !(IS_SPEC (sym->etype) && IS_TYPEDEF (sym->etype)))
@@ -1775,6 +1816,11 @@ addSymChain (symbol **symHead)
       if (!IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) && sym->ival)
         checkNullInitialiser (sym);
     }
+
+  /* Every declarator in the declaration is now visible. Check before
+     lowering initialisers to the flattened member representation. */
+  for (sym = *symHead; sym; sym = sym->next)
+    checkInitialiserDesignators (sym);
 }
 
 
@@ -1799,7 +1845,10 @@ funcInChain (sym_link * lnk)
 sym_link *
 structElemType (sym_link * stype, value * id)
 {
-  symbol *fields = (SPEC_STRUCT (stype) ? SPEC_STRUCT (stype)->fields : NULL);
+  structdef *sdef = SPEC_STRUCT (stype);
+  symbol *fields = sdef ? sdef->fields : NULL;
+  if (sdef && id && id->sym && !*id->sym->name)
+    fields = sdef->initialiserFields;
   sym_link *type, *etype;
   sym_link *petype = getSpec (stype);
 
@@ -1808,7 +1857,7 @@ structElemType (sym_link * stype, value * id)
       /* look for the id */
       while (fields)
         {
-          if (strcmp (fields->rname, id->name) == 0)
+          if (id->sym && !*id->sym->name ? fields == id->sym : strcmp (fields->rname, id->name) == 0)
             {
               sym_link *t;
               type = copyLinkChain (fields->type);
@@ -1851,8 +1900,8 @@ getStructElement (structdef * sdef, symbol * sym)
 {
   symbol *field;
 
-  for (field = sdef->fields; field; field = field->next)
-    if (strcmp (field->name, sym->name) == 0)
+  for (field = *sym->name ? sdef->fields : sdef->initialiserFields; field; field = field->next)
+    if (*sym->name ? strcmp (field->name, sym->name) == 0 : field == sym)
       return field;
 
   werror (E_NOT_MEMBER, sym->name);
@@ -2003,6 +2052,8 @@ compStructSize (structdef * sdef)
             }
           loop->offset = sum;
           checkDecl (loop, 1);
+          if (isVariablyModifiedType (loop->type))
+            werrorfl (loop->fileDef, loop->lineDef, E_VMT_MEMBER);
           sum += getSize (loop->type);
 
           /* A union containing a flexible-array structure inherits its
@@ -2090,6 +2141,15 @@ promoteAnonStructs (structdef * sdef)
   int base;
 
   wassertl (sdef->type == STRUCT || sdef->type == UNION, "struct/union type not yet recorded");
+
+  /* Keep the declared hierarchy for checking initialisers. The flattened
+     list below remains the representation used by lookup and emission. */
+  for (field = sdef->fields; field; field = field->next)
+    if (!*field->name && IS_STRUCT (field->type))
+      {
+        sdef->initialiserFields = copySymbolChain (sdef->fields);
+        break;
+      }
 
   /* In a union, every alternative after the first named one aliases the
      storage the union is initialized through. Once the members have been
@@ -2218,6 +2278,27 @@ checkQualifiers (symbol *sym, sym_link *type, bool check_vla_unspec, bool decay)
       pointed_to |= IS_PTR (t) || (decay && IS_ARRAY (t));
       t = t->next;
     }
+}
+
+/*------------------------------------------------------------------*/
+/* constexprHasVolatileOrRestrictMember - check member types        */
+/*------------------------------------------------------------------*/
+static bool
+constexprHasVolatileOrRestrictMember (sym_link *type)
+{
+  while (IS_ARRAY (type))
+    type = type->next;
+  if (!IS_STRUCT (type))
+    return false;
+
+  /* Descend through array elements and declared members, not through
+     pointers. Check every union member, regardless of the initialiser. */
+  for (symbol *member = SPEC_STRUCT (type)->fields; member; member = member->next)
+    if (isVolatile (member->type) || isRestrict (member->type) ||
+        constexprHasVolatileOrRestrictMember (member->type))
+      return true;
+
+  return false;
 }
 
 /*------------------------------------------------------------------*/
@@ -2526,6 +2607,9 @@ checkSClass (symbol *sym, bool isProto)
           SPEC_RESTRICT (sym->etype) = false;
           SPEC_ATOMIC (sym->etype) = false;
         }
+      else if (!SPEC_IMPLICIT_CONSTEXPR (sym->etype) &&
+               constexprHasVolatileOrRestrictMember (sym->type))
+        werrorfl (sym->fileDef, sym->lineDef, E_CONSTEXPR_INVALID_QUAL);
     }
 }
 
@@ -2567,8 +2651,7 @@ checkDecl (symbol * sym, int isProto)
         werror (W_MAIN_TYPE); // This is just a warning, not an error, for those that put a custom crt0 into a custom stdlib, then use it without --no-std-crt0.
     }
 
-  if (IS_ARRAY (sym->type) && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_KNOWN_CONST && DCL_ARRAY_LENGTH_TYPE (sym->type) != ARRAY_LENGTH_UNKNOWN &&
-    sym->ival && !sym->ival->isempty)
+  if (sym->ival && !sym->ival->isempty && isVariableLengthArrayType (sym->type))
     werrorfl (sym->fileDef, sym->lineDef, E_VLA_INIT);
   /* if this is an array without any dimension
      then update the dimension from the initial value */
@@ -5643,75 +5726,75 @@ validateLink (sym_link * l, const char *macro, const char *args, const char sele
   return l;                     // never reached, makes compiler happy.
 }
 
+/*------------------------------------------------------------------*/
+/* enumRangeFitsInType - check both bounds against the integer type   */
+/*------------------------------------------------------------------*/
 static bool
-llFitsInIntType (long long ll, sym_link *type)
+enumRangeFitsInType (TYPE_TARGET_LONGLONG min, TYPE_TARGET_ULONGLONG max, sym_link *type)
 {
-  long long min = 0, max = 0;
+  TYPE_TARGET_LONGLONG typeMin = 0;
+  TYPE_TARGET_ULONGLONG typeMax = 0;
 
-  // determine min and max values for explicitly or implicitly unsigned integers
   if (SPEC_USIGN (type) || SPEC_NOUN (type) == V_BOOL)
     {
       switch (SPEC_NOUN (type))
         {
         case V_BOOL:
-          max = 1ll;
+          typeMax = 1;
           break;
         case V_CHAR:
-          max = 0xffll;
+          typeMax = UINT8_MAX;
           break;
         case V_INT:
           if (SPEC_LONGLONG (type))
-            max = 0x7fffffffffffffffll;  // actual ull max would not fit and input is ll, anyway
+            typeMax = UINT64_MAX;
           else if (SPEC_LONG (type))
-            max = 0xffffffffll;
+            typeMax = UINT32_MAX;
           else
-            max = 0xffffll;
+            typeMax = UINT16_MAX;
           break;
         case V_BITINT:
-          if (SPEC_BITINTWIDTH (type) >= 63)
-            max = 0x7fffffffffffffffll;  // actual ull max would not fit and input is ll, anyway
-          else
-            max = (1ll << SPEC_BITINTWIDTH(type)) - 1;
+          typeMax = SPEC_BITINTWIDTH (type) >= 64 ? UINT64_MAX : (UINT64_C (1) << SPEC_BITINTWIDTH (type)) - 1;
           break;
         default:
           assert (0);  // not implemented for non-integer types
         }
     }
-  else  // determine min and max values for signed integers
+  else
     {
       switch (SPEC_NOUN (type))
         {
         case V_CHAR:
-          min = -128ll;
-          max = 127ll;
+          typeMin = INT8_MIN;
+          typeMax = INT8_MAX;
           break;
         case V_INT:
           if (SPEC_LONGLONG (type))
             {
-              min = -9223372036854775808ull;  // the "-" is not part of the literal, which does not fit in ll
-              max = 9223372036854775807ll;
+              typeMin = INT64_MIN;
+              typeMax = INT64_MAX;
             }
           else if (SPEC_LONG (type))
             {
-              min = -2147483648ll;
-              max = 2147483647ll;
+              typeMin = INT32_MIN;
+              typeMax = INT32_MAX;
             }
           else
             {
-              min = -32768ll;
-              max = 32767ll;
+              typeMin = INT16_MIN;
+              typeMax = INT16_MAX;
             }
           break;
         case V_BITINT:
-          min = -(1ll << (SPEC_BITINTWIDTH(type) - 1));
-          max = (1ll << (SPEC_BITINTWIDTH(type) - 1)) - 1;
+          typeMax = SPEC_BITINTWIDTH (type) >= 64 ? INT64_MAX : (UINT64_C (1) << (SPEC_BITINTWIDTH (type) - 1)) - 1;
+          typeMin = -(TYPE_TARGET_LONGLONG) typeMax - 1;
           break;
         default:
           assert (0);  // not implemented for non-integer types
         }
     }
 
-  return ll >= min && ll <= max;
+  return min >= typeMin && max <= typeMax;
 }
 
 /*--------------------------------------------------------------------*/
@@ -5720,7 +5803,8 @@ llFitsInIntType (long long ll, sym_link *type)
 sym_link *
 newEnumType (symbol *enumlist, sym_link *userRequestedType)
 {
-  long long int min, max, v;
+  TYPE_TARGET_LONGLONG min = 0;
+  TYPE_TARGET_ULONGLONG max = 0;
   symbol *sym;
   sym_link *type = newLink (SPECIFIER);
   SPEC_ENUM (type) = 1;
@@ -5760,58 +5844,62 @@ newEnumType (symbol *enumlist, sym_link *userRequestedType)
       return type;
     }
 
-  /* Determine the range of the enumerated values */
-  sym = enumlist;
-  min = max = (long long int) ullFromVal (valFromType (sym->type));
-  for (sym = sym->next; sym; sym = sym->next)
+  /* Include zero in the range: every possible underlying type can
+     represent it. Keep unsigned values above the signed maximum intact. */
+  for (sym = enumlist; sym; sym = sym->next)
     {
-      v = (long long int) ullFromVal (valFromType (sym->type));
-      if (v < min)
-        min = v;
-      if (v > max)
+      TYPE_TARGET_ULONGLONG v = ullFromLit (sym->type);
+      if (!SPEC_USIGN (sym->etype) && v > INT64_MAX)
+        {
+          /* ullFromLit converts a negative value modulo UINT64_MAX + 1.
+             Subtract from UINT64_MAX before converting back to keep the cast in range. */
+          TYPE_TARGET_LONGLONG negative = -1 - (TYPE_TARGET_LONGLONG) (UINT64_MAX - v);
+          if (negative < min)
+            min = negative;
+        }
+      else if (v > max)
         max = v;
     }
 
   // If the type was explicitly requested, return it!
   if (userRequestedType)
     {
-      if (!llFitsInIntType (min, type) || !llFitsInIntType (max, type))
+      if (!enumRangeFitsInType (min, max, type))
         werror (E_ENUM_TYPE_RANGE_TOO_SMALL);
       return type;
     }
 
   // Before C23, enumeration constants were required to fit into an int.
-  if (!options.std_c23 && (!llFitsInIntType (min, type) || !llFitsInIntType (max, type)))
-    werror (W_ENUM_INT_RANGE_C23);
+  bool exceedsIntRange = !options.std_c23 && !enumRangeFitsInType (min, max, type);
 
   // Otherwise: use the smallest integer type that is compatible with this range that is neither
-  // bool nor a bit-precise type (both bool and bit-prcise types are disallowed here by ISO C23).
-  if (min >= 0 && max <= 255)
+  // bool nor a bit-precise type (both bool and bit-precise types are disallowed here by ISO C23).
+  if (min >= 0 && max <= UINT8_MAX)
     {
       SPEC_NOUN (type) = V_CHAR;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -128 && max <= 127)
+  else if (min >= INT8_MIN && max <= INT8_MAX)
     {
       SPEC_NOUN (type) = V_CHAR;
       SPEC_SIGN (type) = 1;
     }
-  else if (min >= 0 && max <= 65535)
+  else if (min >= 0 && max <= UINT16_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -32768 && max <= 32767)
+  else if (min >= INT16_MIN && max <= INT16_MAX)
     {
       SPEC_NOUN (type) = V_INT;
     }
-  else if (min >= 0 && max <= 4294967295)
+  else if (min >= 0 && max <= UINT32_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_LONG (type) = 1;
       SPEC_USIGN (type) = 1;
     }
-  else if (min >= -2147483648 && max <= 2147483647)
+  else if (min >= INT32_MIN && max <= INT32_MAX)
     {
       SPEC_NOUN (type) = V_INT;
       SPEC_LONG (type) = 1;
@@ -5824,8 +5912,10 @@ newEnumType (symbol *enumlist, sym_link *userRequestedType)
         SPEC_USIGN (type) = 1;
     }
 
-  if (!llFitsInIntType (min, type) || !llFitsInIntType (max, type))
+  if (!enumRangeFitsInType (min, max, type))
     werror (E_ENUM_TYPE_RANGE_TOO_SMALL);
+  else if (exceedsIntRange)
+    werror (W_ENUM_INT_RANGE_C23);
 
   return type;
 }
@@ -5876,6 +5966,12 @@ compatibleInnerQualifiers (sym_link *target, sym_link *source)
       target = target->next;
       source = source->next;
     }
+
+  /* Address-space containment permits direct pointer conversions, but not
+     changes to the representation of a pointer reached through indirection. */
+  if (IS_PTR (target) && IS_PTR (source) &&
+      !IS_FUNCPTR (target) && !IS_FUNCPTR (source) && DCL_TYPE (target) != DCL_TYPE (source))
+    return false;
 
   if (IS_FUNC (target) && IS_FUNC (source))
     {
@@ -6224,17 +6320,43 @@ prepareDeclarationSymbol (attribute *attr, sym_link *declSpecs, symbol *initDecl
       /* do the pointer stuff */
       pointerTypes (sym->type, lnk);
       addDecl (sym, 0, lnk);
+
+      /* Check completeness now: a later tag definition cannot make this
+         no-linkage object declaration valid retroactively (bug #4220). */
+      if (sym->level && !sym->_isparm && !IS_EXTERN (sym->etype) &&
+          !IS_TYPEDEF (sym->etype) && IS_STRUCT (sym->type) &&
+          !SPEC_STRUCT (sym->type)->fields)
+        werrorfl (sym->fileDef, sym->lineDef,
+                  E_NO_LINKAGE_INCOMPLETE_TYPE, sym->name);
+
       /* A function declared at block scope without a storage-class
          specifier has the same linkage as if declared extern. */
       if (sym->level && IS_FUNC (sym->type) && !IS_TYPEDEF (sym->etype) &&
           !IS_STATIC (sym->etype) && !IS_EXTERN (sym->etype))
         SPEC_EXTR (sym->etype) = 1;
 
-      /* A structure with a flexible array member cannot be an array element. */
+      /* Check every array derivation, including those nested in pointer or
+         typedef types.  There need not be an object of the array type.
+         Revisit this check if WG14 adopts a successor to N3839 that
+         relaxes the array element type constraints. */
       for (sym_link *type = sym->type; type && type->next; type = type->next)
-        if (IS_ARRAY (type) && IS_STRUCT (type->next) &&
-            SPEC_STRUCT (type->next)->b_flexArrayMember)
-          werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        {
+          if (!IS_ARRAY (type))
+            continue;
+
+          sym_link *element = type->next;
+          if (IS_FUNC (element))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_FUNCTION_ELEMENT, sym->name);
+          else if (IS_VOID (element) ||
+                   (IS_ARRAY (element) &&
+                    DCL_ARRAY_LENGTH_TYPE (element) == ARRAY_LENGTH_UNKNOWN) ||
+                   (IS_STRUCT (element) && !SPEC_STRUCT (element)->fields))
+            werrorfl (sym->fileDef, sym->lineDef,
+                      E_ARRAY_INCOMPLETE_ELEMENT, sym->name);
+          else if (IS_STRUCT (element) && SPEC_STRUCT (element)->b_flexArrayMember)
+            werrorfl (sym->fileDef, sym->lineDef, W_INVALID_FLEXARRAY);
+        }
     }
 
   return sym1;

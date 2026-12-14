@@ -266,6 +266,9 @@ labelIfx (iCode * ic)
           !IS_OP_VOLATILE (IC_COND (loop->next)) &&
           (!operandLitValue (IC_RIGHT (stat->prev)) ^ !operandLitValue (IC_RIGHT (loop->prev))))
         {
+          if (IS_SYMOP (IC_COND (loop->next)))
+            bitVectUnSetBit (OP_USES (IC_COND (loop->next)), loop->next->key);
+
           if (IC_FALSE (loop->next) && !operandLitValue (IC_RIGHT (loop->prev)) ||
               IC_TRUE (loop->next)  && operandLitValue (IC_RIGHT (loop->prev)))
             /* Complicated case: Insert goto, remove conditional jump. */

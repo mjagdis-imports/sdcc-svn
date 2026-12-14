@@ -38,8 +38,6 @@ extern int isgraph (int c);
 extern int isprint (int c);
 extern int ispunct (int c);
 extern int isspace (int c);
-extern int isalnum (int c);
-extern int isalnum (int c);
 extern int isxdigit (int c);
 
 extern int tolower (int c);

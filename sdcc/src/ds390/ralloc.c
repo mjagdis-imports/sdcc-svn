@@ -161,7 +161,7 @@ ds390_regWithIdx (int idx)
 {
   int i;
 
-  for (i = 0; i < sizeof (regs390) / sizeof (reg_info); i++)
+  for (i = 0; i < NELEM (regs390); i++)
     if (regs390[i].rIdx == idx)
       return &regs390[i];
 

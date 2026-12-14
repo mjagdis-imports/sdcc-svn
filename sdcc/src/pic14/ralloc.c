@@ -280,8 +280,8 @@ debugLogRegType (short type)
         case REG_PTR:   return "REG_PTR";
         case REG_CND:   return "REG_CND";
         }
-
   SNPRINTF(buffer, sizeof(buffer), "unknown reg type %d", type);
+
   return buffer;
 }
 
@@ -487,6 +487,7 @@ allocInternalRegister(int rIdx, const char *name, PIC_OPTYPE po_type, int alias)
   reg_info *reg = newReg(REG_GPR, po_type, rIdx, name,1,alias);
 
   //fprintf(stderr,"allocInternalRegister %s addr =0x%x\n",name,rIdx);
+
   if(reg)
     {
       reg->wasUsed = false;
@@ -503,7 +504,7 @@ allocInternalRegister(int rIdx, const char *name, PIC_OPTYPE po_type, int alias)
 static reg_info *
 allocReg (short type)
 {
-  reg_info *reg;
+  reg_info *reg=NULL;
 
   debugLog ("%s of type %s\n", __FUNCTION__, debugLogRegType (type));
   //fprintf(stderr,"allocReg\n");

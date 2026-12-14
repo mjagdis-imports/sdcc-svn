@@ -39,10 +39,12 @@ void i2c_open(unsigned char mode, unsigned char slew, unsigned char addr_brd)
 
 
 #if    defined(__SDCC_PIC18F2455)  || defined(__SDCC_PIC18F2550) \
-    || defined(__SDCC_PIC18F4455)  || defined(__SDCC_PIC18F4550) \
-    || defined(__SDCC_PIC18F66J60) || defined(__SDCC_PIC18F66J65) || defined(__SDCC_PIC18F67J60) \
-    || defined(__SDCC_PIC18F86J60) || defined(__SDCC_PIC18F86J65) || defined(__SDCC_PIC18F87J60) \
-    || defined(__SDCC_PIC18F96J60) || defined(__SDCC_PIC18F96J65) || defined(__SDCC_PIC18F97J60)
+    || defined(__SDCC_PIC18F4455)  || defined(__SDCC_PIC18F4550)
+
+// According to PIC18F97J60 Family Data Sheet I2C is at RC3 and RC4
+//    || defined(__SDCC_PIC18F66J60) || defined(__SDCC_PIC18F66J65) || defined(__SDCC_PIC18F67J60) \
+//    || defined(__SDCC_PIC18F86J60) || defined(__SDCC_PIC18F86J65) || defined(__SDCC_PIC18F87J60) \
+//    || defined(__SDCC_PIC18F96J60) || defined(__SDCC_PIC18F96J65) || defined(__SDCC_PIC18F97J60)
 
   TRISBbits.TRISB1 = 1;
   TRISBbits.TRISB0 = 1;

@@ -477,7 +477,7 @@ m6502_opcodeCompare (const void *key, const void *member)
 const m6502opcodedata *m6502_getOpcodeData (const char *inst)
 {
   return   bsearch (inst, m6502opcodeDataTable,
-                    sizeof(m6502opcodeDataTable)/sizeof(m6502opcodedata)-1,
+                    (NELEM (m6502opcodeDataTable) - 1),
                     sizeof(m6502opcodedata), m6502_opcodeCompare);
 }
 

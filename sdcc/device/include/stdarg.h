@@ -1,8 +1,10 @@
 /*-------------------------------------------------------------------------
    stdarg.h - ANSI macros for variable parameter list
 
-   Copyright (C) 2000, Michael Hope
-   Copyright (C) 2011-2025, Philipp Klaus Krause pkk@spth.de, philipp@colecovision.eu
+   Copyright (c) 2000, Michael Hope
+   Copyright (c) 2019 Gonzalo Pérez de Olaguer Córdoba <salo@gpoc.es>
+   Copyright (c) 2011-2025, Philipp Klaus Krause pkk@spth.de, philipp@colecovision.eu
+   Copyright (c) 2026, Gabriele Gorla
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -30,11 +32,18 @@
 #ifndef __STDC_VERSION_STDARG_H__
 #define __STDC_VERSION_STDARG_H__ __STDC_VERSION__
 
-#if defined(__SDCC_z80) || defined(__SDCC_z180) || defined(__SDCC_r2k) || defined(__SDCC_r2ka) || defined(__SDCC_r3ka) || defined(__SDCC_r4k) || defined(__SDCC_r5k) || defined(__SDCC_r6k) || defined(__SDCC_tlcs90) || defined (__SDCC_ez80) || defined (__SDCC_z80n) || defined(__SDCC_sm83) || defined(__SDCC_r800) || defined(__SDCC_hc08) || defined(__SDCC_s08) || defined(__SDCC_mos6502) || defined(__SDCC_mos65c02) || defined(__SDCC_huc6280) || defined(__SDCC_stm8) || defined(__SDCC_pic16) || defined(__SDCC_f8) || defined(__SDCC_f8l)
+#if defined(__SDCC_z80) || defined(__SDCC_z180) || defined(__SDCC_r2k) || defined(__SDCC_r2ka) || defined(__SDCC_r3ka) || defined(__SDCC_r4k) || defined(__SDCC_r5k) || defined(__SDCC_r6k) || defined(__SDCC_tlcs90) || defined (__SDCC_ez80) || defined (__SDCC_z80n) || defined(__SDCC_sm83) || defined(__SDCC_r800) || defined(__SDCC_hc08) || defined(__SDCC_s08) || defined(__SDCC_mos6502) || defined(__SDCC_mos65c02) || defined(__SDCC_huc6280) || defined(__SDCC_stm8) || defined(__SDCC_f8) || defined(__SDCC_f8l)
 
 typedef unsigned char *va_list;
 #define va_start(marker, ...) do {marker = __va_start;} while (0)
 #define va_arg(marker, type)  *((type *)((marker += sizeof(type)) - sizeof(type)))
+
+#elif defined(__SDCC_pic14) || defined(__SDCC_pic16)
+
+typedef unsigned char __data *va_list;
+#define va_start(marker, ...) do {marker = __va_start;} while (0)
+#define va_arg(marker, type)  *((type *)((marker += sizeof(type)) - sizeof(type)))
+
 
 #elif defined(__SDCC_ds390) || defined(__SDCC_ds400)
 

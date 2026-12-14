@@ -45,9 +45,9 @@ incLabelJmpToCount (const char *label)
 
   entry = getLabelRef (label, _G.head);
   if (!entry)
-    return FALSE;
+    return false;
   entry->jmpToCount++;
-  return TRUE;
+  return true;
 }
 
 /*-----------------------------------------------------------------*/
@@ -878,7 +878,7 @@ scan4op (lineNode **pl, const char *what, const char *untilOp,
           return S4O_VISITED;
         }
 
-      (*pl)->visited = TRUE;
+      (*pl)->visited = true;
 
       if(f8MightRead(*pl, what))
         {

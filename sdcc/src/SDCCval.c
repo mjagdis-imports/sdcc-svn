@@ -242,10 +242,17 @@ copyIlist (initList * src)
       dest = newiList (INIT_NODE, copyAst (src->init.node));
       dest->lineno = src->lineno;
       break;
+    case INIT_HOLE:
+      dest = newiList (INIT_HOLE, NULL);
+      break;
     }
 
   if (src->designation)
     dest->designation = copyDesignation (src->designation);
+  dest->designatorsChecked = src->designatorsChecked;
+  dest->preserveOmitted = src->preserveOmitted;
+  if (src->baseInitialiser)
+    dest->baseInitialiser = copyAst (src->baseInitialiser);
 
   if (src->next)
     assert (dest != NULL);
@@ -253,6 +260,460 @@ copyIlist (initList * src)
   dest->next = copyIlist (src->next);
 
   return dest;
+}
+
+/* Each cursor links a subobject to its parent, back to the object
+   owning the braces. With struct { int x, y; } pair as a member,
+   { .pair.x = 1, 2 } keeps the cursor for .pair while advancing from
+   .pair.x to .pair.y. The root lives in the brace-list walker;
+   child cursors are allocated as needed. */
+typedef struct initialiserCursor
+{
+  sym_link *type;
+  symbol *field;
+  unsigned index;
+  struct initialiserCursor *parent;
+} initialiserCursor;
+
+/*------------------------------------------------------------------*/
+/* initialiserFields                                                */
+/* Return the declared members in order, before any anonymous       */
+/* aggregate members were promoted for lookup.                      */
+/*------------------------------------------------------------------*/
+symbol *
+initialiserFields (sym_link *type)
+{
+  structdef *sdef = SPEC_STRUCT (type);
+  return sdef->initialiserFields ? sdef->initialiserFields : sdef->fields;
+}
+
+/*------------------------------------------------------------------*/
+/* nextInitialiserField                                             */
+/* Find the next member that can take an initialiser, starting at   */
+/* field itself. An unnamed bit-field consumes no initialiser.      */
+/*------------------------------------------------------------------*/
+static symbol *
+nextInitialiserField (symbol *field)
+{
+  while (field && IS_BITFIELD (field->type) && SPEC_BUNNAMED (field->etype))
+    field = field->next;
+  return field;
+}
+
+/*------------------------------------------------------------------*/
+/* initialiserChild                                                 */
+/* Allocate a child cursor. A non-null field selects a member;      */
+/* otherwise index selects an array element.                        */
+/*------------------------------------------------------------------*/
+static initialiserCursor *
+initialiserChild (initialiserCursor *parent, symbol *field, unsigned index)
+{
+  initialiserCursor *child = Safe_alloc (sizeof (*child));
+  *child = (initialiserCursor){
+    .type = field ? field->type : parent->type->next,
+    .field = field,
+    .index = index,
+    .parent = parent
+  };
+  return child;
+}
+
+/*------------------------------------------------------------------*/
+/* firstInitialiserChild                                            */
+/* Start at element zero of an array or the first initialisable     */
+/* member of a struct or union. In                                  */
+/* struct { unsigned : 1; int x; } s = { 7 };                       */
+/* skip the unnamed bit-field: 7 initialises s.x.                   */
+/*------------------------------------------------------------------*/
+static initialiserCursor *
+firstInitialiserChild (initialiserCursor *parent)
+{
+  if (IS_ARRAY (parent->type))
+    return initialiserChild (parent, NULL, 0);
+  if (IS_STRUCT (parent->type))
+    {
+      symbol *field = nextInitialiserField (initialiserFields (parent->type));
+      return field ? initialiserChild (parent, field, 0) : NULL;
+    }
+  return NULL;
+}
+
+/*--------------------------------------------------------------------*/
+/* nextInitialiserObject                                              */
+/* Advance after the object just initialised. For { .pair.y = 1, 2 }, */
+/* if y is the last member of pair, resume at the member after pair.  */
+/* After initialising a union member, advance past the union, not to  */
+/* another union member.                                              */
+/*--------------------------------------------------------------------*/
+static initialiserCursor *
+nextInitialiserObject (initialiserCursor *object)
+{
+  initialiserCursor *parent = object->parent;
+  if (!parent)
+    return NULL;
+  if (IS_ARRAY (parent->type))
+    {
+      unsigned next = object->index + 1;
+      if (!DCL_ELEM (parent->type) || next < DCL_ELEM (parent->type))
+        {
+          object->index = next;
+          return object;
+        }
+    }
+  else if (SPEC_STRUCT (parent->type)->type == STRUCT)
+    {
+      symbol *field = nextInitialiserField (object->field->next);
+      if (field)
+        {
+          object->field = field;
+          object->type = field->type;
+          return object;
+        }
+    }
+  Safe_free (object);
+  return nextInitialiserObject (parent);
+}
+
+/*---------------------------------------------------------------------*/
+/* releaseInitialiserCursor                                            */
+/* In { .pair.x = 1, .tail = 2 }, if x is followed by y, discard       */
+/* the cursors for .pair.y and .pair before resolving .tail. Keep the  */
+/* caller's root cursor, including when releasing cursors at list end. */
+/*---------------------------------------------------------------------*/
+static void
+releaseInitialiserCursor (initialiserCursor *object)
+{
+  while (object && object->parent)
+    {
+      initialiserCursor *parent = object->parent;
+      Safe_free (object);
+      object = parent;
+    }
+}
+
+/*------------------------------------------------------------------------*/
+/* initialiserMember                                                      */
+/* Look up a named member, retaining any intervening anonymous aggregate. */
+/* For struct { struct { int x; }; }, .x needs a cursor for the anonymous */
+/* member as well as one for x.                                           */
+/*------------------------------------------------------------------------*/
+static initialiserCursor *
+initialiserMember (initialiserCursor *parent, const char *name)
+{
+  if (!IS_STRUCT (parent->type))
+    return NULL;
+  for (symbol *field = initialiserFields (parent->type); field; field = field->next)
+    if (*field->name && !strcmp (field->name, name))
+      return initialiserChild (parent, field, 0);
+  for (symbol *field = initialiserFields (parent->type); field; field = field->next)
+    if (!*field->name && IS_STRUCT (field->type))
+      {
+        initialiserCursor *child = initialiserChild (parent, field, 0);
+        initialiserCursor *found = initialiserMember (child, name);
+        if (found)
+          return found;
+        Safe_free (child);
+      }
+  return NULL;
+}
+
+/*--------------------------------------------------------------------*/
+/* designatedInitialiserObject                                        */
+/* Resolve a designation relative to the object owning these braces:  */
+/* .items[2].x descends through the array, its third element, then x. */
+/*--------------------------------------------------------------------*/
+static initialiserCursor *
+designatedInitialiserObject (initialiserCursor *root, designation *designator)
+{
+  initialiserCursor *object = root;
+  for (; object && designator; designator = designator->next)
+    {
+      if (!IS_AGGREGATE (object->type))
+        {
+          werrorfl (designator->filename, designator->lineno, E_SCALAR_DESIGNATOR);
+          releaseInitialiserCursor (object);
+          return NULL;
+        }
+      if (designator->type == DESIGNATOR_STRUCT && IS_STRUCT (object->type))
+        {
+          const char *name = designator->designator.tag->name;
+          initialiserCursor *member = initialiserMember (object, name);
+          if (!member)
+            {
+              werrorfl (designator->filename, designator->lineno, E_NOT_MEMBER, name);
+              releaseInitialiserCursor (object);
+              return NULL;
+            }
+          object = member;
+        }
+      else if (designator->type == DESIGNATOR_ARRAY && IS_ARRAY (object->type))
+        object = initialiserChild (object, NULL, designator->designator.elemno);
+      else
+        {
+          werrorfl (designator->filename, designator->lineno, E_BAD_DESIGNATOR);
+          releaseInitialiserCursor (object);
+          return NULL;
+        }
+    }
+  return object;
+}
+
+/*---------------------------------------------------------------------*/
+/* wholeObjectInitialiser                                              */
+/* In char a[2][4] = { "abc", "def" }, each string initialises a row   */
+/* as a whole. Descend into the row, but not into its first character. */
+/*---------------------------------------------------------------------*/
+static bool
+wholeObjectInitialiser (sym_link *type, initList *entry)
+{
+  if (entry->type == INIT_DEEP || !IS_AGGREGATE (type))
+    return true;
+  if (entry->type != INIT_NODE)
+    return false;
+  sym_link *expressionType = entry->init.node->ftype;
+  if (!expressionType && entry->init.node->type == EX_VALUE)
+    expressionType = entry->init.node->opval.val->type;
+  if (!expressionType)
+    expressionType = typeofOp (copyAst (entry->init.node));
+  return expressionType &&
+    (IS_STRUCT (type) && IS_STRUCT (expressionType) &&
+       SPEC_STRUCT (type) == SPEC_STRUCT (expressionType) ||
+     IS_ARRAY (type) && !IS_AGGREGATE (type->next) &&
+       stringInitializerTypesMatch (type, expressionType));
+}
+
+/*------------------------------------------------------------------*/
+/* resolvedSlot                                                     */
+/* Find or create the slot for a subobject. For { .a[2] = 7 }, the  */
+/* list under a holds [INIT_HOLE, INIT_HOLE, 7]. This lets both     */
+/* emitters find the original expression without resolving .a[2].   */
+/*------------------------------------------------------------------*/
+static initList *
+resolvedSlot (initList *root, const initialiserCursor *object, unsigned *ordinal, bool *hasBaseInitialiser)
+{
+  const initialiserCursor *parent = object->parent;
+  if (!parent)
+    return root;
+
+  initList *container = resolvedSlot (root, parent, NULL, hasBaseInitialiser);
+  if (!container)
+    return NULL;
+  if (container->type == INIT_NODE)
+    {
+      /* For { .p = initial, .p.y = 7 }, save initial separately:
+         the automatic emitter copies p before replacing just p.y. */
+      if (!hasBaseInitialiser)
+        return NULL;
+      container->baseInitialiser = container->init.node;
+      container->preserveOmitted = true;
+      *hasBaseInitialiser = true;
+    }
+  if (container->type != INIT_DEEP)
+    {
+      container->type = INIT_DEEP;
+      container->init.deep = NULL;
+      container->designatorsChecked = INITIALISER_RESOLVED;
+    }
+  unsigned slot = object->index;
+  if (object->field)
+    {
+      slot = 0;
+      for (symbol *field = nextInitialiserField (initialiserFields (parent->type));
+           field != object->field; field = nextInitialiserField (field->next))
+        slot++;
+
+      if (SPEC_STRUCT (parent->type)->type == UNION)
+        {
+          /* For union { int n; struct { int x, y; } s; }, the initialisers
+             { .s.x = 1, .s.y = 2, .n = 3 } build these lists in order:
+               .s.x = 1: [INIT_HOLE, { 1 }]
+               .s.y = 2: [INIT_HOLE, { 1, 2 }]
+               .n   = 3: [3]
+             The leading hole identifies s (slot 1). Keep its list when
+             .s.y also selects slot 1; discard it when .n selects slot 0. */
+          unsigned chosen = 0;
+          initList *entry = container->init.deep;
+          for (; entry && entry->type == INIT_HOLE; entry = entry->next)
+            chosen++;
+          if (entry && chosen != slot)
+            container->init.deep = NULL;
+        }
+    }
+
+  if (!object->field && (slot >= INT_MAX ||
+                         (DCL_ELEM (parent->type) && slot >= DCL_ELEM (parent->type))))
+    return NULL;
+
+  if (ordinal)
+    *ordinal = slot;
+
+  initList **link = &container->init.deep;
+  for (unsigned i = 0; ; i++, link = &(*link)->next)
+    {
+      if (!*link)
+        {
+          *link = newiList (INIT_HOLE, NULL);
+          (*link)->preserveOmitted = container->preserveOmitted;
+          (*link)->filename = container->filename;
+          (*link)->lineno = container->lineno;
+        }
+      if (i == slot)
+        return *link;
+    }
+}
+
+/*-----------------------------------------------------------------------*/
+/* usesDeclaredInitialiserFields                                         */
+/* Look for anonymous aggregate members in the object being initialised. */
+/* For example:                                                          */
+/*   struct T { struct { int x; }; };                                    */
+/*   struct T t = { .x = 2 };                                            */
+/*   struct { struct T a[2]; } s = { .a[0].x = 1 };                      */
+/*   struct { struct T *p; } r = { .p = &t };                            */
+/* The brace list for s reaches into a[0], so inspect T's members.       */
+/* The brace list for r only sets p, so stop at the pointer type.        */
+/*-----------------------------------------------------------------------*/
+static bool
+usesDeclaredInitialiserFields (sym_link *type)
+{
+  while (IS_ARRAY (type))
+    type = type->next;
+  if (!IS_STRUCT (type))
+    return false;
+  if (SPEC_STRUCT (type)->initialiserFields)
+    return true;
+  for (symbol *field = SPEC_STRUCT (type)->fields; field; field = field->next)
+    if (usesDeclaredInitialiserFields (field->type))
+      return true;
+  return false;
+}
+
+/*------------------------------------------------------------------*/
+/* checkInitialiserObject                                           */
+/* Validate one brace list. If resolved is non-null, record the     */
+/* destination of each entry as well: for { .pair.x = 1, 2 }, store */
+/* 1 under pair.x and 2 under pair.y (with x followed by y).        */
+/*------------------------------------------------------------------*/
+static void
+checkInitialiserObject (sym_link *type, initList *ilist, initList *resolved, bool *complete,
+                        bool warnDuplicates, bool *hasBaseInitialiser)
+{
+  if (!ilist || ilist->type != INIT_DEEP)
+    return;
+
+  if (!IS_AGGREGATE (type))
+    {
+      for (initList *entry = ilist->init.deep; entry; entry = entry->next)
+        {
+          if (entry->designation)
+            werrorfl (entry->filename, entry->lineno, E_SCALAR_DESIGNATOR);
+          checkInitialiserObject (type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
+        }
+      return;
+    }
+
+  initialiserCursor root = {type, NULL, 0, NULL};
+  initialiserCursor *object = firstInitialiserChild (&root);
+  for (initList *entry = ilist->init.deep; entry; entry = entry->next)
+    {
+      if (entry->designation)
+        {
+          releaseInitialiserCursor (object);
+          object = designatedInitialiserObject (&root, entry->designation);
+        }
+      if (!object)
+        {
+          *complete = false;
+          continue;             /* Excess/invalid entries are checked elsewhere. */
+        }
+      /* For a structure whose first member is pair, { 1, 2 } descends
+         into pair before storing 1. With { { 1, 2 } } or { initial },
+         the first entry already initialises all of pair. */
+      while (IS_AGGREGATE (object->type) && !wholeObjectInitialiser (object->type, entry))
+        {
+          initialiserCursor *child = firstInitialiserChild (object);
+          if (!child)
+            break;
+          object = child;
+        }
+      if (resolved && *complete)
+        {
+          unsigned ordinal;
+          initList *slot = resolvedSlot (resolved, object, &ordinal, hasBaseInitialiser);
+          if (!slot)
+            *complete = false;
+          else
+            {
+              if (warnDuplicates && slot->type != INIT_HOLE)
+                werrorfl (entry->filename, entry->lineno, W_DUPLICATE_INIT, (int) ordinal);
+              initList *next = slot->next;
+              *slot = *entry;
+              slot->next = next;
+              slot->designation = NULL;
+              if (entry->type == INIT_DEEP && IS_AGGREGATE (object->type))
+                {
+                  slot->init.deep = NULL;
+                  slot->designatorsChecked = INITIALISER_RESOLVED;
+                  checkInitialiserObject (object->type, entry, slot, complete, warnDuplicates, hasBaseInitialiser);
+                }
+              else
+                checkInitialiserObject (object->type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
+            }
+        }
+      else
+        checkInitialiserObject (object->type, entry, NULL, complete, warnDuplicates, hasBaseInitialiser);
+      object = nextInitialiserObject (object);
+    }
+  releaseInitialiserCursor (object);
+}
+
+/*-------------------------------------------------------------------------*/
+/* hasNestedInitialiserOverride                                            */
+/* Look for a possible partial override, as in { .p = initial, .p.y = 7 }. */
+/* Skip this resolution for ordinary lists such as { .x = 1, .y = 2 }.     */
+/*-------------------------------------------------------------------------*/
+static bool
+hasNestedInitialiserOverride (const initList *ilist)
+{
+  const initList *first = ilist->init.deep;
+  for (const initList *entry = first; entry; entry = entry->next)
+    if (entry != first && entry->designation && entry->designation->next ||
+        entry->type == INIT_DEEP && hasNestedInitialiserOverride (entry))
+      return true;
+  return false;
+}
+
+/*----------------------------------------------------------------------*/
+/* checkInitialiserDesignators                                          */
+/* Check a declaration's designators once. Keep a resolved list when    */
+/* the emitter needs declared members or an earlier whole-object value. */
+/*----------------------------------------------------------------------*/
+void
+checkInitialiserDesignators (symbol *sym)
+{
+  sym_link *type = sym->type;
+  initList *ilist = sym->ival;
+  if (!type || !ilist || ilist->designatorsChecked)
+    return;
+  ilist->designatorsChecked = INITIALISER_CHECKED;
+  bool automatic = sym->level && !IS_STATIC (sym->etype) && !IS_EXTERN (sym->etype) && SPEC_SCLS (sym->etype) != S_CODE;
+  bool useDeclaredFields = ilist->type == INIT_DEEP && usesDeclaredInitialiserFields (type);
+  bool resolve = useDeclaredFields ||
+    (automatic && ilist->type == INIT_DEEP && hasNestedInitialiserOverride (ilist));
+  initList resolved = {.type = INIT_DEEP, .filename = ilist->filename, .lineno = ilist->lineno,
+                       .designatorsChecked = INITIALISER_RESOLVED};
+  bool complete = true;
+  bool hasBaseInitialiser = false;
+  checkInitialiserObject (type, ilist, resolve ? &resolved : NULL, &complete,
+                          useDeclaredFields, automatic ? &hasBaseInitialiser : NULL);
+  /* Keep the original list after a failed lookup such as .p.missing.
+     Also keep it if resolution found nothing to preserve: for an ordinary
+     named member, { .p.x = 1, .p.y = 2 } has no earlier copy of p. */
+  if (complete && (useDeclaredFields || hasBaseInitialiser))
+    {
+      ilist->init.deep = resolved.init.deep;
+      ilist->designatorsChecked = INITIALISER_RESOLVED;
+    }
 }
 
 /*------------------------------------------------------------------*/
@@ -385,6 +846,8 @@ resolveIvalSym (initList *ilist, sym_link *type)
         }
       else if (ilist->type == INIT_DEEP)
         {
+          if (ilist->baseInitialiser)
+            ilist->baseInitialiser = decorateType (resolveSymbols (ilist->baseInitialiser), RESULT_TYPE_NONE, true);
           resolveIvalSym (ilist->init.deep, type);
         }
 
@@ -594,8 +1057,7 @@ static initList *reorderIlistFull (sym_link * type, initList * ilist, bool skipa
   symbol *sflds;
   int size=0, idx;
 
-  if (!IS_AGGREGATE (type))
-    /* uninteresting: no designated initializers */
+  if (!IS_AGGREGATE (type) || (ilist && ilist->designatorsChecked == INITIALISER_RESOLVED))
     return ilist;
 
   if (ilist && ilist->type == INIT_HOLE)
@@ -1775,7 +2237,7 @@ strVal (const char *s)
   if (s[0] == '"' || explicit_u8) // UTF-8 string literal
     {
       // Convert input string (mixed UTF-8 and UTF-32) to UTF-8 (handling all escape sequences, etc).
-      utf_8 = copyStrWithEscapeLimit (s[0] == '"' ? s : s + 2, &utf_8_size, escapeLimit);
+      utf_8 = copyStrWithEscapeLimit (s[0] == '"' ? s : s + 2, &utf_8_size, escapeLimit, false);
 
       SPEC_NOUN (val->etype) = V_CHAR;
       if (options.std_c23 && explicit_u8) // In C23, u8-prefixed string literals are of type char8_t *, ad char8_t is a typedef for unsigned char.
@@ -1790,14 +2252,9 @@ strVal (const char *s)
     }
   else
     {
-      // Convert input string (mixed UTF-8 and UTF-32) to UTF-8 first (handling all escape sequences, etc).
-      utf_8 = copyStrWithEscapeLimit (s + 1, &utf_8_size, escapeLimit);
-
       size_t utf_32_size;
-      // Convert to UTF-32 next, since converting UTF-32 to UTF-16 is easier than UTF-8 to UTF-16.
-      const uint32_t *utf_32 = utf_32_from_utf_8 (&utf_32_size, utf_8, utf_8_size);
-
-      dbuf_free (utf_8);
+      /* Preserve numeric code units without a byte/UTF-8 round trip. */
+      const uint32_t *utf_32 = copyStrTo32 (s + 1, &utf_32_size, escapeLimit);
 
       if (s[0] == 'U' || s[0] == 'L') // UTF-32 string literal
         {
@@ -1811,6 +2268,7 @@ strVal (const char *s)
         {
           size_t utf_16_size;
           const uint16_t *utf_16 = utf_16_from_utf_32 (&utf_16_size, utf_32, utf_32_size);
+          dbuf_free (utf_32);
 
           SPEC_NOUN (val->etype) = V_INT;
           SPEC_USIGN (val->etype) = 1;
@@ -1931,7 +2389,8 @@ copyValue (value * src)
   value *dest;
 
   dest = newValue ();
-  dest->sym = copySymbol (src->sym);
+  /* References to anonymous fields identify the declaration by identity. */
+  dest->sym = src->sym && src->sym->implicit && !*src->sym->name ? src->sym : copySymbol (src->sym);
   strncpyz (dest->name, src->name, SDCC_NAME_MAX);
   dest->type = (src->type ? copyLinkChain (src->type) : NULL);
   dest->etype = (src->type ? getSpec (dest->type) : NULL);
@@ -1977,13 +2436,13 @@ charVal (const char *s)
   else if (type) // Wide character constant
     {
       size_t ulen;
-      const uint32_t *ustr = utf_32_from_utf_8 (&ulen, s, strlen(s) - 1);
+      uint32_t *ustr = utf_32_from_utf_8 (&ulen, s, strlen(s) - 1);
       if (type == '8' && (ulen != 1 || *ustr >= 128))
         {
           werror (E_U8_CHAR_INVALID);
         }
       value *val = constCharacterVal (*ustr, type);
-      free ((void *)ustr);
+      free (ustr);
       return (val);
     }
   else // Character constant that is not wide - compatibility with legacy encodings.

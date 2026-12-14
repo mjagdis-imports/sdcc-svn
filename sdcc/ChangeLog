@@ -1,3 +1,1013 @@
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/critical.c:
+	  Provide extern variant of inline function in a test.
+
+2026-12-13 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/SDCCutil.c
+	  Additional fix for bug #4112. Patch from zeynelsagcan.
+
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdcc/support/regression/tests/bug-4147-stdbit.c:
+	  Handle pre-C23 host compiler.
+	* sdcc/support/regression/randport.c:
+	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+	* src/z80/gen.c:
+	  Fix a tlcs90 ^ codegen issue.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (enumRangeFitsInType): Replace llFitsInIntType
+	  with a check against the target type's signed lower and unsigned
+	  upper limits. Use the fixed-width limits for 64-bit types.
+	* src/SDCCsymt.c (newEnumType): Track signed and unsigned bounds
+	  separately and recover negative enumerator values without an
+	  out-of-range signed conversion. Diagnose when no available integer
+	  type can represent the range in any mode (bug #4223). Warn about
+	  the pre-C23 int limit only if a type can represent the range.
+	* support/valdiag/tests/bug-4223.c: Check inferred and fixed
+	  underlying types at the integer limits from <limits.h>. Check
+	  that C11 distinguishes a warning from an unrepresentable range.
+
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgen.c,
+	  src/SDCCopt.c:
+	  Revert fix for ds390 bug #4336, since it caused mcs51 regressions.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+ 
+	* src/SDCCsymt.c (compStructSize): Reject structure and union members
+	  of variably modified type after resolving array bounds (bug #4344).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_MEMBER): Add the diagnostic.
+	* support/valdiag/tests/bug-4344.c: Test arrays with variable and
+	  fixed bounds in declarations of structure and union members.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (addSymChain): Reject variably modified types on
+	  block-scope extern declarations (bug #4343).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_LINKAGE): Add the diagnostic.
+	* support/valdiag/tests/bug-4343.c: Test pointers with variable
+	  and fixed bounds in block-scope extern declarations.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c, src/SDCCsymt.h (isVariableLengthArrayType): Make
+	  the array type check available to allocLocal.
+	* src/SDCCsymt.c (checkDecl): Diagnose a non-empty initialiser when
+	  an inner array dimension makes the object a VLA (bug #4342).
+	* src/SDCCmem.c (allocLocal): Reject unsupported VLA objects with
+	  an inner variable bound, preserving the handling of unknown bounds.
+	* support/valdiag/tests/bug-4342.c: Check both diagnostics (non-empty
+	  initialiser and unsupported VLA) and acceptance of fixed-size arrays
+	  and arrays of pointers to VLAs.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (isVariableLengthArrayType): Use the shared
+	  variable-bound check on each array dimension, stopping at pointers.
+	* src/SDCCsymt.c (addSymChain): Diagnose compound literals of variable
+	  length array type after resolving their bounds (bug #4216).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VLA_COMPOUND_LITERAL):
+	  Add the diagnostic for variable length array compound literals.
+	* support/valdiag/tests/bug-4216.c: Test invalid variable length
+	  array types and valid fixed-size and variably modified pointer types.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (hasVariableArrayBound): Distinguish variable bounds
+	  from constant and unknown bounds on one array dimension.
+	* src/SDCCsymt.c (isVariablyModifiedType): Look for a variable array
+	  bound anywhere in the declarator type chain.
+	* src/SDCCsymt.c (addSymChain): Diagnose variably modified types
+	  declared at file scope (bug #4225).
+	* src/SDCCerr.c (ErrTab), src/SDCCerr.h: Better describe the file-scope
+	  check, as it applies to all variably modified types -- not only VLAs.
+	* support/valdiag/tests/bug-4225.c: Test file scope, including pointers
+	  to VLAs and an array typedef with an inner variable bound. Check
+	  valid block-scope and prototype-scope declarations and unknown bounds.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Reject expressions of void type in
+	  _Countof (bug #4137).
+	* src/SDCCast.c (countofOp): Reject void type names in _Countof.
+	* support/valdiag/tests/bug-4137.c: Test void operands in both forms
+	  and a valid array type name.
+
+2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (constexprHasVolatileOrRestrictMember): Find members with
+	  volatile- or restrict-qualified types without following pointers.
+	* src/SDCCsymt.c (checkSClass): Diagnose such members in objects
+	  declared constexpr (bug #4175).
+	* src/SDCCerr.c (ErrTab): Mention members in the diagnostic.
+	* src/SDCCerr.h (E_CONSTEXPR_INVALID_QUAL): Update the description.
+	* support/valdiag/tests/bug-4175.c: Test direct and nested members,
+	  including arrays, unselected union members and valid cases.
+
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose a cast to a function type
+	  (bug #4218).
+	* support/valdiag/tests/bug-4218.c: Test rejection of a cast to a
+	  function type and acceptance of a cast to a pointer to that type.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4273.c:
+	  Fix bug #4273.
+
+2026-12-12 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (rewriteStructAssignment): Remove const from the
+	  destination pointer passed to the generated copy when initialising
+	  a const aggregate (bug #4338).
+	* support/valdiag/tests/bug-4338.c: Test const aggregate initialisation,
+	  a subsequent write and a pointer conversion that discards const.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-2855.c:
+	  Workaround for _MALLOC_SPEC to make test compile with host compiler.
+	* support/regression/tests/bug-4131.c:
+	  Fix a test exclusion condition: this test can't work for mcs51 with local variables on stack (due to lack of stack size), but should work for s08.
+	* support/regression/tests/smallserpent.c.in,
+	  support/regression/ports/*/spec.mk:
+	  Adjustments for smallserpent test, which requires a lot of code memory.
+
+2026-12-12 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/stdlib.h,
+	  device/lib/heap.c,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Cleanup warnings in PIC malloc code.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCgen.c,
+	  src/SDCCopt.c:
+	  Fix bug #4336.
+
+2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4335.c:
+	  Test for bug #4335 (which was fixed with #4334 earlier today).
+	* support/regression/tests/bug-4131.c:
+	  Partially disable a test for targets where it fails due to lack of stack memory.
+	* doc/Makefile.in:
+	  Fix a race condition in manual build (part of bug #4329).
+
+2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c, src/SDCCval.h: Resolve initialisers for anonymous
+	  aggregates against the declared subobjects during designator
+	  checking and share the resolved list with the emitters.
+	* src/SDCCast.c, src/SDCCglue.c, src/pic14/glue.c, src/pic16/glue.c:
+	  Emit the declared members of resolved initialisers.
+	* src/SDCCsymt.c: Recognise the anonymous fields referenced by the
+	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263–#4265).
+	* src/SDCCval.c, src/SDCCast.c: Preserve the whole-object value when
+	  later designators initialise some of its subobjects (bug #4267).
+	* support/regression/tests/gcc-torture-execute-pr87053.c:
+	  Check the union's selected structure member (bug #2948).
+	* support/regression/tests/bug-3393-designated.c,
+	  support/regression/tests/bug-3393-selected.c:
+	  Check nested union selection and omitted members of the selected
+	  structure. Do not require zero values in inactive members
+	  (bugs #3393, #4063).
+	* support/regression/tests/bug-3584.c,
+	  support/regression/tests/bug-3979.c,
+	  support/regression/tests/bug-4263.c,
+	  support/regression/tests/bug-4264.c,
+	  support/regression/tests/bug-4265.c,
+	  support/regression/tests/bug-4267.c:
+	  Cover anonymous aggregate braces, promoted designators, positional
+	  continuation and later overrides of a whole-object initialiser.
+	* src/SDCCast.c (fixupInlineInDeclarators): Only visit the optional
+	  whole-object expression when present; ordinary braced initialisers
+	  do not have one.
+
+2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCpeeph.c:
+	  Fix a bug that could result in peephole optimisation of inline asm even without --peep-asm.
+
+2026-12-11 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (promoteAnonStructs), src/SDCCsymt.h: Retain
+	  the declared member hierarchy when promoting anonymous aggregates.
+	  (addSymChain): Check initialiser designators after all symbols in
+	  the declaration are visible, before lowering initialisers (bug #4188).
+	* src/SDCCval.c, src/SDCCval.h (checkInitialiserDesignators): Check
+	  designators against the current object's declared type, following
+	  brace elision and nested designator paths.
+	  (copyIlist): Preserve the designator-check marker.
+	* support/regression/tests/bug-4188.c,
+	  support/regression/tests/bug-4188-anonymous.c,
+	  support/regression/tests/bug-4188-single.c: Check valid scalar and
+	  aggregate initialisation, including anonymous unions.
+	* support/regression/tests/bug-4188-side-effects.c: Check that
+	  inspecting structure-valued expressions preserves evaluation and
+	  qualification, including operands of sizeof.
+	* src/SDCCerr.c, src/SDCCerr.h: Add E_SCALAR_DESIGNATOR for
+	  designations in scalar initialisers.
+	* support/valdiag/tests/bug-4188.c: Cover scalar-designator errors
+	  and mismatched designator kinds. Check invalid scalar designators
+	  and valid aggregate contexts, including unevaluated operands,
+	  bit-fields, brace elision and chained designators.
+
+2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* doc/Makefile.in:
+	  Fix phonyness of ducmentation make targets.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4334.c:
+	  Fix bug #4334.
+	* support/regression/tests/feature-request-1032.c:
+	  Do not assume _Optional support for host compiler.
+
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pdk/gen.c:
+	  Fix an issue in pdk codegen for ifx operands in OTP-ROM exposed by the fix for bug #4311 earlier today.
+
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.lex (doPragma, pragma_tbl), doc/sdccman.lyx:
+	  Add strictaliasing and nostrictaliasing pragmas (RFE #1050).
+	* src/SDCCmain.c (OPTION_STRICT_ALIASING):
+	  Rename --strict-aliasing to --strictaliasing before its first
+	  release. Keep the option and pragma spellings in step, following
+	  --nosidechannels and #pragma nosidechannels.
+	* support/regression/Makefile.in,
+	  support/regression/tests/feature-request-1032.c:
+	  Enable strict aliasing in the test source instead of the harness.
+	* support/valdiag/Makefile.in, support/valdiag/valdiag.py,
+	  support/valdiag/tests/feature-request-1032.c:
+	  Use the pragmas instead of a separate Z80 mode. Check that disabling
+	  strict aliasing restores the warning and pragma restore suppresses it.
+
+2026-12-10 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/regression/tests/bug-4291.c: remove unused parameters to fix warning
+	* support/regression/tests/bug-4308.c: made a bit more human-readable and disabled to fix warning
+	* support/regression/tests/bug-4311.c: disabled failing test
+	* support/regression/tests/bug-4313.c: made a bit more human-readable and disabled to fix warning
+	* support/regression/tests/sfr16.c: added test for bug #4070
+
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/f8/gen.c,
+	  src/f8/peep.c,
+	  src/pdk/gen.c,
+	  src/pdk/peep.c:
+	  Fix remaining uses of TRUE and FASLE macros in pdk and f8 ports.
+	* support/regression/tests/bug-4291.c,
+	  support/regression/tests/bug-4313.c:
+	  Disable warning for unused parameter for two tests.
+
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCmain.c, src/SDCCglobl.h, doc/sdccman.lyx: Add and
+	  document the opt-in --strict-aliasing option (RFE #1032).
+	* src/SDCCgenconstprop.cc (accessTypeMayAlias, recompute_node,
+	  recomputeValinfos): Preserve indirect non-null facts across
+	  stores through types that cannot alias the tracked object
+	  when enabled.
+	* support/regression/Makefile.in,
+	  support/regression/tests/feature-request-1032.c:
+	  Exercise stores through all three character types on ucz80
+	  with --strict-aliasing enabled.
+	  Check that explicit memcpy and memmove calls invalidate
+	  non-null facts.
+	* support/valdiag/tests/feature-request-1032.c: Cover indirect
+	  non-null inference, including stores through all three
+	  character types.  Check casts of the write address both
+	  through a local pointer and directly in the assigned lvalue.
+	* support/valdiag/Makefile.in, support/valdiag/valdiag.py:
+	  Run the same diagnostic cases with --strict-aliasing on Z80.
+
+2026-12-10 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  src/z80/gen.c,
+	  support/regression/tests/bug-4311.c:
+	  Fix bug #4311.
+
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (gatherAutoInit): Stop at the original end of
+	  the symbol chain. Newly appended compound literals are initialised
+	  recursively and must not be initialised again when their constexpr
+	  initialiser is retained.
+	* support/regression/tests/bug-4248.c: Test stores through scalar,
+	  struct and union literals, multiple declarations and initialisation
+	  order.
+
+2026-12-10 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCerr.c (NELEM), src/SDCCglobl.h (NELEM, STACK_FULL):
+	  Move NELEM to the common compiler header and use it in STACK_FULL.
+	* src/SDCCmain.c (LENGTH, NUM_PORTS, tryHandleUnsupportedOpt):
+	  Remove LENGTH and use NELEM for the port and unsupported-option
+	  table counts.
+	* src/SDCCicode.c (getTableEntry),
+	  src/ds390/main.c (updateOpRW, asmLineNodeFromLineNode),
+	  src/ds390/ralloc.c (ds390_regWithIdx),
+	  src/hc08/main.c (hc08_instructionSize),
+	  src/mcs51/main.c (updateOpRW, asmLineNodeFromLineNode),
+	  src/mcs51/rtrack.c (_mcs51_rtrackUpdate),
+	  src/mos6502/gen.c (negateBranch, findBranch),
+	  src/mos6502/main.c (m6502_getOpcodeData),
+	  src/mos6502/ralloc.c (m6502_nRegs),
+	  src/pic14/pcode.c (dumpCond),
+	  src/pic14/pcodepeep.c (PCPATTERNS, ALTPATTERNS),
+	  src/pic16/pcode.c (dumpCond, dumpPicOptype),
+	  src/pic16/pcodepeep.c (PCPATTERNS, ALTPATTERNS),
+	  src/z80/ralloc.c (Z80_MAX_REGS, SM83_MAX_REGS):
+	  Replace equivalent array counts with NELEM. Preserve existing
+	  bounds that exclude the last element.
+
+2026-12-10 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/malloc.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/heap.c,
+	  device/lib/malloc.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic14/heap.c,
+	  device/lib/pic16/heap.c:
+	  Make PIC use the common heap definition.
+	* device/lib/pic14/fprintf.c,
+	  device/lib/pic14/sprintf.c,
+	  device/lib/pic14/vfprintf.c,
+	  device/lib/pic14/vsprintf.c,
+	  device/lib/pic16/fprintf.c,
+	  device/lib/pic16/sprintf.c,
+	  device/lib/pic16/vfprintf.c,
+	  device/lib/pic16/vsprintf.c:
+	  Cleanup PIC string functions.
+	* device/include/pic16/ctype.h,
+	  device/lib/pic16/Makefile.in:
+	  Fix bug in PIC16 ctype.
+	* support/regression/tests/malloc.c:
+	  Make malloc test run on PIC.
+	* support/regression/MakeList:
+	  Disable additional long long tests for PIC14.
+
+2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCicode.c,
+	  support/regression/tests/bug-3847.c,
+	  support/regression/MakeList:
+	  Fix bug #3847, via a variant of https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3847.patch.
+	* src/SDCCglue.c,
+	  src/SDCCicode.c,
+	  support/regression/tests/bool-bitfield-assign.c,
+	  support/regression/tests/bool-bitfield-init.c:
+	  Fix a bug in the initialisation of bit-fields of type _Bool, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0037.patch.
+	* src/SDCCicode.c,
+	  support/regression/tests/switch.c.in:
+	  Fix handling of switch with large case values.
+	* support/regression/tests/switch-case-span.c:
+	  Pick test from https://github.com/mdmower/sdcc-triage/blob/main/tickets/local/0021.md.
+	* support/regression/tests/bug-4310.c,
+	  support/regression/tests/bug-4305.c:
+	  Enable no-longer-failing tests for bug #4310, #4305.
+
+2026-12-09 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/mcs51/peeph.def,
+	  support/regression/tests/bug-2905.c:
+	  Peephole optimiser rules from comment in bug #2905.
+	* support/regression/tests/bug-4292.c,
+	  support/regression/MakeList,
+	  src/SDCCcse.c:
+	  Fix bug #4292.
+	* src/SDCCast.c,
+	  support/regression/fwk/include/testfwk.h,
+	  support/regression/tests/bug-2997.c:
+	  Fix bug #2997, mostly via patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2997.patch.
+	* src/SDCCgenconstprop.cc,
+	  support/regression/tests/const-enum-init.c:
+	  Fix/workaround for an issue in the interaction between generalized constant propagation adn the use of enum constants as initalisers, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0032.patch
+	* src/stm8/gen.c,
+	  support/regression/tests/or-zero-byte.c:
+	  Fix an issue in stm8 codegen for stores to stack, via https://github.com/mdmower/sdcc-triage/blob/main/patches/local-0047.patch.	  
+
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/include/stdbit.h,
+	  device/lib/common_files.mk,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/__stdc_bit_floorull.c,
+	  support/regression/tests/bug-4147-stdbit.c:
+	  Fix bug #4147 via patch by zeynelsagcan.
+	* support/regression/MakeList:
+	  But disable the test for pdk targets, which don't have enough memory for it.
+
+2026-12-08 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/realloc.c,
+	  device/lib/realloc.c:
+	  Make realloc() take generic pointers.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
+	  and function element types separately, including in typedefs
+	  and pointer-to-array declarations (bug #4224).
+	* src/SDCCerr.h (E_ARRAY_INCOMPLETE_ELEMENT,
+	  E_ARRAY_FUNCTION_ELEMENT), src/SDCCerr.c (ErrTab): New diagnostics.
+	* support/valdiag/tests/bug-4224.c: Check both diagnostics and
+	  accept arrays of function pointers and other complete types.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCbtree.cc (btree_alloc_subtree),
+	  src/SDCCsalloc.hpp (color_stack_var, color_stack_var_greedily),
+	  src/SDCCmem.c (redoStackOffsets):
+	  Include initialised flexible array members in the stack space allocated
+	  for automatic objects without changing the type size (bug #4327).
+	* src/SDCCsymt.c (newSymbol): Initialise flexArrayLength explicitly.
+	* support/regression/tests/bug-4327.c: Test automatic flexible array
+	  members initialised with element lists and strings.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Insert an implicit cast when
+	  assigning a pointer to a non-boolean integer so the conversion
+	  is diagnosed before lowering (bug #4317).
+	* support/valdiag/tests/bug-4317.c: Check diagnostics for indirect
+	  assignments with and without an explicit cast.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCgenconstprop.cc (operator !=): Treat a change in non-nullness
+	  as a value change so consumers are revisited even when the range
+	  and known bits are unchanged.
+	  (recompute_node): Process indirect pointer loads before skipping
+	  instructions with unchanged operands. A store through a character
+	  pointer can invalidate the loaded pointer's non-nullness (bug #4324).
+	  (recomputeValinfos): Remove a redundant semicolon.
+	* support/regression/tests/bug-4324.c:
+	  Check that a pointer compares equal to null after copying a null
+	  pointer's representation over it, without assuming a bit pattern.
+
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/linksrc/lkrloc3.c,
+	  sdas/asz80/z80mch.c,
+	  sdas/astlcs90/t90adr.c:
+	  Fix remaining K&C-style use in sdas.
+	* src/mcs51/main.c,
+	  src/mcs51/rtrack.c:
+	  mcs51 const correctness fixes.
+
+2026-12-08 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCsymt.c (prepareDeclarationSymbol): Diagnose incomplete
+	block-scope struct/union objects without linkage before a later
+	tag definition can complete the type (bug #4220).
+	* src/SDCCmem.c (allocLocal): Remove the delayed struct/union
+	check; retain the existing incomplete-array check.
+	* support/valdiag/tests/bug-4220.c: New diagnostic tests for
+	incomplete structs and unions, including valid test cases.
+
+2026-12-08 Lishin <lishin1008@gmail.com>
+
+	* src/hc08/gen.c:
+	  Support struct and union returns larger than 8 bytes on HC08 and S08,
+	  including calls through function pointers (feature request #879).
+	* device/include/inttypes.h,
+	  device/include/stdlib.h,
+	  device/lib/hc08/Makefile.in,
+	  device/lib/imaxdiv.c,
+	  device/lib/lldiv.c,
+	  device/lib/s08/Makefile.in,
+	  device/lib/s08-stack-auto/Makefile.in:
+	  Enable lldiv and imaxdiv on HC08 and S08.
+	* support/regression/MakeList,
+	  support/regression/tests/bug-4158.c,
+	  support/regression/tests/div.c,
+	  support/regression/tests/dynamiccstructret.c.in,
+	  support/regression/tests/funptrsstructreturn.c.in,
+	  support/regression/tests/gcc-torture-execute-struct-ret-1.c,
+	  support/regression/tests/largeoddstruct.c.in,
+	  support/regression/tests/structreturn-large.c,
+	  support/regression/tests/structreturn.c.in:
+	  Enable struct return tests on HC08 and S08. Add coverage for large
+	  returns, including a call with a 16-bit register argument followed
+	  by a 9-byte struct argument.
+
+2026-12-08 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/pic16/free.c:
+	  Make pic16 free definition match stdlib.h free declaration to make pic16 lib build.
+	* support/regression/tests/bug-2855.c:
+	  Make test work for host again.
+	* support/regression/tests/bug-4315.c:
+	  Partially disable a test for pdk14, due to lack of memory.
+	* configure.ac,
+	  configure:
+	  Check for needed Boost Interval Container Library at configuration time.
+
+2026-12-07 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/stdlib.h,
+	  device/lib/free.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Make free() take generic pointers.
+
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c, src/SDCCast.h:
+	  Give structure and union conditional results automatic backing
+	  storage and copy only the selected operand (bug #4131).
+	  Preserve the distinction between aggregate objects and addresses
+	  when generating returns and function arguments.
+	* support/regression/tests/bug-4131.c:
+	  Test returns, assignments, members, arguments, nested conditionals
+	  and side effects with small and larger structures and unions.
+	  Keep one-byte structure return checks on PDK14, PDK15 and MCS51
+	  small; omit the larger aggregates on those targets.
+
+2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4144.c:
+	  Handle compilers with incomplete (_BitInt) C23 support.
+
+2026-12-07 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/valdiag/valdiag.py (parseInputfile): Ignore line-comment
+	  examples and DIAG annotations outside a test case.
+	* support/valdiag/tests/bug-4118.c: Add a diagnostic annotation
+	  in a comment before the first test case in an existing file to
+	  verify the fix.
+
+2026-12-07 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/asconaead128.c.in,
+	  support/regression/tests/asconhash256.c.in:
+	  Enable Ascon tests for z80, where they now pass.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCC.y: Diagnose invalid parameter storage classes through typedef
+	  types. Clear the invalid constexpr marker to prevent crashes when the
+	  parameter is used (bug #4118).
+	* support/valdiag/valdiag.py: Support diagnostic-number expectations,
+	  collect multiple diagnostics on one line, and report compiler
+	  segmentation faults as test failures.
+	* support/valdiag/tests/bug-4118.c: Test invalid named, unnamed and
+	  typedef parameters, requiring the parameter storage-class error.
+	* support/regression/tests/bug-4118.c: Test valid parameter values and
+	  local and file-scope constexpr objects.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/valdiag/tests/bug-3358.c:
+	  Test adjustment of an unnamed function parameter declared without
+	  a typedef to the corresponding pointer type (bug #3358).
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* .version: Bump the compiler version to 4.6.7.
+	* doc/sdccman.lyx: Document removal of the legacy function-pointer
+	  type spelling in 4.6.7.
+	* src/SDCC.y (function_abstract_declarator):
+	  Construct bare abstract function types for typeof and typeof_unqual
+	  (bugs #3916, #3917). Preserve parameter scope and variadic information.
+	  Remove the legacy qualifier-only function-pointer support.
+	* support/regression/tests/typeof.c:
+	  Test function types, qualification, reentrancy and parameter order.
+	* support/regression/tests/bug-716242.c:
+	  Remove the two compile-only cases requiring the legacy syntax.
+	  Explain their removal and refer to bug #3916.
+	* support/valdiag/tests/bug-3916.c:
+	  Test function qualification, variadic types, valid address-space
+	  parameters and malformed parameter types. Limit extension tests
+	  to supported compilers and ports, and C23-only tests to C23 mode.
+	* support/valdiag/tests/_Optional-draft-2026-04-17.c:
+	  Enable affected examples and update diagnostic expectations.
+
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/pic16/glue.c:
+	  pic16 inline function handling fix for bug #4122, patch by zeynelsagcan.
+	* src/SDCCast.c,
+	  Fix bug #4233, patch by zeynelsagcan.
+	* support/regression/tests/bug-4233.c:
+	  Test for bug #4233.
+
+2026-12-06 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/memmisc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/memmisc.c,
+	  support/regression/tests/malloc.c:
+	  Make PIC malloc follow the standard.
+	* device/lib/mcs51-common/crtxpop.s,
+	  device/lib/mcs51-common/crtxpush.s,
+	  device/lib/mcs51-common/crtxstack.s,
+	  device/lib/mcs51-medium/_mullong.s,
+	  device/lib/mcs51-small-xstack-auto/setjmp.c,
+	  doc/sdccman.lyx:
+	  Fix bug #4321, patch by Matt Mower.
+	* sdas/as8051/i51mch.c,
+	  support/regression/tests/acall_ajmp.c:
+	  Fix bug #4322, patch by Matt Mower.
+	* support/regression/tests/bug-3172.c.in:
+	  Disable test for HuC6280.
+	* device/lib/pic14/calloc.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c:
+	  Fix pic14 malloc include files.
+	* device/include/pic14/malloc.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/lib/Makefile.in:
+	  More PIC malloc cleanups.
+	* device/lib/z80-common/_divuint.s,
+	  device/lib/z80-common/_divuchar.s:
+	  Fix bug #4300.
+	* device/include/math.h,
+	  device/include/stdarg.h,
+	  device/include/stdint.h,
+	  device/include/stdlib.h,
+	  device/include/pic14/math.h,
+	  device/include/pic14/stdarg.h,
+	  device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/pic16/string.h:
+	  Make PIC14 and PIC16 use common headers.
+	* device/include/pic14/malloc.h,
+	  device/include/pic16/malloc.h,
+	  device/lib/pic14/calloc.c,
+	  device/lib/pic14/free.c,
+	  device/lib/pic14/idata.c,
+	  device/lib/pic14/malloc.c,
+	  device/lib/pic14/realloc.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/free.c,
+	  device/lib/pic16/malloc.c,
+	  device/lib/pic16/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Unify PIC malloc implementation.
+	* device/lib/pic14/memmisc.c
+	  device/lib/pic16/memmisc.c
+	  device/lib/pic14/heap.c
+	  device/lib/pic16/heap.c
+	  device/lib/pic14/regular/Makefile.in
+	  device/lib/pic14/enhanced/Makefile.in
+	  Rename memmisc.c to heap.c for PIC14 and PIC16.
+	* support/regression/tests/bug-3675.c:
+	  Enable test for ds390.
+	* support/regression/tests/bug-3003.c,
+	  support/regression/tests/bug-3165.c:
+	  Enable tests for PIC.
+	* support/regression/tests/bug-3606.c,
+	  support/regression/tests/memory.c.in:
+	  Enable tests for mos6502.
+	* device/include/math.h:
+	  Fix mos6502 regression.
+	* support/regression/MakeList:
+	  Disable tests due to lack of memory.
+
+2026-12-06 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCClabel.c (labelIfx): Clear the condition's operand use
+	  when simplifying a hidden jump-to-jump (bug #4316).
+	* src/SDCCgenconstprop.cc (optimizeNarrowOpNet): Remove obsolete
+	  MCS51 model comments from the use lookup assertion.
+	* support/regression/tests/bug-4316.c: Add regression test.
+
+2026-12-06 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/Makefile.in:
+	  Kill test-host2 target - it is buggy and apparently unused.
+	* .version,
+	  device/lib/printf_large.c,
+	  doc/sdccman.lyx:
+	  Drop support for %B modifier for formatted I/O functions, since it conflicts with C23 %B specifier that we will want to support in the future.
+	* doc/sdccman.lyx:
+	  Fix bug #4268.
+
+2026-12-05 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/memset.c,
+	  device/lib/strpbrk.c:
+	  Make PIC16 use shared memset and strpbrk.
+	* device/include/pic16/string.h,
+	  device/include/string.h,
+	  device/lib/memccpy.c,
+	  device/lib/memchr.c,
+	  device/lib/memrchr.c,
+	  device/lib/memset.c,
+	  device/lib/memset_explicit.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/memchr.c,
+	  support/regression/tests/gcc-torture-execute-memchr-1.c:
+	  Make __SDCC_BROKEN_STRING_FUNCTIONS consistent across all ports.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/malloc.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/aligned_alloc.c,
+	  device/lib/calloc.c,
+	  device/lib/free.c,
+	  device/lib/pic16/realloc.c,
+	  device/lib/realloc.c,
+	  support/regression/tests/bug-2855.c,
+	  support/regression/tests/malloc.c:
+	  Add _MALLOC_SPEC qualifier to relevant ports.
+	* device/include/ctype.h:
+	  Remove duplicate lines.
+	* support/regression/MakeList:
+	  Add large return tests to the PIC14 exclusion list.
+	* device/include/pic14/stdlib.h,
+	  device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/__itoa.c,
+	  device/lib/__ltoa.c,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/vfprintf.c:
+	  Make PIC16 use the shared itoa and ltoa.
+
+2026-12-05 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (geniCodeCast): Compare float operands with zero
+	  when converting to _Bool or to a _Bool bit-field (bug #4315).
+	* support/regression/tests/bug-4315.c (testFloatToBool,
+	  testFloatToBitField, testOtherConversions): Test explicit and
+	  implicit conversions, including assignments to bit-fields.
+
+2026-12-05 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCcse.c:
+	  Fix an issue introduced in yesterday's fix for bug #4286.
+	* support/regression/tests/bug-2747.c:
+	  Fully disable a new test for a not-yet-fixed issue.
+
+2026-12-04 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCutil.c (appendStr, copyStrWithEscapeLimit, copyStrTo32):
+	  Share escape decoding between byte and wide strings. Preserve
+	  wide numeric code units without narrowing them to bytes (bug #4226).
+	  (utf_32_from_utf_8): Return a buffer the caller can free directly.
+	  (utf_16_from_utf_32): Preserve numeric surrogate code units.
+	  (copyStr): Retain unrestricted byte decoding for inline assembly.
+	* src/SDCCutil.h: Update the decoder and UTF-8 conversion declarations.
+	* src/SDCCval.c (strVal): Decode wide literals with copyStrTo32. Release
+	  the intermediate buffer after conversion to UTF-16.
+	  (charVal): Free the UTF-8 conversion buffer directly.
+	* support/regression/tests/bug-4226.c: Test wide numeric escapes and
+	  check that byte strings retain their existing behaviour.
+
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCcse.c,
+	  support/regression/tests/bug-4286.c:
+	  Fix bug #4286.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4280.c:
+	  Fix bug #4280.
+	* support/regression/tests/far_rabbit_pointers.c:
+	  Fix a test to account for improved diagnostics on implicit pointer casts.
+	* src/mcs51/ralloc.c,
+	  support/regression/tests/bug-3286.c:
+	  Fix bug #3286, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3286.patch.
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary or with volatile operands.
+
+2026-12-04 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4279.c,
+	  support/regression/tests/bug-4280.c,
+	  support/regression/tests/bug-4281.c,
+	  support/regression/tests/bug-4282.c,
+	  support/regression/tests/bug-4283.c,
+	  support/regression/tests/bug-4286.c,
+	  support/regression/tests/bug-4287.c,
+	  support/regression/tests/bug-4288.c,
+	  support/regression/tests/bug-4289.c,
+	  support/regression/tests/bug-4290.c,
+	  support/regression/tests/bug-4291.c,
+	  support/regression/tests/bug-4292.c,
+	  support/regression/tests/bug-4301.c,
+	  support/regression/tests/bug-4302.c,
+	  support/regression/tests/bug-4303.c,
+	  support/regression/tests/bug-4305.c,
+	  support/regression/tests/bug-4306.c,
+	  support/regression/tests/bug-4307.c,
+	  support/regression/tests/bug-4308.c,
+	  support/regression/tests/bug-4309.c,
+	  support/regression/tests/bug-4310.c,
+	  support/regression/tests/bug-4311.c,
+	  support/regression/tests/bug-4312.c,
+	  support/regression/tests/bug-4313.c,
+	  support/regression/tests/bug-4314.c:
+	  Tests (not yet enabled) for recently reported bugs, from patch by Wojciech Dudek.
+
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (checkPtrCast): Diagnose implicit far-to-generic
+	pointer conversions when the generic address space does not
+	contain the far address space (bug #4106).
+	(decorateType): Preserve explicit narrowing pointer casts during
+	simplification.
+	* src/SDCCsymt.c (compatibleInnerQualifiers): Check intrinsic
+	address spaces through pointer indirection.
+	* support/valdiag/tests/bug-4106.c: Test direct and indirect
+	conversions, including arrays and permitted cases.
+
+2026-12-03 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (ast2iCode): Restore the decorated pointer-to-array
+	  type after generating unary address-of for an array operand.
+	* support/regression/tests/bug-4249.c: Test array address arithmetic,
+	  dereferenced post-increment, the reported comparison, row addresses
+	  and pointer subtraction.
+
+2026-12-03 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bug #4278.
+	* src/pic16/device.c:
+	  Fix bug #4284.
+	* src/pic16/gen.c:
+	  Fix bug #1385.
+	* support/regression/tests/bug-2746.c:
+	  Enable regression for bug #2746.
+	* support/regression/tests/bug-2747.c:
+	  Add regression test for bug #2747.
+	* src/pic16/pcode.c:
+	  Fix bug #2543.
+	* support/regression/cases/Makefile.in:
+	  Fix bug #4296.
+
+2026-12-03 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintvararg.c.in:
+	  Enable a test fully for mcs51, where it now passes.
+
+2026-12-02 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/hc08/gen.c:
+	  Fix codegen for conditional jumps on the result of binary and with volatile operands.
+
+2026-12-02 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/hc08/gen.c,
+	  src/mos6502/gen.c:
+	  Merge code from mos6502 and fix bug #4277 for hc08.
+	* src/pic14/device.c,
+	  src/pic14/gen.h,
+	  src/pic14/glue.c,
+	  src/pic14/main.c,
+	  src/pic14/ralloc.c,
+	  src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/main.c,
+	  src/pic16/ralloc.c:
+	  Make PIC14 and PIC16 more similar.
+	* src/pic16/gen.c:
+	  Implement calling a function from a pointer casted from int.
+	* src/pic16/gen.c:
+	  Fix regression failure in bug-2385.
+
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCcse.c (isOperandEqualForSet): New adapter
+	function to allow isOperandEqual to be called back
+	by isinSetWith.
+	(deleteGetPointers): Use the adapter for operand comparisons
+	and remove redundant casts to void *.
+
+2026-11-30 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sim/ucsim/src/sims/f8.src/timer.cc:
+	  f8 timer0 compare register address clarififcation.
+
+2026-11-30 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/mos6502/gen.c,
+	  support/regression/tests/bug-3674.c:
+	  Fix bug #4277.
+	* src/SDCCglue.c,
+	  src/pic16/glue.c:
+	  Fix bug #4276.
+	* device/include/pic16/stdlib.h,
+	  device/include/stdlib.h,
+	  device/lib/pic16/Makefile.in,
+	  device/lib/pic16/stack.s,
+	  src/pic14/Makefile.in,
+	  src/pic14/device.c,
+	  src/pic14/main.c,
+	  src/pic14/pcode.c,
+	  src/pic16/main.c,
+	  support/regression/tests/absolute.c.in:
+	  Small PIC code cleanups.
+
+2026-11-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (createIval): Preserve earlier member initialisers
+	  when skipping an empty initialiser for an object with static
+	  storage duration. Fix the gte_20030109-1 regression from r17260
+	  (RFE #1040).
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* sdas/asxxsrc/asmain.c:
+	  Restore sdas file mode fix for bug #2970 lost in merge from upstream asxxxx.
+	* src/mcs51/main.c,
+	  support/regression/tests/bug-3843.c:
+	  Fix bug #3843, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3843-1.patch.
+	* src/SDCCast.c,
+	  support/regression/tests/bug-3172.c.in,
+	  support/regression/tests/bug-3674.c:
+	  Fix bugs #3172, #3674 via a variant of patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3674.patch.
+
+2026-11-29 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/reentrant.c.in:
+	  Enable test for PIC16.
+	* support/regression/tests/bigstack.c.in:
+	  Fix test for PIC16.
+	* device/include/stddef.h:
+	  Make ptrdiff_t long for PIC16.
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-3886.c:
+	  Regression test for bug #3886, which has been fixed a while ago.
+	* support/regression/tests/gcc-torture-execute-stdarg-5.c.in:
+	  Enable a test for mcs51 to check if bug #2287 still exists in current trunk (need snapshot build on macOS farm machine).
+	* src/SDCCdflow.c,
+	  support/regression/tests/bug-3727.c:
+	  Fix bug #3727, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3727.patch.
+
+2026-11-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  doc/sdccman.lyx:
+	  Slightly simplify pic ports by dropping support for argument promotion omission.
+
+2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/ds390/gen.c,
+	  src/mcs51/gen.c,
+	  support/regression/tests/reentrant.c.in:
+	  Fix bug 3307.
+	* device/lib/Makefile.in:
+	  Copy lib sources from the renamed rab-common directory.
+
+2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/mcs51/gen.c,
+	  support/regression/tests/bug-4158.c:
+	  Fix bug #4158, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-4158.patch.
+
+2026-11-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCast.c,
+	  support/valdiag/tests/bug-2639.c:
+	  Fix bug #2639, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2639.patch.
+	* src/SDCC.y,
+	  support/valdiag/tests/bug-2893.c:
+	  Fix bug #2893, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-2893.patch.
+	* support/regression/tests/bug-3873.c:
+	  Enable no-longer-failing test (was bug #3875).
+	* src/mcs51/gen.c,
+	  support/regression/tests/funcptrcmp.c.in:
+	  Fix bug #3903, patch from https://github.com/mdmower/sdcc-triage/blob/main/patches/bugs-3903.patch.
+
 2026-11-28 Gabriele Gorla <gorlik@yahoo.com>
 
 	* support/regression/MakeList,

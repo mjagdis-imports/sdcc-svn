@@ -1080,35 +1080,25 @@ replace {
 //%4:
 //} if labelRefCount %4 1
 
-replace {
+replace restart {
 	mov	r%1,a
-	anl	ar%1,%2
+	%4	ar%1,%2
 	mov	a,r%1
 } by {
-	;	Peephole 139.a	removed redundant mov
-	anl	a,%2
+	;	Peephole 139a	removed redundant mov
+	%4	a,%2
 	mov	r%1,a
-}
+} if same(%4 'anl' 'orl' 'xrl')
 
-replace {
+// This rule would trigger for tests/bug-2905.c, but currently doesn't due to too pessimistic notUsed.
+replace restart {
 	mov	r%1,a
-	orl	ar%1,%2
-	mov	a,r%1
+	%4	ar%1,%2
 } by {
-	;	Peephole 139.b	removed redundant mov
-	orl	a,%2
+	;	Peephole 139b	replace by cheaper/smaller sequence
+	%4	a,%2
 	mov	r%1,a
-}
-
-replace {
-	mov	r%1,a
-	xrl	ar%1,%2
-	mov	a,r%1
-} by {
-	;	Peephole 139.c	removed redundant mov
-	xrl	a,%2
-	mov	r%1,a
-}
+} if same(%4 'anl' 'orl' 'xrl'), notUsed('a')
 
 // applies to genlshOne
 replace {
@@ -5083,6 +5073,16 @@ replace {
 	mov	%1,c
 	jnc	%2
 } if notVolatile(%1)
+
+replace restart {
+	mov	a,%1
+	%4 %2,%3
+	mov a,%1
+} by {
+	;	Peephole 266.c	optimized mov/jump sequence
+	mov	a,%1
+	%4 %2,%3
+} if same(%4 'jb' 'jnb'), notVolatile(%1)
 
 replace {
 	jnc	%1
