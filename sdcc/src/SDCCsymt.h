@@ -735,7 +735,7 @@ char *genSymName (long);
 sym_link *getSpec (sym_link *);
 int compStructSize (structdef *);
 sym_link *copyLinkChain (const sym_link *);
-bool isVariableLengthArrayType (const sym_link *);
+bool isVariableLengthArrayType (sym_link *);
 int checkDecl (symbol *, int);
 value *checkPointerIval (sym_link *, value *);
 value *checkStructIval (symbol *, value *);

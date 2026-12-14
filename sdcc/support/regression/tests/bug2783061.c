@@ -25,7 +25,7 @@ varargs_fn (char k, ...)
   gp = va_arg (arg, void *);
   ASSERT (gp == (void *)CP);
   /* bug 2713 - casting literal pointer to generic pointer modified upper bits */
-  ASSERT ((int)gp == 0x1234);
+  ASSERT ((int)(long)gp == 0x1234);
   gp = va_arg (arg, void *);
   ASSERT (gp == (void *)XP);
 

@@ -187,7 +187,6 @@ void Areas51 (void)
 int
 main(int argc, char *argv[])
 {
-	char *p;
 	int c, i;
 	int j, k;
 
@@ -990,11 +989,15 @@ parse()
 				case 'A':
 					areasav();
 					return(0);
-#if 0 // Historically sdas -b was asxxx -a. Disable it for now (2026-10-01), so users get an error, and realize they need to update their scripts.
+
 				case 'b':
 				case 'B':
+#if 0 // Historically sdas -b was asxxx -a. Disable it for now (2026-10-01), so users get an error, and realize they need to update their scripts.
 					banksav();
 					return(0);
+#else
+					fprintf(stderr, "?ASlink-Error-The -b directive has been moved to -a, please update your scripts\n");
+					lkexit(ER_FATAL);
 #endif
 
 				case 'C':
@@ -1485,7 +1488,7 @@ glblsav(void)
  *	to this value.
  *
  *	local variables:
- *		int	v		expression value
+ *		a_uint	v		expression value
  *		char	id[]		base id string
  *		sym *	sp		pointer to a symbol structure
  *
@@ -1513,7 +1516,7 @@ glblsav(void)
 void
 setgbl(void)
 {
-	int v;
+	a_uint v;
 	struct sym *sp;
 	char id[NCPS];
 
@@ -1522,7 +1525,7 @@ setgbl(void)
 		ip = gsp->g_strp;
 		getid(id, -1);
 		if (getnb() == '=') {
-			v = (int) expr(0);
+			v = expr(0);
 			sp = lkpsym(id, 0);
 			if (sp == NULL) {
 				fprintf(stderr,
