@@ -6,7 +6,7 @@ set title "Coremark on Z80-MBC2 board (Z80 at 8 MHz)"
 show title
 
 # Configure arrow length (to make the plot look nice)
-arrowlength = 0.01
+arrowlength = 0.02
 
 sdcc_3_5_0_revision = 9256
 sdcc_3_5_0_score = 0.081
