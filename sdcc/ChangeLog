@@ -5,7 +5,10 @@
 	* support/regression/tests/serpent.c.in:
 	  Enable a test for stm8 target, since it now passes.
 	* support/regression/MakeList:
-	  Exclude a test case where it fails for out-fo-tree builds due to lack of memory (bug #4348).
+	  Exclude a test case where it fails for out-of-tree builds due to lack of memory (bug #4348).
+	* src/SDCCast.c,
+	  support/regression/tests/bug-4340.c:
+	  Fix bug #4340 via patch provided at https://sourceforge.net/p/sdcc/bugs/4340/.
 
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
