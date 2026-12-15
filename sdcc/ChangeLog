@@ -1,5 +1,10 @@
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
+	* sim/ucsim/configure: fix enable_ez80_port,
+	  disable unused m6800
+
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
 	* sdas/linksrc/lkdata.c,
 	* sdas/linksrc/lksym.c,
 	* sdas/linksrc/lkrel.c,
@@ -8,8 +13,8 @@
 	* sdas/linksrc/lklex.c: default to .lk extension since .lnk is a link on windows
 	* sdas/linksrc/lkmain.c: rename link() to link_main(),
 	  use lkexit() instead of exit(),
-	  repair the help texts
-	  fix comments,
+	  repair the help texts,
+	  fix comments
 
 2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
