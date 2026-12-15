@@ -16317,22 +16317,20 @@ genRightShift (const iCode * ic)
         size -= byteoffset;
       }
 
-      bool save_a = (!isRegDead(A_IDX, ic) && !pushed_a) || (countreg == A_IDX && !shift_by_lit) &&
-            !(left->aop->type == AOP_REG && result->aop->type != AOP_REG ||
-            !IS_SM83 && (left->aop->type == AOP_STK && canAssignToPtr3 (result->aop) || result->aop->type == AOP_STK && canAssignToPtr3 (left->aop)));
+      bool a_live = (!isRegDead(A_IDX, ic) && !pushed_a) || (countreg == A_IDX && !shift_by_lit);
 
       bool hl_dead = isRegDead (HL_IDX, ic) && (countreg != L_IDX && countreg != H_IDX || shift_by_lit);
       bool de_dead = isRegDead (DE_IDX, ic) && (countreg != E_IDX && countreg != D_IDX || shift_by_lit);
       if (!byteoffset)
-        genMove_o (shiftop, 0, left->aop, soffset, size, !save_a, hl_dead, de_dead, true, true);
+        genMove_o (shiftop, 0, left->aop, soffset, size, !a_live, hl_dead, de_dead, true, true);
       else
         {
-          if (save_a)
+          if (a_live)
             _push (PAIR_AF);
           genMove_o (shiftop, 0, left->aop, soffset, size, true, hl_dead, de_dead, true, true);
           hl_dead &= (shiftop->regs[L_IDX] < 0 || shiftop->regs[L_IDX] >= size) && (shiftop->regs[H_IDX] < 0 || shiftop->regs[H_IDX] >= size);
           genMove_o (shiftop, shiftop->size - byteoffset, ASMOP_ZERO, 0, byteoffset, true, hl_dead, false, true, true);
-          if (save_a)
+          if (a_live)
             _pop (PAIR_AF);
         }
     }
