@@ -353,7 +353,7 @@ popReg (int index, bool bits_popped)
 }
 
 /*-----------------------------------------------------------------*/
-/* getFreePtr - returns r0 or r1 whichever is free or can be pushed */
+/* getFreePtr - returns r0 or r1 whichever is free / can be pushed */
 /*-----------------------------------------------------------------*/
 static reg_info *
 getFreePtr (iCode * ic, asmop ** aopp, bool result)
@@ -2265,20 +2265,20 @@ toCarry (operand * oper)
 static void
 assignBit(operand * result, operand * right)
 {
-	/* if the right side is a literal then
-	we know what the value is */
-	if (AOP_TYPE(right) == AOP_LIT)
-	{
-		if ((int)operandLitValue(right))
-			aopPut(result, one, 0);
-		else
-			aopPut(result, zero, 0);
-	}
-	else
-	{
-		toCarry(right);
-		outBitC(result);
-	}
+  /* if the right side is a literal then
+     we know what the value is */
+  if (AOP_TYPE(right) == AOP_LIT)
+    {
+      if ((int)operandLitValue(right))
+        aopPut(result, one, 0);
+      else
+        aopPut(result, zero, 0);
+    }
+  else
+    {
+      toCarry(right);
+      outBitC(result);
+    }
 }
 #endif
 /*-------------------------------------------------------------------*/
@@ -2772,7 +2772,7 @@ assignResultValue (operand * oper, operand * func)
             }
         }
     }
-              
+
   _startLazyDPSEvaluation ();
   while (size--)
     {
@@ -3405,7 +3405,7 @@ stackAdjust (int n)
 }
 
 /*-----------------------------------------------------------------*/
-/* emitPassStructReturnPointer - load the result address            */
+/* emitPassStructReturnPointer - load the result address           */
 /*-----------------------------------------------------------------*/
 static void
 emitPassStructReturnPointer (operand * result)
@@ -3422,9 +3422,7 @@ emitPassStructReturnPointer (operand * result)
   if (!sym->onStack)
     {
       /* Address of a static result. */
-      emitcode ("mov", "dpl,#%s", sym->rname);
-      emitcode ("mov", "dph,#(%s >> 8)", sym->rname);
-      emitcode ("mov", "dpx,#(%s >> 16)", sym->rname);
+      emitcode ("mov", "dptr,#%s", sym->rname);
     }
   else
     {
@@ -3452,14 +3450,21 @@ emitPassStructReturnPointer (operand * result)
         }
       else
         {
-          emitcode ("mov", "dpl,bp");
-          if (sym->stack)
+          if (sym->stack >= -1 && sym->stack <= 1)
             {
-              emitcode ("mov", "a,dpl");
+              emitcode ("mov", "dpl,bp");
+              if (sym->stack == -1)
+                emitcode ("dec", "dpl");
+              if (sym->stack == 1)
+                emitcode ("inc", "dpl");
+            }
+          else
+            {
+              emitcode ("mov", "a,bp");
               emitcode ("add", "a,#!constbyte", (unsigned)(sym->stack & 0xffu));
               emitcode ("mov", "dpl,a");
             }
-          emitcode ("mov", "dph,#0");
+          emitcode ("mov", "dph,#0x00");
         }
       emitcode ("mov", "dpx,#!constbyte", stackPage);
     }
@@ -4523,7 +4528,7 @@ genJavaNativeRet (iCode * ic)
 }
 
 /*-----------------------------------------------------------------*/
-/* emitLoadStructReturnPointer - read return pointer from stack     */
+/* emitLoadStructReturnPointer - read return pointer from stack    */
 /*-----------------------------------------------------------------*/
 static void
 emitLoadStructReturnPointer (int pointerOffset)
@@ -4531,14 +4536,25 @@ emitLoadStructReturnPointer (int pointerOffset)
   int i;
 
   /* SP includes saved bpx and local variables. */
+  if (pointerOffset >= 0 && pointerOffset < 6)
+    {
+      emitcode ("mov", "dpl,sp");
+      emitcode ("mov", "dph,esp");
+      adjustEsp ("dph");
+      while (pointerOffset--)
+        emitcode ("inc", "dptr");
+    }
+  else
+    {
+      emitcode ("mov", "a,sp");
+      emitcode ("add", "a,#0x%02x", pointerOffset & 0xffu);
+      emitcode ("mov", "dpl,a");
+      emitcode ("mov", "a,esp");
+      adjustEsp ("a");
+      emitcode ("addc", "a,#!constbyte", (unsigned)(((unsigned)pointerOffset >> 8) & 0xffu));
+      emitcode ("mov", "dph,a");
+    }
   emitcode ("mov", "dpx,#!constbyte", (unsigned)((options.stack_loc >> 16) & 0xffu));
-  emitcode ("mov", "a,sp");
-  emitcode ("add", "a,#0x%02x", pointerOffset & 0xffu);
-  emitcode ("mov", "dpl,a");
-  emitcode ("mov", "a,esp");
-  adjustEsp ("a");
-  emitcode ("addc", "a,#!constbyte", (unsigned)(((unsigned)pointerOffset >> 8) & 0xffu));
-  emitcode ("mov", "dph,a");
   for (i = 0; i < GPTRSIZE; i++)
     {
       emitcode ("movx", "a,@dptr");
@@ -4615,7 +4631,7 @@ emitStructReturnFromDptr (iCode * ic, int size, int pointerOffset)
 }
 
 /*-----------------------------------------------------------------*/
-/* genStructReturn - write struct to the return address             */
+/* genStructReturn - write struct to the return address            */
 /*-----------------------------------------------------------------*/
 static void
 genStructReturn (iCode * ic, int size)
@@ -4662,6 +4678,7 @@ genStructReturn (iCode * ic, int size)
   freeAsmop (IC_LEFT (ic), NULL, ic, true);
 }
 
+/*-----------------------------------------------------------------*/
 /* genRet - generate code for return statement                     */
 /*-----------------------------------------------------------------*/
 static void

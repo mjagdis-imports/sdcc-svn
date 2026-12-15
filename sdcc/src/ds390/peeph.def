@@ -1070,7 +1070,7 @@ replace {
 	mov dph,#(%1 >> 8)
 	mov dpx,#(%1 >> 16)
 } by {
-	; Peephole 182b used 24 bit load of DPTR
+	; Peephole 182   used 24 bit load of DPTR
 	mov dptr,#%1
 }
 
@@ -1091,7 +1091,7 @@ replace {
 	mov  dpx,#%3
 } by {
         ; Peephole 182b   used 24 bit load of dptr
-        mov  dptr,#((%3 << 16) + (%2 << 8) + %1)
+        mov  dptr,#(((%3 & 0xff) << 16) + ((%2 & 0xff) << 8) + (%1 & 0xff))
 } if 24bitMode(), isPort('ds390' 'ds400')
 
 // saving 3 byte, 2 cycles, return(float_constant) profits here
@@ -1108,8 +1108,8 @@ replace {
         mov  dpl,#%1
         mov  dph,#%2
 } by {
-        ; Peephole 182   used 16 bit load of dptr
-        mov  dptr,#(((%2)<<8) + %1)
+        ; Peephole 182d   used 16 bit load of dptr
+        mov  dptr,#(((%2 & 0xff)<<8) + (%1 & oxff))
 }
 
 replace {

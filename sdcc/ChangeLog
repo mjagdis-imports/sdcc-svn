@@ -1,5 +1,12 @@
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
+	* src/ds390/gen.c (emitPassStructReturnPointer, emitLoadStructReturnPointer):
+	  small optimizations
+	* src/ds390/peeph.def: fix 182b & 182d
+	* src/mcs51/peep.c (findLabel): do not generate FATAL error and accept comments
+
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
 	* src/SDCCcse.h,
 	* src/SDCCcse.c (isCseDefEqual): return bool, make parameters const *,
 	  remove isOperandEqualForSet()

@@ -163,43 +163,64 @@ incLabelJmpToCount (const char *label)
 static lineNode *
 findLabel (const lineNode *pl)
 {
-  char *p;
-  lineNode *cpl;
+  char *p, *end, save;
+  lineNode *cpl = NULL;
 
   /* 1. extract label in opcode */
 
-  /* In each mcs51 jumping opcode the label is at the end of the opcode */
-  p = strlen (pl->line) - 1 + pl->line;
+  /* skip comments */
+  if (end = strchr (pl->line, ';'))
+    {
+      if (end > pl->line && end[-1] == '\'') /* the ; is inside a constant */
+        end = strchr (end, ';');
+    }
+
+  /* in each mcs51 jumping opcode the label is at the end of the opcode */
+  if (!end)
+    end = pl->line + strlen (pl->line);
+
+  if (end == pl->line)
+    return NULL;
+  else
+    end--;
+
+  /* skip whitespace */
+  while (end > pl->line && isspace ((unsigned char)end[-1]))
+    end--;
 
   /* scan backward until ',' or '\t' */
-  for (; p > pl->line; p--)
+  for (p = end; p > pl->line; p--)
     if (*p == ',' || *p == '\t')
       break;
 
   /* sanity check */
   if (p == pl->line)
     {
-      DEADMOVEERROR();
       return NULL;
     }
 
   /* skip ',' resp. '\t' */
   ++p;
 
-  /* 2. increment "label jump-to count" */
-  if (!incLabelJmpToCount (p))
-    return NULL;
+  /* terminate the label */
+  end++;
+  save = *end;
+  *end = '\0';
 
-  /* 3. search lineNode with label definition and return it */
-  for (cpl = _G.head; cpl; cpl = cpl->next)
+  /* 2. increment "label jump-to count" */
+  if (incLabelJmpToCount (p))
     {
-      if (cpl->isLabel
-          && strncmp (p, cpl->line, strlen(p)) == 0)
+      /* 3. search lineNode with label definition and return it */
+      for (cpl = _G.head; cpl; cpl = cpl->next)
         {
-          return cpl;
+          if (cpl->isLabel && strncmp (p, cpl->line, strlen(p)) == 0)
+            {
+              break;
+            }
         }
     }
-  return NULL;
+  *end = save;
+  return cpl;
 }
 
 /*-----------------------------------------------------------------*/
