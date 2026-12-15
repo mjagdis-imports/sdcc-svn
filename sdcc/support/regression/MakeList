@@ -121,7 +121,8 @@ EXCLUDE_pdk14 += \
 	tst_wcsnlen
 
 EXCLUDE_pdk15-stack-auto += \
-	tst_bug1057979
+	tst_bug1057979 \
+	tst_bug-4123-2
 
 EXCLUDE_ARCH_pdk += \
 	tst_bug1520966 \

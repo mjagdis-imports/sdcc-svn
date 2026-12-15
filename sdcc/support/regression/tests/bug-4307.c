@@ -16,7 +16,6 @@ uint32_t f(uint32_t a,uint32_t b){V x=a,y=b;struct{V lo,hi;}s={a,b};x=((V)(((C)(
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(0xffffffffu, 0xffffffffu) == 0x3fffffffu);
-#endif
 }
+
