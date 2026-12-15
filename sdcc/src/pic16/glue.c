@@ -143,7 +143,8 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                     checkAddSym (&externs, sym);
                   }
                 /* if extern then add to externs */
-                if (IS_EXTERN (sym->etype)) {
+                if (IS_EXTERN (sym->etype) && !sym->ival &&
+                    !(IS_FUNC (sym->type) && IFFUNC_HASBODY (sym->type))) {
                         /* reduce overhead while linking by not declaring
                          * extern unused external functions (usually declared
                          * in header files) */
@@ -1334,7 +1335,7 @@ CODESPACE: %d\tCONST: %d\tPTRCONST: %d\tSPEC_CONST: %d\n", __FUNCTION__, map->sn
         }
 
       /* if it is "extern" then do nothing */
-      if (IS_EXTERN (sym->etype) /* && !SPEC_ABSA(sym->etype) */ )
+      if (IS_EXTERN (sym->etype) && !sym->ival /* && !SPEC_ABSA(sym->etype) */ )
         {
           checkAddSym (&externs, sym);
           continue;
