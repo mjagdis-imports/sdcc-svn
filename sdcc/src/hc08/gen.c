@@ -4303,10 +4303,10 @@ resultRemat (iCode * ic)
 /**************************************************************************
  * inExcludeList - return 1 if the string is in exclude Reg list
  *************************************************************************/
-static int
-regsCmp (void *p1, void *p2)
+static bool
+regsCmp (const void *p1, const void *p2)
 {
-  return (STRCASECMP ((char *) p1, (char *) (p2)) == 0);
+  return (STRCASECMP (p1, p2) == 0);
 }
 
 static bool

@@ -3911,8 +3911,8 @@ compareTypeInexact (sym_link *dest, sym_link *src)
 /*------------------------------------------------------------------*/
 /* inCalleeSaveList - return 1 if found in callee save list         */
 /*------------------------------------------------------------------*/
-static int
-calleeCmp (void *p1, void *p2)
+static bool
+calleeCmp (const void *p1, const void *p2)
 {
   return (strcmp ((char *) p1, (char *) (p2)) == 0);
 }

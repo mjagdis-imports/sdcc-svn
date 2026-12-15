@@ -102,7 +102,7 @@ isSetsEqual (const set *dest, const set *src)
 /*                   objects , compare function                    */
 /*-----------------------------------------------------------------*/
 int
-isSetsEqualWith (set * dest, set * src, int (*cFunc) (void *, void *))
+isSetsEqualWith (set * dest, set * src, insetwithFunc cFunc)
 {
   set *src1 = src;
 
@@ -315,7 +315,7 @@ isinSet (const set *list, const void *item)
 /* isinSetWith - the item is present in the linked list            */
 /*-----------------------------------------------------------------*/
 int
-isinSetWith (set * list, void *item, int (*cFunc) (void *, void *))
+isinSetWith (set * list, void *item, insetwithFunc cFunc)
 {
   set *lp;
 
@@ -399,7 +399,7 @@ unionSets (set * list1, set * list2, int throw)
 /* unionSetsWith - will return the union of the two lists          */
 /*-----------------------------------------------------------------*/
 set *
-unionSetsWith (set * list1, set * list2, int (*cFunc) (), int throw)
+unionSetsWith (set * list1, set * list2, insetwithFunc cFunc, int throw)
 {
   set *un = NULL;
   set *lp;
@@ -411,7 +411,7 @@ unionSetsWith (set * list1, set * list2, int (*cFunc) (), int throw)
   /* now for all those in list2 which does not */
   /* already exist in the list add             */
   for (lp = list2; lp; lp = lp->next)
-    if (!isinSetWith (un, lp->item, (int (*)(void *, void *)) cFunc))
+    if (!isinSetWith (un, lp->item, cFunc))
       addSet (&un, lp->item);
 
   switch (throw)
@@ -465,8 +465,7 @@ intersectSets (set * list1, set * list2, int throw)
 /*                     lists                                       */
 /*-----------------------------------------------------------------*/
 set *
-intersectSetsWith (set * list1, set * list2,
-                   int (*cFunc) (void *, void *), int throw)
+intersectSetsWith (set * list1, set * list2, insetwithFunc cFunc, int throw)
 {
   set *in = NULL;
   set *lp;

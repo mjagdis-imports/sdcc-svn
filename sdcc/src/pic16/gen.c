@@ -2891,10 +2891,10 @@ genIpop (iCode * ic)
 #endif
 }
 
-static int
-wparamCmp (void *p1, void *p2)
+static bool
+wparamCmp (const void *p1, const void *p2)
 {
-  return (!strcmp ((char *) p1, (char *) p2));
+  return (!strcmp (p1, p2));
 }
 
 int

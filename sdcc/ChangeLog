@@ -1,5 +1,19 @@
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
+	* src/SDCCcse.h,
+	* src/SDCCcse.c (isCseDefEqual): return bool, make parameters const *,
+	  remove isOperandEqualForSet()
+	* src/SDCCset.h: change insetwithFunc typedef to return bool and accept const *
+	* src/SDCCset.c: use insetwithFunc typedef
+	* src/SDCCsymt.c (calleeCmp): modify prototype to insetwithFunc
+	* src/hc08/gen.c (regsCmp),
+	* src/mcs51/gen.c (regsCmp),
+	* src/ds390/gen.c (regsCmp),
+	* src/mos6502/gen.c (regsCmp),
+	* src/pic16/gen.c (wparamCmp): return bool, accept const *
+
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
 	* sim/ucsim/configure: fix enable_ez80_port,
 	  disable unused m6800
 
