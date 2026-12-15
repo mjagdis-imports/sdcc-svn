@@ -183,6 +183,13 @@ _pic16_regparm (sym_link * l, bool reentrant)
   if (IFFUNC_HASVARARGS (regParmFuncType))
     return 0;
 
+  /* Struct parameters are not passed in registers: the frontend
+     then passes them by value (memcpy into the parameter storage
+     or onto the stack), which the pic16 backend supports, unlike
+     the register-pointer convention other ports use (cf. mcs51). */
+  if (IS_STRUCT (l))
+    return 0;
+
   /* force all parameters via SEND/RECEIVE */
   if(0 /*pic16_options.ip_stack*/) {
     /* for this processor it is simple

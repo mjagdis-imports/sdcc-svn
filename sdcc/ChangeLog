@@ -8,8 +8,21 @@
 
 	* src/pic16/gen.c
 	  Fix typo in hasExtBitOp().
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c,
+	  src/pic16/main.c:
+	  Initial implementation of _BitInt for PIC16.
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  Fix widebitintbitfield_width_64 for PIC16.
 	* support/regression/tests/bitintshift.c.in:
 	  Fix typo.
+	* src/pic16/glue.c:
+	  Fix bool bitfield initializers.
+	* src/pic16/gen.c,
+	  src/pic16/main.c:
+	  Fix several structparam and structreturn regression failures.
 
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
