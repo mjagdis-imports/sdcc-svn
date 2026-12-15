@@ -1,3 +1,8 @@
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix shifts of direct operands.
+
 2026-12-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCicode.c (geniCodeCast): Accept casts from void to void without

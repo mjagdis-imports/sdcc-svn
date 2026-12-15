@@ -15792,10 +15792,14 @@ genLeftShift (const iCode *ic)
     countreg = right->aop->aopu.aop_reg[0]->rIdx;
   else if (isRegDead (B_IDX, ic) && result->aop->regs[B_IDX] < 0 && left->aop->regs[B_IDX] < 0)
     countreg = B_IDX;
-  else if (isRegDead (A_IDX, ic) && result->aop->regs[A_IDX] < 0 && left->aop->regs[A_IDX] < 0)
-    countreg = A_IDX;
   else if (isRegDead (C_IDX, ic) && result->aop->regs[C_IDX] < 0 && left->aop->regs[C_IDX] < 0)
     countreg = C_IDX;
+  else if (isRegDead (E_IDX, ic) && result->aop->regs[E_IDX] < 0 && left->aop->regs[E_IDX] < 0)
+    countreg = E_IDX;
+  else if (isRegDead (D_IDX, ic) && result->aop->regs[D_IDX] < 0 && left->aop->regs[D_IDX] < 0)
+    countreg = D_IDX;
+  else if (isRegDead (A_IDX, ic) && result->aop->regs[A_IDX] < 0 && left->aop->regs[A_IDX] < 0)
+    countreg = A_IDX;
   else if (IS_Z80N && z80n_de && aopInReg (right->aop, 0, B_IDX))
     countreg = B_IDX;
   else
@@ -15834,6 +15838,12 @@ genLeftShift (const iCode *ic)
         left_dead &= isRegDead (left->aop->aopu.aop_reg[i]->rIdx, ic);
       if (left_dead)
         shiftop = left->aop;
+    }
+  if (shiftop->type == AOP_DIR) // Z80 shift instructions do not have a direct addressing mode.
+    {
+      if (shiftop->size != 1 || !isRegDead (A_IDX, ic) || countreg == A_IDX)
+        UNIMPLEMENTED;
+      shiftop = ASMOP_A;
     }
 
   /* now move the left to the result if they are not the
@@ -16303,6 +16313,13 @@ genRightShift (const iCode * ic)
         left_dead &= isRegDead (left->aop->aopu.aop_reg[i]->rIdx, ic);
       if (left_dead)
         shiftop = left->aop;
+    }
+
+  if (shiftop->type == AOP_DIR) // Z80 shift instructions do not have a direct addressing mode.
+    {
+      if (shiftop->size != 1 || !isRegDead (A_IDX, ic) || countreg == A_IDX)
+        UNIMPLEMENTED;
+      shiftop = ASMOP_A;
     }
 
   /* now move the left to the shiftop if they are not the
