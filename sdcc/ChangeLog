@@ -3,6 +3,8 @@
 	* src/pic16/gen.c,
 	  src/pic16/main.c:
 	  Fix several structparam and structreturn regression failures.
+	* device/lib/pic16/memccpy.c:
+	  Fix bug in memccpy.
 
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
