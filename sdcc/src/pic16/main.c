@@ -2,11 +2,9 @@
 
   main.c - pic16 specific general functions.
 
-   Written by - Scott Dattalo scott@dattalo.com
-   Ported to PIC16 by - Martin Dubuc m.debuc@rogers.com
-
-   Note that mlh prepended _pic16_ on the static functions.  Makes
-   it easier to set a breakpoint using the debugger.
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
 
    This program is free software; you can redistribute it and/or modify it
@@ -183,6 +181,13 @@ static int
 _pic16_regparm (sym_link * l, bool reentrant)
 {
   if (IFFUNC_HASVARARGS (regParmFuncType))
+    return 0;
+
+  /* Struct parameters are not passed in registers: the frontend
+     then passes them by value (memcpy into the parameter storage
+     or onto the stack), which the pic16 backend supports, unlike
+     the register-pointer convention other ports use (cf. mcs51). */
+  if (IS_STRUCT (l))
     return 0;
 
   /* force all parameters via SEND/RECEIVE */
@@ -1226,7 +1231,7 @@ static bool
 hasExtBitOp (int op, sym_link *left, int right)
 {
   unsigned int lbits = bitsForType (left);
-  return (op == ROT && ((right & lbits) == 1 || (right % lbits) == lbits - 1) ||
+  return (op == ROT && ((right % lbits) == 1 || (right % lbits) == lbits - 1) ||
     op == GETABIT);
 }
 

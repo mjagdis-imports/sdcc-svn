@@ -3142,6 +3142,26 @@ searchLitOp (ast * tree, ast ** parent, const char *ops)
   return NULL;
 }
 
+/*-----------------------------------------------------------------*/
+/* litOpSign - sign with which target enters the value of tree:    */
+/* +1, -1 below the right operand of a '-', 0 if not found         */
+/*-----------------------------------------------------------------*/
+static int
+litOpSign (ast * tree, ast * target)
+{
+  int s;
+
+  if (tree == target)
+    return 1;
+  if (!tree || !IS_AST_OP (tree))
+    return 0;
+  if ((s = litOpSign (tree->left, target)))
+    return s;
+  if ((s = litOpSign (tree->right, target)))
+    return tree->opval.op == '-' ? -s : s;
+  return 0;
+}
+
 const char *
 getResultTypeName (RESULT_TYPE resultType)
 {
@@ -5271,6 +5291,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         {
           ast *litTree, *parent;
           litTree = searchLitOp (tree, &parent, "+-");
+          /* the rewrites below need the literal operation to enter the sum with a positive sign */
+          if (litTree && litOpSign (tree, litTree) < 0)
+            litTree = NULL;
           if (litTree)
             {
               if (litTree->opval.op == '+')
@@ -5464,6 +5487,11 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         {
           ast *litTree, *litParent;
           litTree = searchLitOp (tree, &litParent, "+-");
+          /* the rewrites below need the literal operation to enter the difference with a positive sign,
+             and foo_ssr also needs it to be the left operand of its parent */
+          if (litTree && (litOpSign (tree, litTree) < 0 ||
+              (litTree->opval.op == '-' && IS_LITERAL (RTYPE (litTree)) && litParent->left != litTree)))
+            litTree = NULL;
           if (litTree)
             {
               if (litTree->opval.op == '+')

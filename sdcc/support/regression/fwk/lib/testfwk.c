@@ -119,7 +119,7 @@ __printf (const char *szFormat, ...)
                 int i = va_arg (ap, int);
                 if (i < 0)
                   {
-                    __putchar('-');
+                    _putchar('-');
                     i = -i;
                   }
                 __printu (i);
