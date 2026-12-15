@@ -11297,14 +11297,21 @@ genCast (iCode * ic)
         }
 
 
-      assert (0);
-      /* just copy the pointers */
-      size = AOP_SIZE (result);
-      offset = 0;
-      while (size--)
+      /* Size-growing cast to a non-generic-pointer type (e.g. an
+         unsigned char widened to unsigned int): copy the right
+         operand bytes and extend the remaining bytes. */
         {
-          pic16_aopPut (AOP (result), pic16_aopGet (AOP (right), offset, FALSE, FALSE), offset);
-          offset++;
+        int max = AOP_SIZE (right);
+        int i2;
+        if (max > AOP_SIZE (result))
+          max = AOP_SIZE (result);
+        for (i2 = 0; i2 < max; i2++)
+          {
+            pic16_mov2w (AOP (right), i2);
+            pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), i2));
+          }
+        if (AOP_SIZE (result) > max)
+          pic16_addSign (result, max, !SPEC_USIGN (getSpec (rtype)));
         }
       goto release;
     }
