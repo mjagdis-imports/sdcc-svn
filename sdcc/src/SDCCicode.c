@@ -2143,10 +2143,11 @@ geniCodeCast (sym_link *type, operand *op, bool implicit)
   sym_link *optype;
   sym_link *opetype = getSpec (optype = operandType (op));
 
-  /* one of them has size zero then error */
+  /* A cast from void to void needs no conversion. */
   if (IS_VOID (optype))
     {
-      werror (E_CAST_ZERO);
+      if (!IS_VOID (type))
+        werror (E_CAST_ZERO);
       return op;
     }
 

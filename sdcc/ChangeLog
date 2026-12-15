@@ -1,3 +1,12 @@
+2026-12-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (geniCodeCast): Accept casts from void to void without
+	  emitting a conversion (bug #4355).
+	* support/regression/tests/bug-4355.c: Check that casts to void preserve
+	  the side effects of void expressions.
+	* support/valdiag/tests/bug-4355.c: Check that casts from void to void
+	  are accepted and casts from void to int are diagnosed.
+
 2026-12-15 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c,
