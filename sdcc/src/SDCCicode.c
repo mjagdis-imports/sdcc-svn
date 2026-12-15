@@ -3488,6 +3488,29 @@ geniCodeBinary (operand * left, operand * right, int oper, sym_link * resType)
 }
 
 /*-----------------------------------------------------------------*/
+/* newAggregateTemp - allocate an automatic object for an aggregate */
+/*-----------------------------------------------------------------*/
+static symbol *
+newAggregateTemp (sym_link *type, int level)
+{
+  symbol *sym = newSymbol (genSymName (level), 1);
+  sym->type = copyLinkChain (type);
+  sym->etype = getSpec (sym->type);
+  SPEC_SCLS (sym->etype) = S_AUTO;
+  SPEC_OCLS (sym->etype) = NULL;
+  SPEC_EXTR (sym->etype) = 0;
+  SPEC_STAT (sym->etype) = 0;
+  SPEC_CONST (sym->etype) = 0;
+  SPEC_VOLATILE (sym->etype) = 0;
+  sym->addrtaken = 1;
+  addSym (SymbolTab, sym, sym->name, sym->level, sym->block, false);
+  int stack = allocVariables (sym);
+  currFunc->stack += options.useXstack ? 0 : stack;
+  currFunc->xstack += options.useXstack ? stack : 0;
+  return sym;
+}
+
+/*-----------------------------------------------------------------*/
 /* geniCodeConditional - geniCode for '?' ':' operation            */
 /*-----------------------------------------------------------------*/
 operand *
@@ -3506,20 +3529,7 @@ geniCodeConditional (ast * tree, int lvl)
     {
       /* Aggregate iTemps hold addresses, not aggregate values. Copy the
          selected value into an automatic object, as for aggregate calls. */
-      symbol *sym = newSymbol (genSymName (tree->level), 1);
-      sym->type = copyLinkChain (tree->ftype);
-      sym->etype = getSpec (sym->type);
-      SPEC_SCLS (sym->etype) = S_AUTO;
-      SPEC_OCLS (sym->etype) = NULL;
-      SPEC_EXTR (sym->etype) = 0;
-      SPEC_STAT (sym->etype) = 0;
-      SPEC_CONST (sym->etype) = 0;
-      SPEC_VOLATILE (sym->etype) = 0;
-      sym->addrtaken = 1;
-      addSym (SymbolTab, sym, sym->name, sym->level, sym->block, false);
-      int stack = allocVariables (sym);
-      currFunc->stack += options.useXstack ? 0 : stack;
-      currFunc->xstack += options.useXstack ? stack : 0;
+      symbol *sym = newAggregateTemp (tree->ftype, tree->level);
 
       ast *trueCopy = newNode ('=', newAst_VALUE (symbolVal (sym)), astTrue);
       ast *falseCopy = newNode ('=', newAst_VALUE (symbolVal (sym)), astFalse);
@@ -4184,6 +4194,23 @@ geniCodeReturnStruct (ast *tree, int lvl)
 }
 
 /*-----------------------------------------------------------------*/
+/* geniCodeReturnIndirectAggregate - return an aggregate accessed   */
+/*                                  through a computed address      */
+/*-----------------------------------------------------------------*/
+static void
+geniCodeReturnIndirectAggregate (ast *tree, int lvl)
+{
+  /* A member, subscript or dereference produces an address in an iTemp,
+     but RETURN needs an object from which the backend can copy the value. */
+  symbol *sym = newAggregateTemp (tree->ftype, tree->level);
+  ast *copy = newNode ('=', newAst_VALUE (symbolVal (sym)), tree);
+  copy->filename = tree->filename;
+  copy->lineno = tree->lineno;
+  ast2iCode (rewriteStructAssignment (copy), lvl + 1);
+  geniCodeReturn (operandFromSymbol (sym, false));
+}
+
+/*-----------------------------------------------------------------*/
 /* geniCodeIfx - generates code for extended if statement          */
 /*-----------------------------------------------------------------*/
 void
@@ -4726,6 +4753,14 @@ ast2iCode (ast * tree, int lvl)
   if (tree->opval.op == RETURN && IS_AST_OP (tree->right) && tree->right->opval.op == CALL && IS_STRUCT (tree->right->ftype))
     {
       geniCodeReturnStruct (tree->right, lvl);
+      return NULL;
+    }
+
+  if (tree->opval.op == RETURN && IS_AST_OP (tree->right) && IS_STRUCT (tree->right->ftype) &&
+      (tree->right->opval.op == '.' || tree->right->opval.op == PTR_OP ||
+       tree->right->opval.op == '[' || IS_DEREF_OP (tree->right)))
+    {
+      geniCodeReturnIndirectAggregate (tree->right, lvl);
       return NULL;
     }
 

@@ -1,3 +1,15 @@
+2026-12-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (newAggregateTemp, geniCodeConditional): Share
+	  automatic storage allocation for temporary aggregate objects.
+	* src/SDCCicode.c (geniCodeReturnIndirectAggregate, ast2iCode): Copy
+	  aggregate values reached through member access, dereference or
+	  subscripting before returning them (bug #4250).
+	* support/regression/tests/bug-4250.c: Check the returned contents
+	  and ensure the source pointer expression is evaluated once.
+	* support/regression/MakeList: Exclude the test on targets without
+	  aggregate returns.
+
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
