@@ -9,6 +9,8 @@
 	* src/SDCCast.c,
 	  support/regression/tests/bug-4340.c:
 	  Fix bug #4340 via patch provided at https://sourceforge.net/p/sdcc/bugs/4340/.
+	* support/regression/fwk/lib/testfwk.c:
+	  Fix a typo.
 
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
