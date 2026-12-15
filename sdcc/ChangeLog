@@ -10,6 +10,8 @@
 	* src/pic16/gen.c,
 	  src/pic16/glue.c:
 	  Fix widebitintbitfield_width_64 for PIC16.
+	* support/regression/tests/bitintshift.c.in:
+	  Fix typo.
 
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
