@@ -4,6 +4,8 @@
 	  Enable a test for f8 and stm8 targets, since it now passes for them.
 	* support/regression/tests/serpent.c.in:
 	  Enable a test for stm8 target, since it now passes.
+	* support/regression/MakeList:
+	  Exclude a test case where it fails for out-fo-tree builds due to lack of memory (bug #4348).
 
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
