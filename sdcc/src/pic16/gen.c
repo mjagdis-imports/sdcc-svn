@@ -3109,6 +3109,8 @@ genCall (iCode * ic)
       for (sic = setFirstItem (_G.sendSet); sic; sic = setNextItem (_G.sendSet))
         {
           int size;
+          int expandTag = 0;
+          int tagbyte = 0x80;
 //          int offset = 0;
 
           if (sic->op == IPUSH_VALUE_AT_ADDRESS)
@@ -3144,6 +3146,26 @@ genCall (iCode * ic)
           pic16_aopOp (IC_LEFT (sic), sic, FALSE);
           size = AOP_SIZE (IC_LEFT (sic));
 
+          /* The frontend-generated ___memcpy call for struct-by-value
+             arguments (see geniCodeParms) passes its source operand as a
+             near pointer and its size operand as a 1-byte literal, while
+             ___memcpy itself receives generic pointers and a size_t.
+             Expand both to the sizes ___memcpy expects. */
+          if (!strcmp (fname, "___memcpy") && sic->op == SEND)
+            {
+              if (sic->argreg == 2 && size == 2)
+                {
+                  expandTag = 1;
+                  size = 3;
+                  if (DCL_TYPE (operandType (IC_LEFT (sic))) == CPOINTER)
+                    tagbyte = 0x00;
+                }
+              else if (sic->argreg == 3 && size == 1)
+                {
+                  size = 2;
+                }
+            }
+
           stackParms += size;
 
           /* pass the last byte through WREG */
@@ -3169,7 +3191,10 @@ genCall (iCode * ic)
 
                   firstTimeThruLoop = 0;
 
-                  pic16_mov2w (AOP (IC_LEFT (sic)), size);
+                  if (expandTag && size == 2)
+                    pic16_emitpcode (POC_MOVLW, pic16_popGetLit (tagbyte));
+                  else
+                    pic16_mov2w (AOP (IC_LEFT (sic)), size);
 
 //                offset++;
                 }
@@ -3185,7 +3210,10 @@ genCall (iCode * ic)
                   DEBUGpic16_emitcode ("; ", "push %d", pseudoStkPtr - 1);
 
 //                pushaop(AOP(IC_LEFT(sic)), size);
-                  pic16_mov2w (AOP (IC_LEFT (sic)), size);
+                  if (expandTag && size == 2)
+                    pic16_emitpcode (POC_MOVLW, pic16_popGetLit (tagbyte));
+                  else
+                    pic16_mov2w (AOP (IC_LEFT (sic)), size);
 
                   if (!_G.resDirect)
                     pushw ();
@@ -3880,6 +3908,24 @@ pic16_storeForReturn (iCode * ic, /*operand *op, */ int offset, pCodeOp * dest)
        * (upper byte is 0x00 (__code space) instead of 0x80 (__data) */
       pic16_movLit2f (dest, (lit >> (8ul * offset)));
     }
+  else if (AOP_TYPE (op) == AOP_PCODE && AOP (op)->aopu.pcop->type == PO_IMMEDIATE && IS_STRUCT (operandType (op)))
+    {
+      /* Returning a struct-by-value whose backing object is in code
+         space (e.g. a const struct): the operand holds its address,
+         so load the byte contents via TBLRD instead of returning
+         the address bytes themselves. */
+      int i;
+      pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 0));
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
+      pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 1));
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+      pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 2));
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
+      for (i = 0; i <= offset; i++)
+        pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
+      pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_tablat));
+      pic16_emitpcode (POC_MOVWF, dest);
+    }
   else if (AOP_TYPE (op) == AOP_PCODE && AOP (op)->aopu.pcop->type == PO_IMMEDIATE)
     {
       /* char *s= "aaa"; return s; */
@@ -3921,6 +3967,10 @@ genRet (iCode * ic)
    * move the return value into place */
   pic16_aopOp ((left = IC_LEFT (ic)), ic, FALSE);
   size = AOP_SIZE (IC_LEFT (ic));
+  /* A code-space struct operand has a pointer-sized AOP (its address);
+     the return value size is the struct size. */
+  if (IS_STRUCT (operandType (left)))
+    size = getSize (operandType (left));
 
   if (size <= 4)
     {
@@ -3939,9 +3989,29 @@ genRet (iCode * ic)
   else
     {
       /* >32-bits, setup stack and FSR0 */
+      int ressize = size;
       while (size--)
         {
-          pic16_pushpCodeOp (pic16_popGet (AOP (IC_LEFT (ic)), size));
+          if (AOP_TYPE (IC_LEFT (ic)) == AOP_PCODE && AOP (IC_LEFT (ic))->aopu.pcop->type == PO_IMMEDIATE &&
+              IS_STRUCT (operandType (IC_LEFT (ic))))
+            {
+              /* struct-by-value in code space: load contents via TBLRD
+                 (see pic16_storeForReturn) instead of pushing address bytes */
+              int i;
+              pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (IC_LEFT (ic)), 0));
+              pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
+              pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (IC_LEFT (ic)), 1));
+              pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+              pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (IC_LEFT (ic)), 2));
+              pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
+              for (i = 0; i <= size; i++)
+                pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
+              pic16_pushpCodeOp (pic16_popCopyReg (&pic16_pc_tablat));
+            }
+          else
+            {
+              pic16_pushpCodeOp (pic16_popGet (AOP (IC_LEFT (ic)), size));
+            }
           GpseudoStkPtr++;
         }
 
@@ -3954,7 +4024,7 @@ genRet (iCode * ic)
       /* Roll back the stack.  The callee must do this (here) rather than the
        * caller (assignResultValue()) so the callee's epilogue will restore
        * preserved registers from the stack correctly. */
-      free_stack_parameters (AOP_SIZE (IC_LEFT (ic)));
+      free_stack_parameters (ressize);
     }
 
   pic16_freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
