@@ -1,6 +1,12 @@
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
+	  support/regression/tests/bug-4354.c:
+	  Fix bug #4354.
+
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
 	  support/regression/tests/bug-4307.c:
 	  Fix bug #4307.
 

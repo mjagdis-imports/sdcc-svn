@@ -7686,7 +7686,7 @@ genPointerPush (const iCode *ic)
   if (!isRegDead (HL_IDX, ic) && !(isRegDead (DE_IDX, ic) && !IS_SM83) || !isRegDead (A_IDX, ic))
     UNIMPLEMENTED;
 
-   bool swap_de = false;
+  bool swap_de = false;
   if (!isRegDead (HL_IDX, ic) && !IS_SM83)
     {
       if (aopInReg (ic->left->aop, 0, HL_IDX))
@@ -7696,12 +7696,15 @@ genPointerPush (const iCode *ic)
         }
       else if (ic->left->aop->regs[L_IDX] >= 0 || ic->left->aop->regs[H_IDX] >= 0)
         UNIMPLEMENTED;
-      else
+      else if (aopInReg (ic->left->aop, 0, DE_IDX) || ic->left->aop->regs[E_IDX] < 0 && ic->left->aop->regs[D_IDX] < 0)
         emit3w (A_EX, ASMOP_DE, ASMOP_HL);
+      else
+        UNIMPLEMENTED;
       swap_de = true;
     }
 
-  genMove (ASMOP_HL, IC_LEFT (ic)->aop, true, true, swap_de ? false : isRegDead (DE_IDX, ic), isRegDead (IY_IDX, ic));
+  if (!(aopInReg (ic->left->aop, 0, DE_IDX) && swap_de))
+    genMove (ASMOP_HL, ic->left->aop, true, true, swap_de ? false : isRegDead (DE_IDX, ic), isRegDead (IY_IDX, ic));
 
   int size = getSize (operandType (ic->left)->next);
   if (TARGET_IS_TLCS90 && size >= (optimize.codeSpeed? 3 : 4))
