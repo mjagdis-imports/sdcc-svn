@@ -262,7 +262,7 @@ prcsym(void)
  *	global varaibles:
  *		sym * symhash[]		array of pointers to NHASH
  *					linked symbol lists
- *              int     zflag           Enable symbol case sensitivity
+ *              int     zflag           Disable symbol case sensitivity
  *
  *	functions called:
  *		int	hash()		lksym.c

@@ -449,8 +449,8 @@ getmap(int d)
 /*)Function	int	nxtline(void)
  *
  *	The function nxtline() reads a line of input text from a
- *	.rel source text file, a .lnk command file or from stdin.
- *	Lines of text are processed from a single .lnk file or
+ *	.rel source text file, a .lk command file or from stdin.
+ *	Lines of text are processed from a single .lk file or
  *	multiple .rel files until all files have been read.
  *	The input text line is copied into the global string ib[]
  *	and converted to a NULL terminated string.  The function
@@ -529,7 +529,9 @@ loop:   if (pflag && cfp && cfp->f_type == F_STD)
 				sfp = stdin;
 			} else
 			if (ftype == F_LNK) {
-                                sfp = afile(fid, strrchr(fid, FSEPX) ? "" : "lnk", 0); // TODO F: 8
+				// MB: do not recommend .lnk which is a Windows filesystem link
+				// TODO F: 8, MB: how cryptic can you be? What does this mean?
+                                sfp = afile(fid, strrchr(fid, FSEPX) ? "" : "lk", 0);
 			} else
 			if (ftype == F_REL) {
 				obj_flag = cfp->f_obj;

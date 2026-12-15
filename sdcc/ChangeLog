@@ -1,3 +1,16 @@
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* sdas/linksrc/lkdata.c,
+	* sdas/linksrc/lksym.c,
+	* sdas/linksrc/lkrel.c,
+	* sdas/linksrc/aslink.h: fix zflag comments,
+	  rename link() to link_main()
+	* sdas/linksrc/lklex.c: default to .lk extension since .lnk is a link on windows
+	* sdas/linksrc/lkmain.c: rename link() to link_main(),
+	  use lkexit() instead of exit(),
+	  repair the help texts
+	  fix comments,
+
 2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* sim/ucsim/src/sims/f8.src/objs.mk,
@@ -177,7 +190,6 @@
 	  src/SDCCopt.c:
 	  Fix bug #4336.
 
->>>>>>> .merge-right.r17472
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4335.c:

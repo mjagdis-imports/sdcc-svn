@@ -1072,7 +1072,7 @@ extern	int	uflag;		/*	Listing relocation flag
 				 */
 extern	int	wflag;		/*	Enable wide format listing
 				 */
-extern	int	zflag;		/*	Enable symbol case sensitivity
+extern	int	zflag;		/*	Disable symbol case sensitivity
 				 */
 extern	int	radix;		/*	current number conversion radix:
 				 *	2 (binary), 8 (octal), 10 (decimal),
@@ -1219,7 +1219,7 @@ extern  void            iramsav(void);
 extern  void            xramsav(void);
 extern  void            codesav(void);
 extern  void            iramcheck(void);
-extern  void            link(void);
+extern  void            link_main(void);
 extern	void		lkexit(int i);
 extern	int		main(int argc, char *argv[]);
 extern	void		map(void);

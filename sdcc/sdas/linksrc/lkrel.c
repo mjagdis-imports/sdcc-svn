@@ -99,7 +99,7 @@ load_rel (FILE * libfp, long size)
             return 1;
 
           ip = str;
-          link ();
+          link_main ();
         }
 
       return 1;

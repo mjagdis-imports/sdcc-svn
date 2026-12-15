@@ -37,7 +37,7 @@
  *		void	areasav()
  *		void	glblsav()
  *		int	intsiz()
- *		void	link()
+ *		void	link_main()
  *		void	lkexit()
  *		int	fndext()
  *		int	fndidx()
@@ -80,7 +80,7 @@ void Areas51 (void)
 
         for (j = 0; rel[j][0] != 0; j++) {
                 ip = rel[j];
-                link();
+                link_main();
 	}
 
         /*Set the start address of the default areas:*/
@@ -159,7 +159,7 @@ void Areas51 (void)
  *		int	fclose()	c_library
  *		int	fprintf()	c_library
  *		void	library()	lklibr.c
- *		void	link()		lkmain.c
+ *		void	link_main()	lkmain.c
  *		void	lkexit()	lkmain.c
  *		void	lkfopen()	lkbank.c
  *		void	lnkarea()	lkarea.c
@@ -192,19 +192,19 @@ main(int argc, char *argv[])
 
 	if (argc == 1) {
 		usage();
-		exit(ER_NONE);
+		lkexit(ER_NONE);
 	}
 
 	if (intsiz() < 4) {
 		fprintf(stderr, "?ASlink-Error-Size of INT32 is not 32 bits or larger.\n\n");
-		exit(ER_FATAL);
+		lkexit(ER_FATAL);
 	}
 
         /* sdas specific */
         /* sdas initialization */
         sdld_init(argv[0]);
 
-        /* use these defaults for parsing the .lnk script */
+        /* use these defaults for parsing the .lk script */
         a_bytes = 4;
         a_mask = 0xFFFFFFFF;
         s_mask = 0x80000000;
@@ -303,6 +303,7 @@ main(int argc, char *argv[])
 		lkexit(ER_FATAL);
 	}
 
+/* sdld specific: the first file is the outfile */
 	/*
 	 * If no input file is specified
 	 * then assume a single file with
@@ -316,6 +317,7 @@ main(int argc, char *argv[])
 		lfp->f_obj = objflg;
 		lfp->f_type = F_REL;
 	}
+/* end sdld specific */
 
 	syminit();
 	curtim = time(NULL);
@@ -342,7 +344,7 @@ main(int argc, char *argv[])
 
 		while (nxtline()) {
 			ip = ib;
-			link();
+			link_main();
 		}
 		if (pass == 0) {
 			/*
@@ -516,7 +518,7 @@ intsiz(void)
  *		FILE *	jfp		file handle for .noi
  *		FILE *	mfp		file handle for .map
  *		FILE *	rfp		file handle for .rst
- *		FILE *	sfp		file handle for stdin
+ *		FILE *	sfp		file handle for stdin or .lk or .rel
  *		FILE *	tfp		file handle for .lst
  *		FILE *	hfp		file handle for .hlr
  *		FILE *	yfp		file handle for .cdb
@@ -548,9 +550,9 @@ lkexit(int i)
 	exit(i);
 }
 
-/*)Function	link(void)
+/*)Function	link_main(void) //NB: link is a reserved function in unistd.h
  *
- *	The function link() evaluates the directives for each line of
+ *	The function link_main() evaluates the directives for each line of
  *	text read from the .rel file(s).  The valid directives processed
  *	are:
  *		X, D, Q, H, G, B, M, A, S, T, R, and P.
@@ -561,6 +563,8 @@ lkexit(int i)
  *	global variables:
  *		int	a_bytes		T Line address bytes
  *		a_uint	a_mask		address mask
+ *		a_uint	s_mask		sign mask
+ *		a_uint	v_mask		value mask
  *		head	*headp		The pointer to the first
  *				 	head structure of a linked list
  *		int	hilo		Byte ordering
@@ -584,7 +588,7 @@ lkexit(int i)
  */
 
 void
-link(void)
+link_main(void)
 {
 	char c;
 
@@ -947,7 +951,7 @@ map(void)
  *		int	wflag		Wide listing format
  *		int	xflag		Map file radix type flag
  *		int	yflag		SDCC Debug output flag
- *		int	zflag		Enable symbol case sensitivity
+ *		int	zflag		Disable symbol case sensitivity
  *
  *	Functions called:
  *		void	addlib()	lklibr.c
@@ -1196,12 +1200,14 @@ parse()
                         /* end sdld specific */
 		} else
                 if (!(ctype[c] & ILL)) {
+/* sdld specific: the first file is the outfile */
 			if (linkp == NULL) {
 				linkp = (struct lfile *)
 						new (sizeof (struct lfile));
 				lfp = linkp;
 				lfp->f_type = F_OUT;
 			} else {
+/* end sdld specific */
 				lfp->f_flp = (struct lfile *)
 						new (sizeof (struct lfile));
 				lfp = lfp->f_flp;
@@ -1370,7 +1376,7 @@ char *filespec(char *p)
  *		void	unget()		lklex.c
  *
  *	side effects:
- *		The a_base structure is created.
+ *		The a_basep structure is created.
  */
 
 void
@@ -1601,7 +1607,7 @@ afile(char *fn, char *ft, int wf)
 	FILE *fp;
 
 	if (strlen(fn) > (FILSPC-7)) {
-		fprintf(stderr, "?ASlink-Error-<filspc to long> : \"%s\"\n", fn);
+		fprintf(stderr, "?ASlink-Error-<filspc too long> : \"%s\"\n", fn);
 		lkerr++;
 		return(NULL);
 	}
@@ -1734,7 +1740,7 @@ fndext(char * str)
 }
 
 /* sdld specific */
-/*)Function     void    iramsav()
+/*)Function     void    iramsav(void)
  *
  *      The function iramsav() stores the size of the chip's internal RAM.
  *      This is used after linking to check that variable assignment to this
@@ -1760,7 +1766,7 @@ fndext(char * str)
  */
 
 void
-iramsav()
+iramsav(void)
 {
   unget(getnb());
   if (ip && *ip)
@@ -1773,7 +1779,7 @@ iramsav()
 
 /*Similar to iramsav but for xram memory*/
 void
-xramsav()
+xramsav(void)
 {
   unget(getnb());
   if (ip && *ip)
@@ -1784,7 +1790,7 @@ xramsav()
 
 /*Similar to iramsav but for code memory*/
 void
-codesav()
+codesav(void)
 {
   unget(getnb());
   if (ip && *ip)
@@ -1794,7 +1800,7 @@ codesav()
 }
 
 
-/*)Function     void    iramcheck()
+/*)Function     void    iramcheck(void)
  *
  *      The function iramcheck() is used at the end of linking to check that
  *      the internal RAM area wasn't overflowed by too many variable
@@ -1816,7 +1822,7 @@ codesav()
  */
 
 void
-iramcheck()
+iramcheck(void)
 {
   register unsigned int last_addr;
   register struct area *ap;
@@ -1841,14 +1847,18 @@ iramcheck()
 /* end sdld specific */
 
 char *usetxt[] = {
-	"Usage: [-Options] [-Option with arg] file1 [file2 ...]",
+/* sdld specific */
+	"Usage: [-Options] [-Option with arg] file1",
+	"  file1 treated as outfile and first input file",
+	"Usage: [-Options] [-Option with arg] outfile [file1] [file2 ...]",
+/* end sdld specific */
 	"  -h   or NO ARGUMENTS  Show this help list",
 	"  -p   Echo commands to stdout (default)",
 	"  -n   No echo of commands to stdout",
 	"Alternates to Command Line Input:",
 	"  -c                   ASlink >> prompt input",
-	"  -f   file[.lnk]      Command File input",
-	"Librarys:",
+	"  -f   file[.lk]       Command File input", // MB: do not recommend .lnk which is a Windows filesystem link
+	"Libraries:",
 	"  -k   Library path specification, one per -k",
 	"  -l   Library file specification, one per -l",
 	"Relocation:",
@@ -1856,23 +1866,23 @@ char *usetxt[] = {
 	"  -b   Bank base address=expression (not yet available in sdas)",
 	"  -g   Global symbol=expression",
 	"Map format:",
-	"  -m   Map output generated as file1[.map]",
-	"  -m1    Linker generated symbols included in file1[.map]",
+	"  -m   Map output generated as outfile[.map]",
+	"  -m1    Linker generated symbols included in outfile[.map]",
 	"  -w   Wide listing format for map file",
 	"  -x   Hexadecimal (default)",
 	"  -d   Decimal",
 	"  -q   Octal",
 	"Output:",
-	"  -i   Intel Hex as (out)file[.ihx]",
-	"  -s   Motorola S Record as (out)file[.s19]",
-//      "  -t   Tandy CoCo Disk BASIC binary as (out)file[.bi-]",
+	"  -i   Intel Hex as outfile[.ihx]",
+	"  -s   Motorola S Record as outfile[.s19]",
+//      "  -t   Tandy CoCo Disk BASIC binary as outfile[.bi-]",
 //      "  -o   Linked file/library object output enable (default)",
 //      "  -v   Linked file/library object output disable",
 #if NOICE
-	"  -j   NoICE Debug output as file1[.noi]",
+	"  -j   NoICE Debug output as outfile[.noi]",
 #endif
 #if SDCDB
-	"  -y   SDCDB Debug output as (out)file[.cdb]",
+	"  -y   SDCDB Debug output as outfile[.cdb]",
 #endif
 	"List:",
 	"  -u   Update listing file(s) with link data as file(s)[.rst]",
@@ -1885,9 +1895,11 @@ char *usetxt[] = {
 };
 
 char *usetxt_8051[] = {
-	"Usage: [-Options] [-Option with arg] file",
-	"Usage: [-Options] [-Option with arg] outfile file1 [file2 ...]",
+	"Usage: [-Options] [-Option with arg] file1",
+	"  file1 treated as outfile and first input file",
+	"Usage: [-Options] [-Option with arg] outfile [file1] [file2 ...]",
         "Startup:",
+	"  -h   or NO ARGUMENTS  Show this help list",
 	"  -p   Echo commands to stdout (default)",
 	"  -n   No echo of commands to stdout",
 	"Alternates to Command Line Input:",
@@ -1900,19 +1912,19 @@ char *usetxt_8051[] = {
         "  -b   area base address = expression",
         "  -g   global symbol = expression",
 	"Map format:",
-	"  -m   Map output generated as (out)file[.map]",
+	"  -m   Map output generated as outfile[.map]",
 	"  -w   Wide listing format for map file",
 	"  -x   Hexadecimal (default)",
 	"  -d   Decimal",
 	"  -q   Octal",
 	"Output:",
-        "  -i   Intel Hex as (out)file[.ihx]",
-        "  -s   Motorola S Record as (out)file[.s19]",
+        "  -i   Intel Hex as outfile[.ihx]",
+        "  -s   Motorola S Record as outfile[.s19]",
 #if NOICE
-	"  -j   NoICE Debug output as (out)file[.noi]",
+	"  -j   NoICE Debug output as outfile[.noi]",
 #endif
 #if SDCDB
-	"  -y   SDCDB Debug output as (out)file[.cdb]",
+	"  -y   SDCDB Debug output as outfile[.cdb]",
 #endif
 	"List:",
 	"  -u   Update listing file(s) with link data as file(s)[.rst]",
@@ -1931,9 +1943,11 @@ char *usetxt_8051[] = {
 };
 
 char *usetxt_6808[] = {
-	"Usage: [-Options] [-Option with arg] file",
-	"Usage: [-Options] [-Option with arg] outfile file1 [file2 ...]",
+	"Usage: [-Options] [-Option with arg] file1",
+	"  file1 treated as outfile and first input file",
+	"Usage: [-Options] [-Option with arg] outfile [file1] [file2 ...]",
         "Startup:",
+	"  -h   or NO ARGUMENTS  Show this help list",
 	"  -p   Echo commands to stdout (default)",
 	"  -n   No echo of commands to stdout",
 	"Alternates to Command Line Input:",
@@ -1946,20 +1960,20 @@ char *usetxt_6808[] = {
         "  -b   area base address = expression",
         "  -g   global symbol = expression",
 	"Map format:",
-	"  -m   Map output generated as (out)file[.map]",
+	"  -m   Map output generated as outfile[.map]",
 	"  -w   Wide listing format for map file",
 	"  -x   Hexadecimal (default)",
 	"  -d   Decimal",
 	"  -q   Octal",
 	"Output:",
-        "  -i   Intel Hex as (out)file[.ihx]",
-        "  -s   Motorola S Record as (out)file[.s19]",
+        "  -i   Intel Hex as outfile[.ihx]",
+        "  -s   Motorola S Record as outfile[.s19]",
         "  -E   ELF executable as file[.elf]",
 #if NOICE
-	"  -j   NoICE Debug output as (out)file[.noi]",
+	"  -j   NoICE Debug output as outfile[.noi]",
 #endif
 #if SDCDB
-	"  -y   SDCDB Debug output as (out)file[.cdb]",
+	"  -y   SDCDB Debug output as outfile[.cdb]",
 #endif
 	"List:",
 	"  -u   Update listing file(s) with link data as file(s)[.rst]",
@@ -1977,9 +1991,11 @@ char *usetxt_6808[] = {
 };
 
 char *usetxt_z80_gb[] = {
-	"Usage: [-Options] [-Option with arg] file",
-	"Usage: [-Options] [-Option with arg] outfile file1 [file2 ...]",
+	"Usage: [-Options] [-Option with arg] file1",
+	"  file1 treated as outfile and first input file",
+	"Usage: [-Options] [-Option with arg] outfile [file1] [file2 ...]",
         "Startup:",
+	"  -h   or NO ARGUMENTS  Show this help list",
 	"  -p   Echo commands to stdout (default)",
 	"  -n   No echo of commands to stdout",
 	"Alternates to Command Line Input:",
@@ -1992,20 +2008,20 @@ char *usetxt_z80_gb[] = {
         "  -b   area base address = expression",
         "  -g   global symbol = expression",
 	"Map format:",
-	"  -m   Map output generated as (out)file[.map]",
+	"  -m   Map output generated as outfile[.map]",
 	"  -w   Wide listing format for map file",
 	"  -x   Hexadecimal (default)",
 	"  -d   Decimal",
 	"  -q   Octal",
 	"Output:",
-        "  -i   Intel Hex as (out)file[.ihx]",
-        "  -s   Motorola S Record as (out)file[.s19]",
+        "  -i   Intel Hex as outfile[.ihx]",
+        "  -s   Motorola S Record as outfile[.s19]",
 #if NOICE
         // can be converted into no$gmb compatible .sym
-	"  -j   NoICE Debug output as (out)file[.noi]",
+	"  -j   NoICE Debug output as outfile[.noi]",
 #endif
 #if SDCDB
-	"  -y   SDCDB Debug output as (out)file[.cdb]",
+	"  -y   SDCDB Debug output as outfile[.cdb]",
 #endif
 	"List:",
 	"  -u   Update listing file(s) with link data as file(s)[.rst]",
@@ -2018,8 +2034,6 @@ char *usetxt_z80_gb[] = {
 };
 
 /*)Function	void	usage(void)
- *
- *              int     n               exit code
  *
  *	The function usage() outputs to the stderr device the
  *	linker name and version and a list of valid linker options.
