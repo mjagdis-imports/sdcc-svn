@@ -1,3 +1,8 @@
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/smallserpent.c.in:
+	  Enable a test for f8 and stm8 targets, since it now passes for them.
+
 2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* device/lib/_mullong.c: fix warning
