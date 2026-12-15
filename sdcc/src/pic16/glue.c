@@ -831,7 +831,15 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
           else
             size = (bit_length + 7) / 8;
 
-          ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
+          {
+            /* (1ul << bit_length) is UB for bit_length == 64, which
+               zeroed 64-bit _BitInt bit-field initializers */
+            unsigned long long masked = (unsigned long long)ulFromVal (val);
+            if (bit_length < 64)
+              masked &= (1ull << bit_length) - 1ull;
+            if (bit_start < 64)
+              ival |= masked << bit_start;
+          }
           lilist = (lilist ? lilist->next : NULL);
         }
       bit_start += bit_length;
