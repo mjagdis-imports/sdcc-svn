@@ -1,3 +1,8 @@
+2026-12-15 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c
+	  Fix typo in hasExtBitOp().
+
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/smallserpent.c.in:
