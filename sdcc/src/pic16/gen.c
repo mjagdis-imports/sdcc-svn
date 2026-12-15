@@ -1,18 +1,17 @@
 /*-------------------------------------------------------------------------
   gen.c - source file for code generation for pic16
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
-  Bug Fixes  -  Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
-  PIC port:
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
-  Copyright (C) 2003-2006,Vangelis Rokas <vrokas AT users.sourceforge.net>
-  Bug Fixes  -  Raphael Neider <rneider AT web.de> (2004,2005)
-  Bug Fixes  -  Borut Razem <borut.razem AT siol.net> (2007)
-  Bug Fixes  -  Mauro Giachero <maurogiachero AT users.sourceforge.net> (2008)
-  Copyright (C) 2024, Jonathon Hall dabigjhall@gmail.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1999, Wojciech Stryjewski  wstryj1@tiger.lsu.edu
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2003-2006, Vangelis Rokas <vrokas AT users.sourceforge.net>
+  Copyright (c) 2004-2005, Raphael Neider <rneider AT web.de>
+  Copyright (c) 2007, Borut Razem <borut.razem AT siol.net>
+  Copyright (c) 2008, Mauro Giachero <maurogiachero AT users.sourceforge.net>
+  Copyright (c) 2024, Jonathon Hall dabigjhall@gmail.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -28,11 +27,6 @@
   along with this program; if not, write to the Free Software
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 -------------------------------------------------------------------------*/
-/*
-  Notes:
-  000123 mlh    Moved aopLiteral to SDCCglue.c to help the split
-                Made everything static
-*/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -10303,6 +10297,7 @@ genPointerSet (iCode * ic)
       break;
 
     case GPOINTER:
+    case CPOINTER:
       genGenPointerSet (right, result, ic);
       break;
 
