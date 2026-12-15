@@ -2,6 +2,11 @@
 
 	* src/pic16/gen.c
 	  Fix typo in hasExtBitOp().
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c,
+	  src/pic16/main.c:
+	  Initial implementation of _BitInt for PIC16.
 
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 

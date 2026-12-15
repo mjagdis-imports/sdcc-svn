@@ -1,13 +1,12 @@
 /*-------------------------------------------------------------------------
   genarith.c - source file for code generation - arithmetic
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
-  Bug Fixes  -  Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
-  PIC port:
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1999, Wojciech Stryjewski  wstryj1@tiger.lsu.edu
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -1156,6 +1155,7 @@ void pic16_genPlus (iCode *ic)
         if (AOP_TYPE(left) == AOP_CRY &&
                 AOP_TYPE(right) == AOP_CRY) {
                 pic16_genPlusBits (ic);
+                pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
                 goto release ;
         }
 
@@ -1182,13 +1182,17 @@ void pic16_genPlus (iCode *ic)
                                 //pic16_aopPut(AOP(result),"a",offset++);
                         }
                 }
+        pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
         goto release ;
         } // left == CRY
 
         /* if I can do an increment instead
         of add then GOOD for ME */
         if (pic16_genPlusIncr (ic) == TRUE)
-                goto release;
+          {
+            pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
+            goto release;
+          }
 
         size = pic16_getDataSize(result);
 
@@ -1202,6 +1206,7 @@ void pic16_genPlus (iCode *ic)
                 DEBUGpic16_emitcode(";","adding lit to something. size %d",size);
 
                 genAddLit (ic,  lit);
+                pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
                 goto release;
 
         } else if(AOP_TYPE(right) == AOP_CRY) {
@@ -1275,6 +1280,8 @@ void pic16_genPlus (iCode *ic)
                         pic16_emitpcode(POC_ADDFW, pic16_popGet(AOP(right),0));
                         if ( AOP_TYPE(result) != AOP_ACC)
                                 pic16_emitpcode(POC_MOVWF,pic16_popGet(AOP(result),0));
+
+                        pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
                         goto release; // we're done, since WREG is 1 byte
                 }
 
@@ -1337,6 +1344,7 @@ void pic16_genPlus (iCode *ic)
                                 }
 
                         }
+                        pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
                         goto release;
 
                 } else {
@@ -1406,6 +1414,7 @@ void pic16_genPlus (iCode *ic)
                             pic16_emitpcode (POC_ADDWFC, pic16_popGet (AOP(result), i));
                           }
                         } // for i
+                        pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
                         goto release;
                 }
 
@@ -1551,6 +1560,57 @@ void pic16_addSign(operand *result, int offset, int sign)
 }
 
 /*-----------------------------------------------------------------*/
+/* pic16_maskBitIntTop - mask the top byte of a _BitInt result       */
+/*   whose width is not a multiple of 8.  For unsigned types the     */
+/*   padding bits are cleared; for signed types the sign bit is      */
+/*   replicated into the padding bits.                               */
+/*-----------------------------------------------------------------*/
+void
+pic16_maskBitIntTop (operand *result, sym_link *type)
+{
+  /* Only mask operands whose type itself is _BitInt.  Using
+     getSpec() here would also match pointers to _BitInt (e.g. the
+     va_arg pointer arithmetic in pic16_genPlus) and mask the
+     pointer's top byte instead of a value's. */
+  sym_link *spec = type;
+  if (!IS_BITINT (spec))
+    return;
+  int width = SPEC_BITINTWIDTH (spec);
+  int size = pic16_getDataSize (result);
+  if (width % 8 == 0 || size <= 0)
+    return;
+  int topbyteidx = size - 1;
+  int sign_bit_pos = (width - 1) % 8;
+  int keep_mask = (1 << (sign_bit_pos + 1)) - 1;
+  int padding_mask = 0xFF & ~keep_mask;
+  pCodeOp *top = pic16_popGet (AOP (result), topbyteidx);
+  pCodeOp *temp = NULL;
+  symbol *lbl = NULL;
+
+  /* load the top byte into W and clear the padding bits */
+  pic16_emitpcode (POC_MOVFW, top);
+  pic16_emitpcode (POC_ANDLW, pic16_popGetLit (keep_mask));
+
+  if (SPEC_USIGN (spec))
+    {
+      pic16_emitpcode (POC_MOVWF, top);
+      return;
+    }
+
+  /* signed: replicate the sign bit into the padding bits */
+  temp = pic16_popGetTempReg (1);
+  pic16_emitpcode (POC_MOVWF, temp);
+  lbl = newiTempLabel (NULL);
+  pic16_emitpcode (POC_BTFSS,
+                   pic16_newpCodeOpBit (PCOR (temp)->r->name, sign_bit_pos, 0, PO_GPR_REGISTER));
+  pic16_emitpcode (POC_GOTO, pic16_popGetLabel (lbl->key));
+  pic16_emitpcode (POC_IORLW, pic16_popGetLit (padding_mask));
+  pic16_emitpLabel (lbl->key);
+  pic16_emitpcode (POC_MOVWF, top);
+  pic16_popReleaseTempReg (temp, 1);
+}
+
+/*-----------------------------------------------------------------*/
 /* pic16_genMinus - generates code for subtraction                       */
 /*-----------------------------------------------------------------*/
 void pic16_genMinus (iCode *ic)
@@ -1578,10 +1638,12 @@ void pic16_genMinus (iCode *ic)
   /* special cases :- */
   /* if both left & right are in bit space */
   if (AOP_TYPE(IC_LEFT(ic)) == AOP_CRY &&
-      AOP_TYPE(IC_RIGHT(ic)) == AOP_CRY) {
-    pic16_genPlusBits (ic);
-    goto release ;
-  }
+      AOP_TYPE(IC_RIGHT(ic)) == AOP_CRY)
+    {
+      pic16_genPlusBits (ic);
+      pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
+      goto release ;
+    }
 
   /* if I can do an decrement instead
      of subtract then GOOD for ME */
@@ -1634,6 +1696,7 @@ void pic16_genMinus (iCode *ic)
                 pic16_emitpcode(POC_BTFSC , pic16_popGet(AOP(IC_RIGHT(ic)),0));
               pic16_emitpcode(POC_BSF ,     pic16_popGet(AOP(IC_RESULT(ic)),0));
             }
+            pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
             goto release;
           } else {
             pic16_emitpcode(POC_MOVLW , pic16_popGetLit(lit & 0xff));
@@ -1684,6 +1747,7 @@ void pic16_genMinus (iCode *ic)
         pic16_emitpcode(POC_MOVWF,  pic16_popGet(AOP(IC_RESULT(ic)),0));
         pic16_emitpcode(POC_INCF,   pic16_popGet(AOP(IC_RESULT(ic)),0));
       }
+      pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
       goto release;
     }
 
@@ -1808,6 +1872,7 @@ void pic16_genMinus (iCode *ic)
   //    adjustArithmeticResult(ic);
 
  release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop(IC_LEFT(ic),NULL,ic,(RESULTONSTACK(ic) ? FALSE : TRUE));
   pic16_freeAsmop(IC_RIGHT(ic),NULL,ic,(RESULTONSTACK(ic) ? FALSE : TRUE));
   pic16_freeAsmop(IC_RESULT(ic),NULL,ic,TRUE);
