@@ -1,3 +1,18 @@
+2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (constExprValue, propagateConstExpr):
+	  Look up constexpr initialisers only through symbol AST nodes.
+	  A computed expression can inherit the internal type marker without
+	  naming a constexpr object (bug #4145).
+	* support/valdiag/tests/bug-4145.c:
+	  Reject a runtime-dependent constexpr initialiser and modification
+	  of a constexpr object. Guard C23 syntax on hosts and allow GCC
+	  diagnostics when those cases are active.
+	* support/regression/tests/bug-4145.c:
+	  Check expressions using local and file-scope constexpr objects,
+	  both conditional branches, sequencing, indexing, wider arithmetic
+	  and constexpr qualification.
+
 2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/lib/malloc.c:
