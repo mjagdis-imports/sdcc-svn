@@ -5,6 +5,8 @@
 	  Fix bug #4363.
 	* sdas/asz80/z80pst.c:
 	  Fix bug #3825.
+	* sdas/asz80/z80mch.c:
+	  Fix bug #3826.
 
 2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
 
