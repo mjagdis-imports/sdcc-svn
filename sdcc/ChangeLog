@@ -1,6 +1,21 @@
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
+	  support/regression/tests/bug-4363.c:
+	  Fix bug #4363.
+	* sdas/asz80/z80pst.c:
+	  Fix bug #3825.
+	* sdas/asz80/z80mch.c:
+	  Fix bug #3826.
+
+2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bitfield handling.
+
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
 	  support/regression/tests/bug-4362.c:
 	  Fix bug #4362.
 
