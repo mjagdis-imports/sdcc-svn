@@ -8859,6 +8859,9 @@ genEndFunction (iCode *ic)
         de_free,
         false,
         iy_free && hl_free);
+      // If debug then send end of function.
+      if (options.debug && currFunc)
+        debugFile->writeEndFunction (currFunc, ic, hl_free ? 1 : 2);
       emit2 (hl_free ? "!jphl" : "jp (iy)");
       if (hl_free)
         cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
@@ -8983,6 +8986,9 @@ genEndFunction (iCode *ic)
               adjustStack (poststackadjust,
               !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, false, iy_free);
             }
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 1);
           emit2 ("!jphl");
           cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
           goto done;
@@ -8991,6 +8997,9 @@ genEndFunction (iCode *ic)
         {
           _pop (PAIR_IY);
           adjustStack (poststackadjust, !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, hl_free, false);
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 2);
           emit2 ("jp (iy)");
           cost2 (2, 2, -1, 2, 8, 6, 6, 6, -1, 8, -1, 3, 3, 4, 2);
           goto done;

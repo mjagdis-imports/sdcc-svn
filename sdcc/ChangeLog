@@ -5,6 +5,9 @@
 	  Fix part of bug #4282.
 	* support/valdiag/valdiag.py:
 	  Fix part of bug #4339.
+	* src/stm8/gen.c,
+	  src/z80/gen.c:
+	  Fix bug #4360 via patch by MarrekNozka.
 
 2026-12-16 Maarten Brock <sourceforge.brock AT dse.nl>
 
