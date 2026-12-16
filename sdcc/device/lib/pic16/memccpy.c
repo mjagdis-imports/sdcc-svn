@@ -39,10 +39,8 @@ void *memccpy (void *restrict dst, const void *restrict src, STD_STRING_TYPE c, 
    */
   while (n--)
     {
-      if (*s == c)
-        return (char *)++s;
-
-      *d++ = *s++;
+      if ((*d++ = *s++) == (unsigned char)c)
+        return (char *)d;
     }
 
   return NULL;

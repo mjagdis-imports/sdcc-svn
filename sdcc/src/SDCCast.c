@@ -2408,8 +2408,8 @@ constExprValue (ast * cexpr, int check)
           return valCastLiteral (cexpr->ftype, floatFromVal (cexpr->right->opval.val), (TYPE_TARGET_ULONGLONG) ullFromVal (cexpr->right->opval.val));
         }
 
-      /* if this is a C23 constexpr, use its value */
-      if (IS_CONSTEXPR (cexpr->ftype))
+      /* If this names a C23 constexpr object, use its value. */
+      if (IS_AST_SYM_VALUE (cexpr) && IS_CONSTEXPR (cexpr->ftype))
         {
           /* Evaluation may replace the initialiser root (e.g. _Generic). */
           value *ivalAsVal = list2val (copyIlist (AST_SYMBOL (cexpr)->ival), check);
@@ -4087,7 +4087,9 @@ rewriteStructAssignment (ast *tree)
 void
 propagateConstExpr (ast **ptree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 {
-  if (ptree && *ptree && SPEC_CONSTEXPR ((*ptree)->etype))
+  /* Only a symbol names a constexpr object with an initialiser. A computed
+     expression can inherit the marker through its type without naming one. */
+  if (ptree && *ptree && IS_AST_SYM_VALUE (*ptree) && SPEC_CONSTEXPR ((*ptree)->etype))
     {
       ast *newAst = newAst_VALUE (constExprValue (*ptree, true));
       copyAstLoc (newAst, *ptree);

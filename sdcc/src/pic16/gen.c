@@ -1,18 +1,17 @@
 /*-------------------------------------------------------------------------
   gen.c - source file for code generation for pic16
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
-  Bug Fixes  -  Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
-  PIC port:
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
-  Copyright (C) 2003-2006,Vangelis Rokas <vrokas AT users.sourceforge.net>
-  Bug Fixes  -  Raphael Neider <rneider AT web.de> (2004,2005)
-  Bug Fixes  -  Borut Razem <borut.razem AT siol.net> (2007)
-  Bug Fixes  -  Mauro Giachero <maurogiachero AT users.sourceforge.net> (2008)
-  Copyright (C) 2024, Jonathon Hall dabigjhall@gmail.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1999, Wojciech Stryjewski  wstryj1@tiger.lsu.edu
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2003-2006, Vangelis Rokas <vrokas AT users.sourceforge.net>
+  Copyright (c) 2004-2005, Raphael Neider <rneider AT web.de>
+  Copyright (c) 2007, Borut Razem <borut.razem AT siol.net>
+  Copyright (c) 2008, Mauro Giachero <maurogiachero AT users.sourceforge.net>
+  Copyright (c) 2024, Jonathon Hall dabigjhall@gmail.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -28,11 +27,6 @@
   along with this program; if not, write to the Free Software
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 -------------------------------------------------------------------------*/
-/*
-  Notes:
-  000123 mlh    Moved aopLiteral to SDCCglue.c to help the split
-                Made everything static
-*/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -2684,11 +2678,10 @@ free_stack_parameters (int Parameter_count)
       pic16_emitpcode (POC_MOVLW, pic16_popGetLit (Parameter_count));
       pic16_emitpcode (POC_ADDWF, pic16_popCopyReg (pic16_stackpnt_lo));  // &pic16_pc_fsr1l));
 
-      if (STACK_MODEL_LARGE)
-        {
+      /* propagate the carry into the high byte in all stack models:
+         popping parameters may cross a 256-byte page boundary */
           emitSKPNC;
           pic16_emitpcode (POC_INCF, pic16_popCopyReg (pic16_stackpnt_hi)); // &pic16_pc_fsr1h));
-        }
     }
 }
 
@@ -3632,13 +3625,29 @@ genFunction (iCode * ic)
           || IFFUNC_ARGS (sym->type) || FUNC_HASSTACKPARM (sym->etype))
         {
           /* setup the stack frame */
+          /* Always save/copy/restore the frame pointer high byte as well:
+             copying only the low byte leaves FSR2H stale whenever the
+             software stack grows across a 256-byte page boundary between
+             the caller's frame setup and this function's entry, making
+             this frame (and all stack parameter accesses through it)
+             point into the wrong page. In the small model the high byte
+             is pushed only after the copy so that the frame base (and
+             thus all PLUSW2 parameter offsets) keeps its previous
+             value; the epilogue then pops high before low. */
           if (STACK_MODEL_LARGE)
-            pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
-          pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
-
-          if (STACK_MODEL_LARGE)
-            pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
-          pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+            {
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+            }
+          else
+            {
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            }
         }
     }
 
@@ -3810,9 +3819,16 @@ genEndFunction (iCode * ic)
           || IFFUNC_ARGS (sym->type) || FUNC_HASSTACKPARM (sym->etype))
         {
           /* restore stack frame */
-          pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
           if (STACK_MODEL_LARGE)
-            pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            {
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            }
+          else
+            {
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+            }
         }
     }
 
@@ -10303,6 +10319,7 @@ genPointerSet (iCode * ic)
       break;
 
     case GPOINTER:
+    case CPOINTER:
       genGenPointerSet (right, result, ic);
       break;
 
@@ -11175,7 +11192,7 @@ genCast (iCode * ic)
         DEBUGpic16_emitcode ("; ***", "%d - result is const pointer", __LINE__);
 
       if ((AOP_TYPE (right) == AOP_PCODE) && AOP (right)->aopu.pcop->type == PO_IMMEDIATE)
-        {
+            {
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 0));
           pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
 
@@ -11187,7 +11204,7 @@ genCast (iCode * ic)
             {
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
-            }
+        }
         }
       else
         {
@@ -11302,14 +11319,21 @@ genCast (iCode * ic)
         }
 
 
-      assert (0);
-      /* just copy the pointers */
-      size = AOP_SIZE (result);
-      offset = 0;
-      while (size--)
+      /* Size-growing cast to a non-generic-pointer type (e.g. an
+         unsigned char widened to unsigned int): copy the right
+         operand bytes and extend the remaining bytes. */
         {
-          pic16_aopPut (AOP (result), pic16_aopGet (AOP (right), offset, FALSE, FALSE), offset);
-          offset++;
+        int max = AOP_SIZE (right);
+        int i2;
+        if (max > AOP_SIZE (result))
+          max = AOP_SIZE (result);
+        for (i2 = 0; i2 < max; i2++)
+          {
+            pic16_mov2w (AOP (right), i2);
+            pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), i2));
+          }
+        if (AOP_SIZE (result) > max)
+          pic16_addSign (result, max, !SPEC_USIGN (getSpec (rtype)));
         }
       goto release;
     }
