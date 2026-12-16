@@ -1,3 +1,11 @@
+2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/hc08/gen.c (asmopToBool): Use the wide-displacement fallback
+	  when testing a condition in a large stack frame (bug #4328).
+	* support/regression/tests/bug-4328.c: Test one- and two-byte scalar
+	  conditions at large stack offsets on targets with sufficient
+	  stack space.
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/f8/gen.c:
