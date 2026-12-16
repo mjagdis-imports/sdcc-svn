@@ -4643,9 +4643,10 @@ commitPair (asmop *aop, PAIR_ID id, const iCode *ic, bool dont_destroy) // Obsol
           aopPut (aop, "a", 0);
           aopPut (aop, "d", 1);
         }
-      ld_cost (aop, 0, ASMOP_A, 0, true);
-      if (!aopInReg(aop, 0, D_IDX))
-        ld_cost (aop, 0, ASMOP_D, 0, true);
+      if (!aopInReg(aop, 0, A_IDX))
+        ld_cost (aop, 0, ASMOP_A, 0, true);
+      if (!aopInReg(aop, 1, D_IDX))
+        ld_cost (aop, 1, ASMOP_D, 0, true);
       if (!isRegDead (D_IDX, ic))
         _pop (PAIR_DE);
     }
@@ -8858,6 +8859,9 @@ genEndFunction (iCode *ic)
         de_free,
         false,
         iy_free && hl_free);
+      // If debug then send end of function.
+      if (options.debug && currFunc)
+        debugFile->writeEndFunction (currFunc, ic, hl_free ? 1 : 2);
       emit2 (hl_free ? "!jphl" : "jp (iy)");
       if (hl_free)
         cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
@@ -8982,6 +8986,9 @@ genEndFunction (iCode *ic)
               adjustStack (poststackadjust,
               !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, false, iy_free);
             }
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 1);
           emit2 ("!jphl");
           cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
           goto done;
@@ -8990,6 +8997,9 @@ genEndFunction (iCode *ic)
         {
           _pop (PAIR_IY);
           adjustStack (poststackadjust, !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, hl_free, false);
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 2);
           emit2 ("jp (iy)");
           cost2 (2, 2, -1, 2, 8, 6, 6, 6, -1, 8, -1, 3, 3, 4, 2);
           goto done;
@@ -20398,15 +20408,15 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = true;
     }
-  if (!isPairDead (PAIR_DE, ic))
-    {
-      _push (PAIR_DE);
-      saved_DE = true;
-    }
   if (!isPairDead (PAIR_BC, ic))
     {
       _push (PAIR_BC);
       saved_BC = true;
+    }
+  if (!isPairDead (PAIR_DE, ic))
+    {
+      _push (PAIR_DE);
+      saved_DE = true;
     }
 
   setupForMemcpy (ic, s1, s2, 0);

@@ -466,7 +466,9 @@ for testname in list(testcases.keys()):
     spawn = Popen(args=cmd.split(), bufsize=-1, stdout = PIPE, stderr = STDOUT, close_fds=True)
     (stdoutdata,stderrdata) = spawn.communicate()
     if not isinstance(stdoutdata, str): # python 3 returns bytes so
-      stdoutdata = str(stdoutdata,"utf-8") # convert to str type first
+      # Use backslashreplace so that invalid UTF-8 in compiler diagnostics
+      # (e.g. a bug in UCN handling) does not crash the test run.
+      stdoutdata = str(stdoutdata,"utf-8",errors="backslashreplace") # convert to str type first
     output = stdoutdata.splitlines(True)
 
     results, codes = parseResults(output)

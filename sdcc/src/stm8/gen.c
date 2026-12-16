@@ -4365,7 +4365,7 @@ genEndFunction (iCode *ic)
   if (IFFUNC_ISNAKED(sym->type))
   {
       D (emit2 (";", "naked function: no epilogue."));
-      if (options.debug && currFunc && !regalloc_dry_run)
+      if (options.debug && currFunc)
         debugFile->writeEndFunction (currFunc, ic, 0);
       return;
   }
@@ -4397,6 +4397,9 @@ genEndFunction (iCode *ic)
       emit2 ("ldw", x_free ? "x, (%d, sp)" : "y, (%d, sp)", sym->stack+ 1);
       cost (2, 2);
       adjustStack (sym->stack + 2 + poststackadjust, a_free, false, x_free ? y_free : false);
+      // If debug then send end of function.
+      if (options.debug && currFunc)
+        debugFile->writeEndFunction (currFunc, ic, x_free ? 1 : 2);
       emit2 ("jp", x_free ? "(x)" : "(y)");
       cost (1 + !x_free, 1);D (emit2 (";", "Total %s function size at codegen: %u bytes.", sym->name, (unsigned int)regalloc_dry_run_cost_bytes));
       return;
@@ -4414,6 +4417,9 @@ genEndFunction (iCode *ic)
           adjustStack (poststackadjust, a_free, false, y_free);
           if (IFFUNC_ISCRITICAL (sym->type))
             genEndCritical (NULL);
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 1);
           emit2 ("jp", "(x)");
           cost (1, 1);D (emit2 (";", "Total %s function size at codegen: %u bytes.", sym->name, (unsigned int)regalloc_dry_run_cost_bytes));
           return;
@@ -4424,6 +4430,9 @@ genEndFunction (iCode *ic)
           adjustStack (poststackadjust, a_free, x_free, false);
           if (IFFUNC_ISCRITICAL (sym->type))
             genEndCritical (NULL);
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 2);
           emit2 ("jp", "(y)");
           cost (2, 1);D (emit2 (";", "Total %s function size at codegen: %u bytes.", sym->name, (unsigned int)regalloc_dry_run_cost_bytes));
           return;
@@ -4464,7 +4473,7 @@ genEndFunction (iCode *ic)
       genEndCritical (NULL);
 
   // If debug then send end of function.
-  if (options.debug && currFunc && !regalloc_dry_run)
+  if (options.debug && currFunc)
     debugFile->writeEndFunction (currFunc, ic, 1);
 
   if (IFFUNC_ISISR (sym->type))
