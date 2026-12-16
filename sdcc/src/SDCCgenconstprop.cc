@@ -716,6 +716,8 @@ valinfoLeft (struct valinfo *result, const struct valinfo &left, const struct va
         }
       if (!result->anything)
       	max = std::min (result->max, max);
+      if (min > result->max) // Overflow (wraps for unsigned).
+        min = result->min;
       result->anything = false;
       result->min = min;
       result->max = max;
