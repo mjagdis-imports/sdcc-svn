@@ -2,6 +2,8 @@
 
 	* src/f8/gen.c:
 	  Fix bug 4358.
+	* support/regression/tests/bug-4308.c:
+	  Enable test which now passes, since the underlying issue was the same as another recently-fixed bug.
 
 2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
