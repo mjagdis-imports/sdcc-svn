@@ -1,5 +1,11 @@
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/z80/peeph.def,
+	  support/regression/tests/crc.c:
+	  Some peephole optimiser rules for z80 inspired by x80cc authors bragging about their compiler's performance on their kernels.c benchmark.
+
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4363.c:
 	  Fix bug #4363.

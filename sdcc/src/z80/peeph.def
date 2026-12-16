@@ -992,6 +992,22 @@ replace restart {
 } if canJoinRegs(%2 %1 %4), same(%4 %3), notUsed('hl')
 
 replace restart {
+	ld	%1, (%2)
+	%3	a, %1
+} by {
+	; peephole 70a removed load by using (%2) instead of %1 in %3
+	%3	a, (%2)
+} if same(%3 'adc' 'add' 'and' 'or' 'sub' 'sbc' 'xor'), same(%1 'b' 'c' 'd' 'e' 'h' 'l'), same(%2 'hl' 'ix' 'iy'), notUsed(%1)
+
+replace restart {
+	ld	%1, %4 (%2)
+	%3	a, %1
+} by {
+	; peephole 70b removed load by using %4 (%2) instead of %1 in %3
+	%3	a, %4 (%2)
+} if same(%3 'adc' 'add' 'and' 'or' 'sub' 'sbc' 'xor'), same(%1 'b' 'c' 'd' 'e' 'h' 'l'), same(%2 'hl' 'ix' 'iy'), notUsed(%1)
+
+replace restart {
 	ld	a, %1 (%2)
 	bit	%3, a
 } by {
@@ -1170,11 +1186,23 @@ replace restart {
 	and	a, #0x01
 	jp	nz, %1
 } by {
-	; common peephole 90b removed and by changing jump condition.
 	rlca
+	; common peephole 90b removed and by changing jump condition.
 	jp	c, %1
 } if notUsed('a' 'hf' 'pf' 'cf'), notUsedFrom(%1 'a' 'hf' 'pf' 'cf')
 
+replace restart {
+	ld	a, %1
+	add	a, a
+	bit	7, %1
+	jr	z, %2
+} by {
+	ld	a, %1
+	add	a, a
+	; common peephole 90c removed bit 7, %1 by changing jump condition.
+	jr	nc, %2
+} if notUsed('sf' 'zf' 'hf' 'pf' 'nf')
+	
 replace {
 	ld	%5, #%1
 	ld	%6, #%2
@@ -2060,6 +2088,18 @@ replace restart {
 	; common peephole 140d removed ex before push
 	push	hl
 } if notUsed('de' 'hl')
+
+replace restart {
+	ex	de, hl
+	ld	hl, #%1
+	add	hl, de
+	ex	de, hl
+} by {
+	ld	de, #%1
+	add	hl, de
+	ex	de, hl
+	; common peephole 140e removed ex exploiting commutativity of addition.
+} if notUsed('hl')
 
 replace restart {
 	ld	hl, #%1
