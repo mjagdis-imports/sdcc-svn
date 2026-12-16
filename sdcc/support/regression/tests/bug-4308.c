@@ -11,7 +11,6 @@ typedef uint16_t V;
 typedef uint16_t U;
 typedef uint32_t C;
 
-#if 0 // Bug not yet fixed
 static V g(V u,V v) // is it important that u is passed in? if not, remove it
 {
     return v;
@@ -34,12 +33,9 @@ uint16_t f(uint16_t a,uint16_t b)
     }
     return g(((V)(((C)(U)(x))|((C)(U)(a)))),((V)(((C)(U)(y))+((C)(U)(b)))));
 }
-#endif
 
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(127u, 65534u) == 0x01fcu);
-#endif
 }

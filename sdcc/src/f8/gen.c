@@ -1649,7 +1649,7 @@ push (const asmop *op, int offset, int size)
         cost (2, 1);
       else if (op->type == AOP_DIR)
         cost (3, 1);
-      else if (aopOnStack (op, offset, 1))
+      else if (aopOnStackNotExt (op, offset, 1))
         cost (2, 1);
       else
         wassertl_bt (0, "Invalid aop type for size 1 for push");
@@ -1662,9 +1662,9 @@ push (const asmop *op, int offset, int size)
       else if (aopInReg (op, offset, Z_IDX))
         cost (2, 2);
       else if (op->type == AOP_LIT || op->type == AOP_IMMD || op->type == AOP_DIR)
-        cost (1, 3);
+        cost (3, 1);
       else if (aopOnStack (op, offset, 2))
-        cost (1, 2);
+        cost (2, 1);
       else
         wassertl_bt (0, "Invalid aop type for size 2 for pushw");
     }
@@ -4038,7 +4038,7 @@ genCritical (iCode *ic)
         {
           pop (ASMOP_Y, 0, 2);
           emit2 ("xchw", "x, (0, sp)");
-          cost (1, 1);
+          cost (3, 2);
         }
       else
         {
@@ -6384,6 +6384,40 @@ genRot (const iCode *ic)
   freeAsmop (right);
 }
 
+// Avoid overwriting shift count on stack when moving to shiftop.
+static bool premove_shift_count (bool *pushed_count, asmop* shiftop, asmop *leftop, asmop *rightop, const iCode *ic)
+{
+  *pushed_count = false;
+  if (aopOnStack (rightop, 0, 1) && aopRS (shiftop))
+    for (int i = 0; i < leftop->size; i++)
+      if (aopOnStack (shiftop, i, 1) && shiftop->aopu.bytes[i].byteu.stk == rightop->aopu.bytes[0].byteu.stk)
+        {
+          if (shiftop->regs[XL_IDX] >= 0)
+            UNIMPLEMENTED;
+          if (leftop->regs[XL_IDX] >= 0)
+            {
+              if (aopOnStackNotExt (rightop, 0, 1))
+                push (rightop, 0, 1);
+              else if (!IS_F8L)
+                {
+                   push (ASMOP_XL, 0, 1);
+                   genMove (ASMOP_XL, rightop, true, regDead (XH_IDX, ic) && leftop->regs[XH_IDX] < 0, false, false);
+                   emit2 ("xch", "xl, (0, sp)");
+                   cost (2, 1);
+                }
+              else // todo: requires a lot of byte shuffling on stack.
+                UNIMPLEMENTED;
+              *pushed_count = true;
+            }
+          else
+            {
+              genMove (ASMOP_XL, rightop, true, regDead (XH_IDX, ic) && leftop->regs[XH_IDX] < 0, false, false);
+              return true;
+            }
+        }
+  return false;
+}
+
 /*-----------------------------------------------------------------*/
 /* genLeftShift - generates code for left shift                    */
 /*-----------------------------------------------------------------*/
@@ -6405,19 +6439,6 @@ genLeftShift (const iCode *ic)
   struct valinfo v = left->aop->valinfo;
 
   int size = result->aop->size;
-  bool premoved_count = false;
-
-  // Avoid overwriting shift count on stack when moving to shiftop.
-  if (aopOnStack (right->aop, 0, 1) && aopRS (shiftop))
-    for (int i = 0; i < left->aop->size; i++)
-      if (aopOnStack (shiftop, i, 1) && shiftop->aopu.bytes[i].byteu.stk == right->aop->aopu.bytes[0].byteu.stk)
-        {
-          genMove (ASMOP_XL, right->aop, true, regDead (XH_IDX, ic) && left->aop->regs[XH_IDX] < 0, false, false);
-          premoved_count = true;
-          if (left->aop->regs[XL_IDX] >= 0 || shiftop->regs[XL_IDX] >= 0)
-            UNIMPLEMENTED;
-          break;
-        }
 
   if (right->aop->type == AOP_LIT)
     {
@@ -6485,12 +6506,19 @@ genLeftShift (const iCode *ic)
           }
       if (xl_pushed)
         pop (ASMOP_XL, 0, 1);
+      goto shifted;
     }
-  else if (!IS_F8L && size == 2 && regDead (Y_IDX, ic) && aopOnStack (result->aop, 0, 1) && aopOnStack (left->aop, 0, 1) &&
+
+  bool pushed_count;
+  bool premoved_count = premove_shift_count (&pushed_count, shiftop, left->aop, right->aop, ic);
+
+  if (!IS_F8L && size == 2 && regDead (Y_IDX, ic) && aopOnStack (result->aop, 0, 1) && aopOnStack (left->aop, 0, 1) &&
     (premoved_count || aopInReg (right->aop, 0, XL_IDX) || regDead (XL_IDX, ic) && aopOnStack (right->aop, 0, 1)))
     {
       genMove (ASMOP_Y, left->aop, false, false, true, regDead (Z_IDX, ic) && right->aop->regs[ZL_IDX] < 0 && right->aop->regs[ZH_IDX] < 0);
-      if (!premoved_count)
+      if (pushed_count)
+        pop (ASMOP_XL, 0, 1);
+      else if (!premoved_count)
         genMove (ASMOP_XL, right->aop, true, regDead (XH_IDX, ic), false, regDead (Z_IDX, ic));
       emit2 ("sllw", "y, xl");
       cost (2, 1);
@@ -6498,7 +6526,7 @@ genLeftShift (const iCode *ic)
     }
   else if (regDead (XL_IDX, ic) && shiftop->regs[XL_IDX] < 0)
     {
-      bool xl_dead = regDead (XL_IDX, ic) && (premoved_count ? false : (right->aop->regs[XL_IDX] < 0));
+      bool xl_dead = regDead (XL_IDX, ic) && (pushed_count || (premoved_count ? false : (right->aop->regs[XL_IDX] < 0)));
       bool xh_dead = regDead (XH_IDX, ic) && (right->aop->regs[XH_IDX] < 0 || premoved_count);
       bool yl_dead = regDead (YL_IDX, ic) && (right->aop->regs[YL_IDX] < 0 || premoved_count);
       bool yh_dead = regDead (YH_IDX, ic) && (right->aop->regs[YH_IDX] < 0 || premoved_count);
@@ -6509,9 +6537,11 @@ genLeftShift (const iCode *ic)
       symbol *tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (0));
       symbol *tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (0));
 
-      if (!premoved_count && aopRS (right->aop) && right->aop->aopu.bytes[0].in_reg && shiftop->regs[right->aop->aopu.bytes[0].byteu.reg->rIdx] >= 0 || shiftop->regs[XL_IDX] >= 0) // Right register operand overwritten by result
+      if (pushed_count)
+        pop (ASMOP_XL, 0, 1);
+      else if (!premoved_count && aopRS (right->aop) && right->aop->aopu.bytes[0].in_reg && shiftop->regs[right->aop->aopu.bytes[0].byteu.reg->rIdx] >= 0 || shiftop->regs[XL_IDX] >= 0) // Right register operand overwritten by result
         UNIMPLEMENTED;
-      if (!premoved_count)
+      else if (!premoved_count)
         genMove (ASMOP_XL, right->aop, true, regDead (XH_IDX, ic) && shiftop->regs[XH_IDX] < 0, false, false);
 
       if (!IS_F8L && (size == 2 && aopInReg (shiftop, 0, Y_IDX) || size == 1 && aopInReg (shiftop, 0, YL_IDX) && regDead (YH_IDX, ic)))
@@ -6619,19 +6649,6 @@ genRightShift (const iCode *ic)
 
   bool sign =  !SPEC_USIGN (getSpec (operandType (left)));
   int size = result->aop->size;
-  bool premoved_count = false;
-
-  // Avoid overwriting shift count on stack when moving to shiftop.
-  if (aopOnStack (right->aop, 0, 1) && aopRS (shiftop))
-    for (int i = 0; i < left->aop->size; i++)
-      if (aopOnStack (shiftop, i, 1) && shiftop->aopu.bytes[i].byteu.stk == right->aop->aopu.bytes[0].byteu.stk)
-        {
-          genMove (ASMOP_XL, right->aop, true, regDead (XH_IDX, ic) && left->aop->regs[XH_IDX] < 0, false, false);
-          premoved_count = true;
-          if (left->aop->regs[XL_IDX] >= 0 || shiftop->regs[XL_IDX] >= 0)
-            UNIMPLEMENTED;
-          break;
-        }
 
   if (right->aop->type == AOP_LIT)
     {
@@ -6704,8 +6721,17 @@ genRightShift (const iCode *ic)
   else
     {
 makeloop:
-      ;
-      bool xl_dead = regDead (XL_IDX, ic) && (premoved_count ? false : (right->aop->regs[XL_IDX] < 0));
+      bool xl_pushed = false;
+      if (!regDead (XL_IDX, ic))
+        {
+          push (ASMOP_XL, 0, 1);
+          xl_pushed = true;
+        }
+
+      bool pushed_count;
+      bool premoved_count = premove_shift_count (&pushed_count, shiftop, left->aop, right->aop, ic);
+
+      bool xl_dead = regDead (XL_IDX, ic) && (pushed_count || (premoved_count ? false : (right->aop->regs[XL_IDX] < 0)));
       bool xh_dead = regDead (XH_IDX, ic) && (right->aop->regs[XH_IDX] < 0 || premoved_count);
       bool yl_dead = regDead (YL_IDX, ic) && (right->aop->regs[YL_IDX] < 0 || premoved_count);
       bool yh_dead = regDead (YH_IDX, ic) && (right->aop->regs[YH_IDX] < 0 || premoved_count);
@@ -6714,18 +6740,15 @@ makeloop:
       symbol *tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (0));
       symbol *tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (0));
 
-      bool xl_pushed = false;
+      
 
       genMove (shiftop, left->aop, xl_dead, xh_dead, y_dead, false);
 
-      if (!regDead (XL_IDX, ic))
-        {
-          push (ASMOP_XL, 0, 1);
-          xl_pushed = true;
-        }
-      if (!premoved_count && aopRS (right->aop) && right->aop->aopu.bytes[0].in_reg && shiftop->regs[right->aop->aopu.bytes[0].byteu.reg->rIdx] >= 0 || shiftop->regs[XL_IDX] >= 0) // Right register operand overwritten by result
+      if (pushed_count)
+        pop (ASMOP_XL, 0, 1);
+      else if (!premoved_count && aopRS (right->aop) && right->aop->aopu.bytes[0].in_reg && shiftop->regs[right->aop->aopu.bytes[0].byteu.reg->rIdx] >= 0 || shiftop->regs[XL_IDX] >= 0) // Right register operand overwritten by result
         UNIMPLEMENTED;
-      if (!premoved_count)
+      else if (!premoved_count)
         genMove (ASMOP_XL, right->aop, true, regDead (XH_IDX, ic) && shiftop->regs[XH_IDX] < 0, false, false);
 
       if (!aopIsLitVal (right->aop, 0, 1, 0))
