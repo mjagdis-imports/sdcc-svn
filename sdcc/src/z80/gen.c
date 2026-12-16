@@ -20408,15 +20408,15 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = true;
     }
-  if (!isPairDead (PAIR_DE, ic))
-    {
-      _push (PAIR_DE);
-      saved_DE = true;
-    }
   if (!isPairDead (PAIR_BC, ic))
     {
       _push (PAIR_BC);
       saved_BC = true;
+    }
+  if (!isPairDead (PAIR_DE, ic))
+    {
+      _push (PAIR_DE);
+      saved_DE = true;
     }
 
   setupForMemcpy (ic, s1, s2, 0);
