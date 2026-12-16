@@ -1056,7 +1056,6 @@ static void
 pic16_printIvalFuncPtr (sym_link * type, initList * ilist, char ptype, void *p)
 {
   value *val;
-  int dLvl = 0;
 
 
 #if DEBUG_PRINTIVAL
@@ -1079,13 +1078,6 @@ pic16_printIvalFuncPtr (sym_link * type, initList * ilist, char ptype, void *p)
       printFromToType (val->type, type);
     }
     pic16_printIvalCharPtr (NULL, type, val, ptype, p);
-    return;
-  }
-
-  /* check the types   */
-  if ((dLvl = compareType (val->type, type->next, false)) <= 0)
-    {
-      pic16_emitDB(0x00, ptype, p);
       return;
     }
 

@@ -37,6 +37,8 @@
 	  Fix tst_bug-4154 regression failure.
 	* src/pic16/glue.c:
 	  Fix tst_bug-3495411 regression failure.
+	* src/pic16/glue.c:
+	  Fix bug-2124 and bug-2663 regression failures.
 
 2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
 
