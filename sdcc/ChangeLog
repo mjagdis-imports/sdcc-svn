@@ -1,3 +1,9 @@
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4361.c:
+	  Fix bug #4361.
+
 2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/hc08/gen.c (asmopToBool): Use the wide-displacement fallback
@@ -9,7 +15,7 @@
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/f8/gen.c:
-	  Fix bug 4358.
+	  Fix bug #4358.
 	* support/regression/tests/bug-4308.c:
 	  Enable test which now passes, since the underlying issue was the same as another recently-fixed bug.
 	* support/regression/MakeList:

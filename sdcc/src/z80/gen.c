@@ -4643,9 +4643,10 @@ commitPair (asmop *aop, PAIR_ID id, const iCode *ic, bool dont_destroy) // Obsol
           aopPut (aop, "a", 0);
           aopPut (aop, "d", 1);
         }
-      ld_cost (aop, 0, ASMOP_A, 0, true);
-      if (!aopInReg(aop, 0, D_IDX))
-        ld_cost (aop, 0, ASMOP_D, 0, true);
+      if (!aopInReg(aop, 0, A_IDX))
+        ld_cost (aop, 0, ASMOP_A, 0, true);
+      if (!aopInReg(aop, 1, D_IDX))
+        ld_cost (aop, 1, ASMOP_D, 0, true);
       if (!isRegDead (D_IDX, ic))
         _pop (PAIR_DE);
     }
