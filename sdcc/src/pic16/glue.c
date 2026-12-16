@@ -143,7 +143,8 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                     checkAddSym (&externs, sym);
                   }
                 /* if extern then add to externs */
-                if (IS_EXTERN (sym->etype)) {
+                if (IS_EXTERN (sym->etype) && !sym->ival &&
+                    !(IS_FUNC (sym->type) && IFFUNC_HASBODY (sym->type))) {
                         /* reduce overhead while linking by not declaring
                          * extern unused external functions (usually declared
                          * in header files) */
@@ -1055,7 +1056,6 @@ static void
 pic16_printIvalFuncPtr (sym_link * type, initList * ilist, char ptype, void *p)
 {
   value *val;
-  int dLvl = 0;
 
 
 #if DEBUG_PRINTIVAL
@@ -1078,13 +1078,6 @@ pic16_printIvalFuncPtr (sym_link * type, initList * ilist, char ptype, void *p)
       printFromToType (val->type, type);
     }
     pic16_printIvalCharPtr (NULL, type, val, ptype, p);
-    return;
-  }
-
-  /* check the types   */
-  if ((dLvl = compareType (val->type, type->next, false)) <= 0)
-    {
-      pic16_emitDB(0x00, ptype, p);
       return;
     }
 
@@ -1334,7 +1327,7 @@ CODESPACE: %d\tCONST: %d\tPTRCONST: %d\tSPEC_CONST: %d\n", __FUNCTION__, map->sn
         }
 
       /* if it is "extern" then do nothing */
-      if (IS_EXTERN (sym->etype) /* && !SPEC_ABSA(sym->etype) */ )
+      if (IS_EXTERN (sym->etype) && !sym->ival /* && !SPEC_ABSA(sym->etype) */ )
         {
           checkAddSym (&externs, sym);
           continue;
