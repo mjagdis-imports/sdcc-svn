@@ -1,3 +1,139 @@
+2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/hc08/gen.c (asmopToBool): Use the wide-displacement fallback
+	  when testing a condition in a large stack frame (bug #4328).
+	* support/regression/tests/bug-4328.c: Test one- and two-byte scalar
+	  conditions at large stack offsets on targets with sufficient
+	  stack space.
+
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/f8/gen.c:
+	  Fix bug 4358.
+	* support/regression/tests/bug-4308.c:
+	  Enable test which now passes, since the underlying issue was the same as another recently-fixed bug.
+	* support/regression/MakeList:
+	  Disable a new test for targets where it fails due to lack of memory.
+	* src/SDCCsymt.c,
+	  support/regression/tests/bug-4359.c:
+	  Fix bug #4359.
+
+2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (constExprValue, propagateConstExpr):
+	  Look up constexpr initialisers only through symbol AST nodes.
+	  A computed expression can inherit the internal type marker without
+	  naming a constexpr object (bug #4145).
+	* support/valdiag/tests/bug-4145.c:
+	  Reject a runtime-dependent constexpr initialiser and modification
+	  of a constexpr object. Guard C23 syntax on hosts and allow GCC
+	  diagnostics when those cases are active.
+	* support/regression/tests/bug-4145.c:
+	  Check expressions using local and file-scope constexpr objects,
+	  both conditional branches, sequencing, indexing, wider arithmetic
+	  and constexpr qualification.
+
+2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/malloc.c:
+	  Fix bug #4331. Patch by zeynelsagcan
+	* src/pic16/pcode.c:
+	  Fix out of range branch calculation.
+	* src/pic16/gen.c:
+	  Fix stack handling.
+
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCcse.c,
+	  support/regression/tests/bug-4298.c:
+	  Fix bug #4298.
+
+2026-12-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (newAggregateTemp, geniCodeConditional): Share
+	  automatic storage allocation for temporary aggregate objects.
+	* src/SDCCicode.c (geniCodeReturnIndirectAggregate, ast2iCode): Copy
+	  aggregate values reached through member access, dereference or
+	  subscripting before returning them (bug #4250).
+	* support/regression/tests/bug-4250.c: Check the returned contents
+	  and ensure the source pointer expression is evaluated once.
+	* support/regression/MakeList: Exclude the test on targets without
+	  aggregate returns.
+
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix shifts of direct operands.
+
+2026-12-15 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCicode.c (geniCodeCast): Accept casts from void to void without
+	  emitting a conversion (bug #4355).
+	* support/regression/tests/bug-4355.c: Check that casts to void preserve
+	  the side effects of void expressions.
+	* support/valdiag/tests/bug-4355.c: Check that casts from void to void
+	  are accepted and casts from void to int are diagnosed.
+
+2026-12-15 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c,
+	  src/pic16/main.c:
+	  Fix several structparam and structreturn regression failures.
+	* device/lib/pic16/memccpy.c:
+	  Fix bug in memccpy.
+	* src/pic16/gen.c:
+	  Fix tst_bug-3023 regression failure.
+	* src/pic16/gen.c:
+	  Fix tst_bug-4154 regression failure.
+	* src/pic16/glue.c:
+	  Fix tst_bug-3495411 regression failure.
+	* src/pic16/glue.c:
+	  Fix bug-2124 and bug-2663 regression failures.
+
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4354.c:
+	  Fix bug #4354.
+
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4307.c:
+	  Fix bug #4307.
+
+2026-12-15 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c
+	  Fix typo in hasExtBitOp().
+	* support/regression/tests/bitintshift.c.in:
+	  Fix typo.
+
+2026-12-15 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/smallserpent.c.in:
+	  Enable a test for f8 and stm8 targets, since it now passes for them.
+	* support/regression/tests/serpent.c.in:
+	  Enable a test for stm8 target, since it now passes.
+	* support/regression/MakeList:
+	  Exclude a test case where it fails for out-of-tree builds due to lack of memory (bug #4348).
+	* src/SDCCast.c,
+	  support/regression/tests/bug-4340.c:
+	  Fix bug #4340 via patch provided at https://sourceforge.net/p/sdcc/bugs/4340/.
+	* support/regression/fwk/lib/testfwk.c:
+	  Fix a typo.
+
+2026-12-15 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* device/lib/_mullong.c: fix warning
+
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/Makefile.in:
+	  Add test-uc6280 to test-mos.
+	* support/regression/tests/bug-4306.c:
+	  Enable no-longer-failing test.
+
 2026-12-14 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* support/regression/tests/bug2783061.c: fix warning
@@ -9,7 +145,7 @@
 	  (parse): generate proper warning for -b,
 	  (setgbl): properly fix warning instead of casting it away
 
-82026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/critical.c:
 	  Provide extern variant of inline function in a test.
@@ -24,7 +160,8 @@
 	* sdcc/support/regression/tests/bug-4147-stdbit.c:
 	  Handle pre-C23 host compiler.
 	* sdcc/support/regression/randport.c:
-	  Include --strictaliasing option, huc6280 port in pseudorandomised regression testing.
+	  Include --strictaliasing option, huc6280 port in pseudorandomised
+	  regression testing.
 	* src/z80/gen.c:
 	  Fix a tlcs90 ^ codegen issue.
 
@@ -49,7 +186,7 @@
 	  Revert fix for ds390 bug #4336, since it caused mcs51 regressions.
 
 2026-12-13 Christopher Bazley <chris.bazley.wg14@gmail.com>
- 
+
 	* src/SDCCsymt.c (compStructSize): Reject structure and union members
 	  of variably modified type after resolving array bounds (bug #4344).
 	* src/SDCCerr.c (ErrTab), src/SDCCerr.h (E_VMT_MEMBER): Add the diagnostic.
@@ -146,7 +283,8 @@
 	* support/regression/tests/bug-2855.c:
 	  Workaround for _MALLOC_SPEC to make test compile with host compiler.
 	* support/regression/tests/bug-4131.c:
-	  Fix a test exclusion condition: this test can't work for mcs51 with local variables on stack (due to lack of stack size), but should work for s08.
+	  Fix a test exclusion condition: this test can't work for mcs51 with local
+	  variables on stack (due to lack of stack size), but should work for s08.
 	* support/regression/tests/smallserpent.c.in,
 	  support/regression/ports/*/spec.mk:
 	  Adjustments for smallserpent test, which requires a lot of code memory.
@@ -187,7 +325,7 @@
 	* src/SDCCast.c, src/SDCCglue.c, src/pic14/glue.c, src/pic16/glue.c:
 	  Emit the declared members of resolved initialisers.
 	* src/SDCCsymt.c: Recognise the anonymous fields referenced by the
-	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263–#4265).
+	  initialiser emitter (bugs #2948, #3393, #3584, #3979, #4263-#4265).
 	* src/SDCCval.c, src/SDCCast.c: Preserve the whole-object value when
 	  later designators initialise some of its subobjects (bug #4267).
 	* support/regression/tests/gcc-torture-execute-pr87053.c:
@@ -241,7 +379,7 @@
 2026-12-11 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
-	  Fix phonyness of ducmentation make targets.
+	  Fix phonyness of docmentation make targets.
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4334.c:
 	  Fix bug #4334.

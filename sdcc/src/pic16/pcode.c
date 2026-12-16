@@ -1,9 +1,9 @@
 /*-------------------------------------------------------------------------
   pcode.c - post code generation
 
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -7411,8 +7411,10 @@ void pic16_OptimizeJumps (void)
           if (PCI(pc)->op == POC_BRA) maxDist = MAX_DIST_BRA;
           if (PCI(pc)->op == POC_GOTO) maxDist = MAX_DIST_GOTO;
 
-          /* be careful NOT to make the jump instruction longer (might break previously shortened jumps!) */
-          if (lastTargetOp && newDist <= maxDist && lastTargetOp != PCI(pc)->pcop
+          /* be careful NOT to make the jump instruction longer (might break previously shortened jumps!)
+           * newDist is signed: a far backward target is negative and must not
+           * pass the range check below just because it is < maxDist */
+          if (lastTargetOp && (newDist < 0 ? -newDist : newDist) <= maxDist && lastTargetOp != PCI(pc)->pcop
               && strcmp (lastTargetOp->name, PCI(pc)->pcop->name) != 0) {
             //fprintf (stderr, "(1) ");pc->print(stderr, pc); fprintf (stderr, " --> %s\n", lastTargetOp->name);
             if (pic16_pcode_verbose) { pic16_pCodeInsertAfter (pc->prev, pic16_newpCodeCharP("(1) jump chain resolved")); }

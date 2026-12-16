@@ -15,7 +15,5 @@ uint32_t f(uint32_t a,uint32_t b){V x=a,y=b;x=((V)(((C)(U)(a))%(((C)(U)(((V)((ui
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(1u, 0xffffffffu) == 0xffff0000u);
-#endif
 }

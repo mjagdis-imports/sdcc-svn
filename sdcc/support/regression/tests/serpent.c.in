@@ -662,12 +662,10 @@ void testSerpent (void)
     {
       serpentInit(&context, test_data[i].key, test_data[i].key_length);
 #ifndef __SDCC_ds390 // Bug #3905
-#if !defined(__SDCC_stm8) // Bug #3906
 #if defined(OP_encrypt)
       unsigned char scratch[16];
       serpentEncryptBlock(&context, test_data[i].text_plain, scratch);
       ASSERT (!memcmp (scratch, test_data[i].text_cipher, sizeof (scratch)));
-#endif
 #endif
 
 #if defined(OP_decrypt)
