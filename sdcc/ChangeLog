@@ -1,3 +1,8 @@
+2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/malloc.c:
+	  Fix bug #4331. Patch by zeynelsagcan
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCcse.c,
