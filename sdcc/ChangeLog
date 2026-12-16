@@ -3,6 +3,8 @@
 	* src/SDCCgenconstprop.cc,
 	  support/regression/tests/bug-4282-07.c:
 	  Fix part of bug #4282.
+	* support/valdiag/valdiag.py:
+	  Fix part of bug #4339.
 
 2026-12-16 Maarten Brock <sourceforge.brock AT dse.nl>
 
