@@ -10429,24 +10429,26 @@ genPlus (iCode * ic)
           started = true;
           i++;
         }
-      // When adding a literal, the 16 bit addition results in smaller, slower code than an 8-bit addition.
-      else if (!maskedbyte && (!premoved || i) && optimize.codeSize && !started && i == size - 1 && isPairDead (PAIR_HL, ic)
-        && rightop->type == AOP_LIT && aopInReg (IC_RESULT (ic)->aop, i, L_IDX) && aopInReg (leftop, i, L_IDX)
-        && (isRegDead (C_IDX, ic) || isRegDead (E_IDX, ic)))
+      // Skip over this byte.
+      else if (!maskedbyte && !premoved && !started && (leftop->type == AOP_REG || IC_RESULT (ic)->aop->type == AOP_REG) && aopIsLitVal (rightop, i, 1, 0))
         {
-          PAIR_ID pair = !isRegDead (C_IDX, ic) ? PAIR_DE : PAIR_BC;
-          emit2 ("ld %s, !immedbyte", _pairs[pair].l, (ulFromVal (IC_RIGHT (ic)->aop->aopu.aop_lit)) & 0xffu);
+          cheapMove (IC_RESULT (ic)->aop, i, leftop, i, true);
+          i++;
+        }
+      // When adding a literal, the 16 bit addition results in smaller code than an 8-bit addition.
+      else if (!maskedbyte && (!premoved || i) && !started && i == size - 1 && isPairDead (PAIR_HL, ic)
+        && !IS_TLCS // add hl, rr is 2B on TLCS, i.e. same size and also slower defeating the purpose of this.
+        && (optimize.codeSize || !IS_Z80 && !IS_Z80N) // For Z80(N), this is slower than the normal way.
+        && rightop->type == AOP_LIT && aopInReg (IC_RESULT (ic)->aop, i, L_IDX) && aopInReg (leftop, i, L_IDX)
+        && (c_dead || e_dead))
+        {
+          PAIR_ID pair = !c_dead ? PAIR_DE : PAIR_BC;
+          emit2 ("ld %s, !immedbyte", _pairs[pair].l, byteOfVal (ic->right->aop->aopu.aop_lit, i));
           cost2 (2, 2, 2, 2, 7, 6, 4, 4, 8, 4, 2, 2, 2, 2, 2);
           emit2 ("add hl, %s", _pairs[pair].name);
           cost2 (1, 2, -1, 2, 11, 7, 2, 2, 8, 8, -1, 4, 3 , 1, 1);
           spillPair (PAIR_HL);
           started = true;
-          i++;
-        }
-      // Skip over this byte.
-      else if (!maskedbyte && !premoved && !started && (leftop->type == AOP_REG || IC_RESULT (ic)->aop->type == AOP_REG) && aopIsLitVal (rightop, i, 1, 0))
-        {
-          cheapMove (IC_RESULT (ic)->aop, i, leftop, i, true);
           i++;
         }
       // Conditional 16-bit inc.

@@ -9272,6 +9272,40 @@ pic16_derefPtr (operand * ptr, int p_type, int doWrite, int *fsr0_setup)
     }
 }
 
+/*-----------------------------------------------------------------*/
+/* genUnpackDerefByte - read the next byte of a pointer in         */
+/* genUnpackBits into WREG, advancing the pointer between bytes.   */
+/* pic16_derefPtr's third argument is doWrite, not a byte offset,  */
+/* and without fsr0_setup it reloads FSR0 from the pointer on      */
+/* every call, so successive bytes would all be read from the      */
+/* first byte (and passed doWrite != 0 written back there).        */
+/*-----------------------------------------------------------------*/
+static void
+genUnpackDerefByte (operand *left, int ptype, int *fsr0_setup)
+{
+  int dtype = DCL_TYPE (operandType (left));
+
+  if (dtype == POINTER || dtype == FPOINTER || dtype == IPOINTER || dtype == PPOINTER ||
+      (dtype == GPOINTER && !AOP (left)->aopu.aop_reg[2]))
+    {
+      /* Load FSR0 once, then read every byte (including the first)
+         via POSTINC0 so the pointer advances between bytes. */
+      if (!*fsr0_setup)
+        {
+          pic16_loadFSR0 (left, 0);
+          *fsr0_setup = 1;
+        }
+      pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_postinc0));
+    }
+  else
+    {
+      /* generic/const pointers reload from the pointer operand on
+         every derefPtr call; cannot advance here (pre-existing
+         limitation for multi-byte bitfields through such pointers) */
+      pic16_derefPtr (left, ptype, 0, NULL);
+    }
+}
+
 /**************************************************************************
  * genUnpackBits - generates code for unpacking bits
  *************************************************************************/
@@ -9280,6 +9314,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
 {
 //  int shCnt;
   int offset = 0;               /* result byte offset */
+  int fsr0_setup = 0;           /* FSR0 already loaded with left pointer */
 //  int rsize;                    /* result size */
   int rlen = 0;                 /* remaining bitfield length */
   unsigned blen;                /* bitfield length */
@@ -9384,7 +9419,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
           pic16_mov2w (AOP (left), offset);       // access symbol directly
       else
-          pic16_derefPtr (left, ptype, offset, NULL);
+          genUnpackDerefByte (left, ptype, &fsr0_setup);
 
 
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset));
@@ -9397,7 +9432,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
           pic16_mov2w (AOP (left), offset);       // access symbol directly
       else
-          pic16_derefPtr (left, ptype, offset, NULL);
+          genUnpackDerefByte (left, ptype, &fsr0_setup);
 
       pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((((unsigned char) - 1) >> (8 - rlen ))));
 
