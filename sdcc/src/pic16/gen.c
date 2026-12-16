@@ -2678,11 +2678,10 @@ free_stack_parameters (int Parameter_count)
       pic16_emitpcode (POC_MOVLW, pic16_popGetLit (Parameter_count));
       pic16_emitpcode (POC_ADDWF, pic16_popCopyReg (pic16_stackpnt_lo));  // &pic16_pc_fsr1l));
 
-      if (STACK_MODEL_LARGE)
-        {
+      /* propagate the carry into the high byte in all stack models:
+         popping parameters may cross a 256-byte page boundary */
           emitSKPNC;
           pic16_emitpcode (POC_INCF, pic16_popCopyReg (pic16_stackpnt_hi)); // &pic16_pc_fsr1h));
-        }
     }
 }
 
@@ -3626,13 +3625,29 @@ genFunction (iCode * ic)
           || IFFUNC_ARGS (sym->type) || FUNC_HASSTACKPARM (sym->etype))
         {
           /* setup the stack frame */
+          /* Always save/copy/restore the frame pointer high byte as well:
+             copying only the low byte leaves FSR2H stale whenever the
+             software stack grows across a 256-byte page boundary between
+             the caller's frame setup and this function's entry, making
+             this frame (and all stack parameter accesses through it)
+             point into the wrong page. In the small model the high byte
+             is pushed only after the copy so that the frame base (and
+             thus all PLUSW2 parameter offsets) keeps its previous
+             value; the epilogue then pops high before low. */
           if (STACK_MODEL_LARGE)
-            pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
-          pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
-
-          if (STACK_MODEL_LARGE)
-            pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
-          pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+            {
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+            }
+          else
+            {
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_lo, pic16_framepnt_lo, 0));
+              pic16_emitpcode (POC_MOVFF, pic16_popCombine2 (pic16_stackpnt_hi, pic16_framepnt_hi, 0));
+              pic16_pushpCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            }
         }
     }
 
@@ -3804,9 +3819,16 @@ genEndFunction (iCode * ic)
           || IFFUNC_ARGS (sym->type) || FUNC_HASSTACKPARM (sym->etype))
         {
           /* restore stack frame */
-          pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
           if (STACK_MODEL_LARGE)
-            pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            {
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+            }
+          else
+            {
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_hi));
+              pic16_poppCodeOp (pic16_popCopyReg (pic16_framepnt_lo));
+            }
         }
     }
 
@@ -11170,7 +11192,7 @@ genCast (iCode * ic)
         DEBUGpic16_emitcode ("; ***", "%d - result is const pointer", __LINE__);
 
       if ((AOP_TYPE (right) == AOP_PCODE) && AOP (right)->aopu.pcop->type == PO_IMMEDIATE)
-        {
+            {
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 0));
           pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
 
@@ -11182,7 +11204,7 @@ genCast (iCode * ic)
             {
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
-            }
+        }
         }
       else
         {

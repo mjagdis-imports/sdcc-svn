@@ -19,6 +19,8 @@
 	  Fix bug #4331. Patch by zeynelsagcan
 	* src/pic16/pcode.c:
 	  Fix out of range branch calculation.
+	* src/pic16/gen.c:
+	  Fix stack handling.
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
