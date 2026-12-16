@@ -8,7 +8,7 @@
 
 static int storage;
 
-#ifdef __SDCC_z80
+#if defined __SDCC_z80
 
 static int
 readback (volatile int *q)
@@ -23,9 +23,24 @@ readback (volatile int *q)
   return *q;
 }
 
-void testBug (void)
+#elif defined __SDCC_mcs51
+
+#include <8052.h>
+
+void T2_isr(void) __interrupt(5) __using(1)
 {
-  ASSERT (readback (&storage) == 0x37);
+  storage = 0x37;
+  TF2 = 0;                                //clear timer 2 interrupt
+}
+
+static int
+readback (volatile int *q)
+{
+  *q = 2;
+  TF2 = 1;                                //set timer 2 interrupt
+  ET2 = 1;                                //enable timer 2 interrupt
+  EA = 1;                                 //enable interrupts
+  return *q;
 }
 
 #else
@@ -33,13 +48,13 @@ void testBug (void)
 static int
 readback (volatile int *q)
 {
-  *q = 2;
+  *q = 0x37;
   return *q;
 }
 
+#endif
+
 void testBug (void)
 {
-  ASSERT (readback (&storage) == 2);
+  ASSERT (readback (&storage) == 0x37);
 }
-
-#endif
