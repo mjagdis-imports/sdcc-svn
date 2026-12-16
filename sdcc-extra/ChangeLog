@@ -1,3 +1,26 @@
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* historygraphs/*.svg:
+	  Update graphs.
+
+2026-12-14 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* historygraphs/*.p:
+	  historygraphs/*.svg:
+	  Update graphs.
+
+2026-12-13 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* historygraphs/Makefile
+	  historygraphs/*-size.svg:
+	  Update graphs.
+
+2026-12-12 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* historygraphs/Makefile
+	  historygraphs/*-size.svg:
+	  Update graphs.
+
 2026-11-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* historygraphs/Makefile

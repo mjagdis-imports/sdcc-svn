@@ -7,7 +7,7 @@
 >
 
 <title>Gnuplot</title>
-<desc>Produced by GNUPLOT 6.0 patchlevel 3 </desc>
+<desc>Produced by GNUPLOT 6.0 patchlevel 6 </desc>
 
 <g id="gnuplot_canvas">
 
@@ -134,62 +134,62 @@
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M80.92,54.01 L80.92,422.40 L614.82,422.40 L614.82,54.01 L80.92,54.01 Z  '/>	<g transform="translate(117.58,383.91)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<path stroke='black'  d='M80.92,54.01 L80.92,422.40 L614.82,422.40 L614.82,54.01 L80.92,54.01 Z  '/>	<g transform="translate(117.58,360.23)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >3.6.0</tspan></text>
 	</g>
-	<g transform="translate(154.06,364.56)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(154.06,340.88)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >3.7.0</tspan></text>
 	</g>
-	<g transform="translate(174.77,371.85)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(174.77,348.17)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >3.8.0</tspan></text>
 	</g>
-	<g transform="translate(212.26,354.77)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(212.26,331.09)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >3.9.0</tspan></text>
 	</g>
-	<g transform="translate(231.18,369.43)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(231.18,345.74)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.0.0</tspan></text>
 	</g>
-	<g transform="translate(263.93,352.31)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(263.93,328.63)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.1.0</tspan></text>
 	</g>
-	<g transform="translate(325.98,354.77)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(325.98,331.09)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.2.0</tspan></text>
 	</g>
-	<g transform="translate(389.87,371.85)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(389.87,348.17)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.3.0</tspan></text>
 	</g>
-	<g transform="translate(415.97,314.85)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(415.97,291.17)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.4.0</tspan></text>
 	</g>
-	<g transform="translate(451.45,364.56)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(451.45,340.88)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.5.0</tspan></text>
 	</g>
-	<g transform="translate(534.14,352.31)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
+	<g transform="translate(534.14,328.63)" stroke="none" fill="black" font-family="Arial" font-size="12.00"  text-anchor="start">
 		<text><tspan font-family="Arial" >4.6.0</tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M116.90,380.03 L117.59,382.63 L118.28,380.03 M117.59,380.00 L117.59,382.63  '/></g>
+	<path stroke='black'  d='M115.55,375.01 L117.59,382.63 L119.63,375.01 M117.59,356.32 L117.59,382.63  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M153.38,360.68 L154.07,363.28 L154.76,360.68 M154.07,360.65 L154.07,363.28  '/></g>
+	<path stroke='black'  d='M152.03,355.66 L154.07,363.28 L156.11,355.66 M154.07,336.97 L154.07,363.28  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M174.09,367.97 L174.78,370.57 L175.47,367.97 M174.78,367.94 L174.78,370.57  '/></g>
+	<path stroke='black'  d='M172.74,362.95 L174.78,370.57 L176.82,362.95 M174.78,344.26 L174.78,370.57  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M211.58,350.89 L212.27,353.49 L212.96,350.89 M212.27,350.86 L212.27,353.49  '/></g>
+	<path stroke='black'  d='M210.23,345.87 L212.27,353.49 L214.31,345.87 M212.27,327.18 L212.27,353.49  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M230.50,365.55 L231.19,368.15 L231.88,365.55 M231.19,365.52 L231.19,368.15  '/></g>
+	<path stroke='black'  d='M229.15,360.53 L231.19,368.15 L233.23,360.53 M231.19,341.83 L231.19,368.15  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M263.25,348.44 L263.94,351.04 L264.63,348.44 M263.94,348.40 L263.94,351.04  '/></g>
+	<path stroke='black'  d='M261.90,343.42 L263.94,351.04 L265.98,343.42 M263.94,324.72 L263.94,351.04  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M325.30,350.89 L325.99,353.49 L326.68,350.89 M325.99,350.86 L325.99,353.49  '/></g>
+	<path stroke='black'  d='M323.95,345.87 L325.99,353.49 L328.03,345.87 M325.99,327.18 L325.99,353.49  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M389.19,367.97 L389.88,370.57 L390.57,367.97 M389.88,367.94 L389.88,370.57  '/></g>
+	<path stroke='black'  d='M387.84,362.95 L389.88,370.57 L391.92,362.95 M389.88,344.26 L389.88,370.57  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M415.29,310.97 L415.98,313.57 L416.67,310.97 M415.98,310.94 L415.98,313.57  '/></g>
+	<path stroke='black'  d='M413.94,305.95 L415.98,313.57 L418.02,305.95 M415.98,287.26 L415.98,313.57  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M450.77,360.68 L451.46,363.28 L452.15,360.68 M451.46,360.65 L451.46,363.28  '/></g>
+	<path stroke='black'  d='M449.42,355.66 L451.46,363.28 L453.50,355.66 M451.46,336.97 L451.46,363.28  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='black'  d='M533.46,348.44 L534.15,351.04 L534.84,348.44 M534.15,348.40 L534.15,351.04  '/></g>
+	<path stroke='black'  d='M532.11,343.42 L534.15,351.04 L536.19,343.42 M534.15,324.72 L534.15,351.04  '/></g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 	<g id="gnuplot_plot_1" ><title>default</title>
@@ -229,7 +229,7 @@
 		L514.62,358.41 L516.35,358.41 L517.00,358.41 L517.18,358.41 L518.66,348.58 L519.90,348.58 L524.29,355.96 L527.73,355.96
 		L534.14,355.96 L534.26,355.96 L535.98,351.05 L537.70,351.05 L539.24,360.85 L540.85,360.85 L543.63,360.85 L555.50,363.29
 		L557.40,363.29 L557.51,363.29 L557.57,360.85 L557.63,360.85 L558.05,363.29 L558.46,363.29 L562.79,346.11 L567.42,75.56
-		L569.26,78.58 L569.32,75.56 L569.38,75.56  '/></g>
+		L569.26,78.58 L569.32,75.56 L569.38,75.56 L571.34,78.58 L581.54,78.58 L582.67,78.58 L586.35,81.59  '/></g>
 	</g>
 	<g id="gnuplot_plot_2" ><title>size</title>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
@@ -268,7 +268,7 @@
 		L514.62,358.41 L516.35,358.41 L517.00,358.41 L517.18,358.41 L518.66,348.58 L519.90,348.58 L524.29,355.96 L527.73,355.96
 		L534.14,355.96 L534.26,355.96 L535.98,351.05 L537.70,351.05 L539.24,360.85 L540.85,360.85 L543.63,360.85 L555.50,363.29
 		L557.40,363.29 L557.51,363.29 L557.57,360.85 L557.63,360.85 L558.05,360.85 L558.46,360.85 L562.79,346.11 L567.42,75.56
-		L569.26,75.56 L569.32,78.58 L569.38,78.58  '/></g>
+		L569.26,75.56 L569.32,78.58 L569.38,78.58 L571.34,75.56 L581.54,78.58 L582.67,78.58 L586.35,81.59  '/></g>
 	</g>
 	<g id="gnuplot_plot_3" ><title>speed</title>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
@@ -307,7 +307,7 @@
 		L514.62,368.16 L516.35,368.16 L517.00,368.16 L517.18,368.16 L518.66,348.58 L519.90,348.58 L524.29,351.05 L527.73,351.05
 		L534.14,351.05 L534.26,351.05 L535.98,346.11 L537.70,346.11 L539.24,358.41 L540.85,358.41 L543.63,358.41 L555.50,351.05
 		L557.40,351.05 L557.51,351.05 L557.57,348.58 L557.63,348.58 L558.05,348.58 L558.46,348.58 L562.79,355.96 L567.42,87.60
-		L569.26,75.56 L569.32,75.56 L569.38,75.56  '/></g>
+		L569.26,75.56 L569.32,75.56 L569.38,75.56 L571.34,75.56 L581.54,90.59 L582.67,90.59 L586.35,90.59  '/></g>
 	</g>
 <g fill="none" color="white" stroke="rgb( 86, 180, 233)" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>

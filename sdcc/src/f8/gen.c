@@ -4158,7 +4158,7 @@ genEndFunction (iCode *ic)
   if (IFFUNC_ISNAKED(sym->type))
   {
       D (emit2 (";", "naked function: no epilogue."));
-      if (options.debug && currFunc && !regalloc_dry_run)
+      if (options.debug && currFunc)
         debugFile->writeEndFunction (currFunc, ic, 0);
       return;
   }
@@ -4187,7 +4187,7 @@ genEndFunction (iCode *ic)
     genEndCritical (0);
 
   /* if debug then send end of function */
-  if (options.debug && currFunc && !regalloc_dry_run)
+  if (options.debug && currFunc)
     debugFile->writeEndFunction (currFunc, ic, 1);
         
   if (IFFUNC_ISISR (sym->type))
