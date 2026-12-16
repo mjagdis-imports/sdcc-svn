@@ -3,6 +3,8 @@
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4363.c:
 	  Fix bug #4363.
+	* sdas/asz80/z80pst.c:
+	  Fix bug #3825.
 
 2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
 
