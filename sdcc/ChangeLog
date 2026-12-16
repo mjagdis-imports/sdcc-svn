@@ -1,3 +1,8 @@
+2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/f8/gen.c:
+	  Fix bug 4358.
+
 2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCast.c (constExprValue, propagateConstExpr):
