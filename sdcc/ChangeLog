@@ -1,3 +1,8 @@
+2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bitfield handling.
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
