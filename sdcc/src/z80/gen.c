@@ -19745,15 +19745,24 @@ genArrayInit (iCode * ic)
       _push (PAIR_HL);
       saved_HL = TRUE;
     }
-  if (!isPairDead (PAIR_DE, ic))
+  if (!isPairDead (PAIR_BC, ic) && !isPairDead (PAIR_DE, ic))
     {
-      _push (PAIR_DE);
-      saved_DE = TRUE;
+      push (ASMOP_BCDE, 0, 4);
+      saved_BC = true;
+      saved_DE = true;
     }
-  if (!isPairDead (PAIR_BC, ic))
+  else
     {
-      _push (PAIR_BC);
-      saved_BC = TRUE;
+      if (!isPairDead (PAIR_BC, ic))
+        {
+          _push (PAIR_BC);
+          saved_BC = true;
+        }
+      if (!isPairDead (PAIR_DE, ic))
+        {
+          _push (PAIR_DE);
+          saved_DE = true;
+        }
     }
 
   fetchPair (PAIR_DE, IC_LEFT (ic)->aop);
@@ -19840,12 +19849,10 @@ genArrayInit (iCode * ic)
 
   spillCached ();
 
-  if (saved_BC)
-    _pop (PAIR_BC);
-
   if (saved_DE)
     _pop (PAIR_DE);
-
+  if (saved_BC)
+    _pop (PAIR_BC);
   if (saved_HL)
     _pop (PAIR_HL);
 
@@ -19968,15 +19975,24 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = TRUE;
     }
-  if (!isPairDead (PAIR_DE, ic))
+  if ((!isPairDead (PAIR_BC, ic) && n > 2) && !isPairDead (PAIR_DE, ic))
     {
-      _push (PAIR_DE);
-      saved_DE = TRUE;
+      push (ASMOP_BCDE, 0, 4);
+      saved_BC = true;
+      saved_DE = true;
     }
-  if (!isPairDead (PAIR_BC, ic) && n > 2)
+  else
     {
-      _push (PAIR_BC);
-      saved_BC = TRUE;
+      if (!isPairDead (PAIR_BC, ic) && n > 2)
+        {
+          _push (PAIR_BC);
+          saved_BC = true;
+        }
+      if (!isPairDead (PAIR_DE, ic))
+        {
+          _push (PAIR_DE);
+          saved_DE = true;
+        }
     }
 
  setupForMemcpy (ic, to, from, count);
@@ -20056,12 +20072,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
 
   spillPair (PAIR_HL);
 
-  if (saved_BC)
-    _pop (PAIR_BC);
-  if (saved_DE)
-    _pop (PAIR_DE);
-  if (saved_HL)
-    _pop (PAIR_HL);
+  restoreRegs (false, false, false, saved_DE, saved_BC, saved_HL, 0, ic);
 
 done:
   freeAsmop (count, NULL);
@@ -20236,15 +20247,15 @@ genBuiltInMemset (const iCode *ic, int nParams, operand **pparams)
           _push (PAIR_HL);
           saved_HL = true;
         }
-      if (live_DE)
-        {
-          _push (PAIR_DE);
-          saved_DE = true;
-        }
       if (live_BC)
         {
           _push (PAIR_BC);
           saved_BC = true;
+        }
+      if (live_DE)
+        {
+          _push (PAIR_DE);
+          saved_DE = true;
         }
       if (indirect_c)
         {
@@ -20284,12 +20295,7 @@ done:
   freeAsmop (c, NULL);
   freeAsmop (dst, NULL);
 
-  if (saved_BC)
-    _pop (PAIR_BC);
-  if (saved_DE)
-    _pop (PAIR_DE);
-  if (saved_HL)
-    _pop (PAIR_HL);
+  restoreRegs (false, false, false, saved_DE, saved_BC, saved_HL, 0, ic);
 
   /* No need to assign result - would have used ordinary memset() call instead. */
 }
@@ -20324,15 +20330,24 @@ genBuiltInStrcpy (const iCode *ic, int nParams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = true;
     }
-  if (!isRegDead (DE_IDX, ic))
+  if (!isPairDead (PAIR_BC, ic) && !isPairDead (PAIR_DE, ic))
     {
-      _push (PAIR_DE);
+      push (ASMOP_BCDE, 0, 4);
+      saved_BC = true;
       saved_DE = true;
     }
-  if (!isRegDead (BC_IDX, ic))
+  else
     {
-      _push (PAIR_BC);
-      saved_BC = true;
+      if (!isPairDead (PAIR_BC, ic))
+        {
+          _push (PAIR_BC);
+          saved_BC = true;
+        }
+      if (!isPairDead (PAIR_DE, ic))
+        {
+          _push (PAIR_DE);
+          saved_DE = true;
+        }
     }
 
   setupForMemcpy (ic, dst, src, 0);
@@ -20359,10 +20374,10 @@ genBuiltInStrcpy (const iCode *ic, int nParams, operand **pparams)
     {
       if (SomethingReturned)
         _pop (getPairId (IC_RESULT (ic)->aop));
-      if (saved_BC)
-        _pop (PAIR_BC);
       if (saved_DE)
         _pop (PAIR_DE);
+      if (saved_BC)
+        _pop (PAIR_BC);
       if (saved_HL)
         _pop (PAIR_HL);
     }
@@ -20408,15 +20423,24 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = true;
     }
-  if (!isPairDead (PAIR_BC, ic))
+  if (!isPairDead (PAIR_BC, ic) && !isPairDead (PAIR_DE, ic))
     {
-      _push (PAIR_BC);
+      push (ASMOP_BCDE, 0, 4);
       saved_BC = true;
-    }
-  if (!isPairDead (PAIR_DE, ic))
-    {
-      _push (PAIR_DE);
       saved_DE = true;
+    }
+  else
+    {
+      if (!isPairDead (PAIR_BC, ic))
+        {
+          _push (PAIR_BC);
+          saved_BC = true;
+        }
+      if (!isPairDead (PAIR_DE, ic))
+        {
+          _push (PAIR_DE);
+          saved_DE = true;
+        }
     }
 
   setupForMemcpy (ic, s1, s2, 0);
