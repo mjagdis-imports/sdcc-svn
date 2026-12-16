@@ -6,6 +6,9 @@
 	  Enable test which now passes, since the underlying issue was the same as another recently-fixed bug.
 	* support/regression/MakeList:
 	  Disable a new test for targets where it fails due to lack of memory.
+	* src/SDCCsymt.c,
+	  support/regression/tests/bug-4359.c:
+	  Fix bug #4359.
 
 2026-12-16 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
