@@ -1,3 +1,10 @@
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c (valNot): Test floating- and fixed-point constants
+	  for zero using their own representation (bug #4291).
+	* support/regression/tests/bug-4291.c (testBug): Re-enable the
+	  comparison test and check logical negation of floating literals.
+
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/peeph.def,
