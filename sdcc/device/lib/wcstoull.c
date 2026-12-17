@@ -1,8 +1,8 @@
 /*---------------------------------------------------------------------
-   wcstoull() - convert a wide string to an unsigned long long int and return it
+   wcstoull() - convert a wide string to a unsigned long long int and return it
 
-   Copyright (C) 2018-2023, Philipp Klaus Krause . krauseph@informatik.uni-freiburg.de
-                 2023, Benedikt Freisen . b.freisen@gmx.net
+   Copyright (c) 2018-2023, Philipp Klaus Krause . krauseph@informatik.uni-freiburg.de
+   Copyright (c) 2023, Benedikt Freisen . b.freisen@gmx.net
 
    This library is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -127,14 +127,12 @@ unsigned long long int wcstoull(const wchar_t *nptr, wchar_t **endptr, int base)
       range_error |= ckd_mul (&ret, ret, b);
       range_error |= ckd_add (&ret, ret, digit);
 #else
-      unsigned long long int oldret = ret;
+      if (ret > ULONG_MAX / b)
+        range_error = true;
       ret *= b;
-      if (ret < oldret)
+      if (ret > ULONG_MAX - (unsigned long int)digit)
         range_error = true;
       ret += (unsigned char)digit;
-      if (ret < oldret)
-        range_error = true;
-//#warning INEXACT RANGE ERROR CHECK WILL NOT REPORT ALL OVERFLOWS (fix by implementing ckd_mul and ckd_add for unsigned long long)
 #endif
     }
 
