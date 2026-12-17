@@ -3938,9 +3938,11 @@ optStdLibCall (ast *tree, RESULT_TYPE resulttype)
       size_t minlength; // Minimum string length for replacement.
       if (TARGET_IS_STM8)
         minlength = optimize.codeSize ? SIZE_MAX : 12;
+      else if (TARGET_IS_Z80 || TARGET_IS_Z80N || TARGET_IS_Z180)
+        minlength = 1;
       else if (TARGET_RABBIT_LIKE)
         minlength = optimize.codeSize ? SIZE_MAX : (optimize.codeSpeed ? 8 : 24);
-      else // TODO:Check for other targets when memcpy() is a better choice than strcpy;
+      else // TODO: check for other targets when memcpy() is a better choice than strcpy;
         minlength = SIZE_MAX;
 
       if (strlength < minlength)
