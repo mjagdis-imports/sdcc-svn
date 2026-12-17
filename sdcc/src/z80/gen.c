@@ -3158,7 +3158,7 @@ pop (const asmop *aop, int offset, int size)
 {
   if (getPairId_o (aop, offset) == PAIR_JK)
     {
-      /*emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10!
+      /*emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10! SDCC bug #3943.
       _pop (PAIR_HL);
       emit3w (A_EX, ASMOP_JK, ASMOP_HL);*/
       UNIMPLEMENTED;
@@ -4529,7 +4529,7 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
   else if ((aopInReg (to, to_offset, J_IDX) || aopInReg (to, to_offset, K_IDX)) && // Only very few instructions can write jk. Use hl instead.
     !aopInReg (from, from_offset, H_IDX) && !aopInReg (from, from_offset, L_IDX))
     {
-      /*emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10!
+      /*emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10! SDCC bug #3943.
       if (aopInReg (to, to_offset, J_IDX) && aopInReg (from, from_offset, K_IDX))
         emit3 (A_LD, ASMOP_H, ASMOP_L);
       else if (aopInReg (to, to_offset, K_IDX) && aopInReg (from, from_offset, J_IDX))
@@ -4543,7 +4543,7 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
     !aopInReg (to, to_offset, H_IDX) && !aopInReg (to, to_offset, L_IDX))
     {
       /*wassert (!aopInReg (to, to_offset, J_IDX) && !aopInReg (to, to_offset, K_IDX)); // Should have been handled above.
-      emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10!
+      emit3w (A_EX, ASMOP_JK, ASMOP_HL); BUG: ex jk, hl apparently doesn't work on hardware in mode 10! SDCC bug #3943.
       cheapMove (to, to_offset, ASMOP_HL, aopInReg (from, from_offset, J_IDX), a_dead);
       emit3w (A_EX, ASMOP_JK, ASMOP_HL);*/
       UNIMPLEMENTED;
@@ -5215,7 +5215,7 @@ skip_byte_push_iy:
     }
 
   // Try to use Rabbit 4000 ex bc, hl
-  if (IS_R4K_NOTYET || IS_R5K_NOTYET || IS_R6K_NOTYET) // BUG: stdcbench selftest fails if this is enabled!! Testing on hardware shows that ex bc, hl in mode 10 apparently just copies bc into hl?
+  if (IS_R4K_NOTYET || IS_R5K_NOTYET || IS_R6K_NOTYET) // BUG: stdcbench selftest fails if this is enabled!! Testing on hardware shows that ex bc, hl in mode 10 apparently just copies bc into hl? SDCC bug #3943.
     {
       int ex[4] = {-2, -2, -2, -2}; // Swapped bytes
       bool no = false; // Still needed byte would be overwritten
@@ -5269,7 +5269,7 @@ skip_byte_push_iy:
     }
 
   // Try to use Rabbit 4000 ex jk, hl
-  if (IS_R4K_NOTYET || IS_R5K_NOTYET || IS_R6K_NOTYET) // BUG!! Testing on hardware shows that ex jk, hl in mode 10 apparently just copies jk into hl?
+  if (IS_R4K_NOTYET || IS_R5K_NOTYET || IS_R6K_NOTYET) // BUG!! Testing on hardware shows that ex jk, hl in mode 10 apparently just copies jk into hl? SDCC bug #3943.
     {
       int ex[4] = {-2, -2, -2, -2}; // Swapped bytes
       bool no = false; // Still needed byte would be overwritten
@@ -12863,7 +12863,7 @@ fix:
       // There is no good signed compare in the Z80, so we need workarounds.
       if (sign)
         {
-          if (ifx && ((IS_R4K || IS_R5K) && IC_TRUE (ifx) || IS_R6K_NOTYET || IS_TLCS90)) // Some Rabbits do have conditional jumps that (for some cases) allow an efficient signed compare. WARNING: There is soemthing wrong with jp lt! Enabling this works fine on uCsim, but breaks on a real Rabbit 4000!
+          if (ifx && ((IS_R4K || IS_R5K) && IC_TRUE (ifx) || IS_R6K_NOTYET || IS_TLCS90)) // Some Rabbits do have conditional jumps that (for some cases) allow an efficient signed compare.
             {
               genIfxJump (ifx, "lt");
               return;
@@ -15770,6 +15770,9 @@ genLeftShift (const iCode *ic)
   int byteshift = 0;
   bool started;
   bool save_a_outer = false;
+  // Set when the shift count may be zero, so the loop body is skipped and the
+  // cached IY position (which the body establishes) must not be trusted.
+  bool count_may_be_zero = false;
 
   right = IC_RIGHT (ic);
   left = IC_LEFT (ic);
@@ -15902,6 +15905,7 @@ genLeftShift (const iCode *ic)
     }
   else if (!shift_by_lit && !aopIsNotLitVal (right->aop, 0, 1, 0))
     {
+      count_may_be_zero = true;
       emit2 ("inc %s", regsZ80[countreg].name);
       cost2 (1, 1, 1, 1, 4, 4, 2, 2, 4, 2, 1, 1, 1, 1, 1);
       emitJP (tlbl1, NULL, 1.0f, true);
@@ -15992,6 +15996,11 @@ end:
 
   if (!shift_by_lit && requiresHL (shiftop)) // Shift by 0 skips over hl adjustments.
     spillPair (PAIR_HL);
+
+  // A zero shift count skips over the loop body, which establishes the iy
+  // position of the shift operand, so the cached iy position cannot be trusted.
+  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+    spillPair (PAIR_IY);
 
   sym_link *resulttype = operandType (IC_RESULT (ic));
   unsigned topbytemask = (IS_BITINT (resulttype) && SPEC_USIGN (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8)) ?
@@ -16250,6 +16259,9 @@ genRightShift (const iCode * ic)
   int byteoffset = 0;
   bool pushed_a = false;
   bool shift_bytewise = false;
+  // Set when the shift count may be zero, so the loop body is skipped and the
+  // cached IY position (which the body establishes) must not be trusted.
+  bool count_may_be_zero = false;
 
   symbol *tlbl = 0, *tlbl1 = 0;
 
@@ -16399,6 +16411,7 @@ genRightShift (const iCode * ic)
       if (shiftop->regs[countreg] >= 0)
         UNIMPLEMENTED;
       shift_bytewise = true;
+      count_may_be_zero = true;
       emit2 ("srl %s", regsZ80[countreg].name);
       cost2 (2, 2, -1, -1, 8, 7, 4, 4, 8, 4, -1, -1, -1, 2, 2);
       emit2 ("srl %s", regsZ80[countreg].name);
@@ -16413,6 +16426,7 @@ genRightShift (const iCode * ic)
     {
       if (shiftop->regs[countreg] >= 0)
         UNIMPLEMENTED;
+      count_may_be_zero = true;
       emit2 ("inc %s", regsZ80[countreg].name);
       cost2 (1, 1, 1, 1, 4, 4, 2, 2, 4, 2, 1, 1, 1, 1, 1);
       emitJP (tlbl1, NULL, 1.0f, true);
@@ -16497,6 +16511,11 @@ end:
   regalloc_dry_run_state_scale = 1.0f;
   if (!shift_by_lit && requiresHL (shiftop)) // Shift by 0 skips over hl adjustments.
     spillPair (PAIR_HL);
+
+  // A zero shift count skips over the loop body, which establishes the iy
+  // position of the shift operand, so the cached iy position cannot be trusted.
+  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+    spillPair (PAIR_IY);
 
   genMove_o (result->aop, 0, shiftop, 0, result->aop->size, isRegDead (A_IDX, ic), isPairDead (PAIR_HL, ic), isPairDead (PAIR_DE, ic), true, true);
 

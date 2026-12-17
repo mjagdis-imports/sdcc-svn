@@ -2590,10 +2590,15 @@ optimizeOpWidth (eBBlock ** ebbs, int count)
                     }
                 }
 
+              /* Note: A pointer assignment (POINTER_SET) is a dead end for this
+                 traversal: Its result operand is the target address, which in
+                 general is unrelated to the loop counter (the counter may well
+                 only be the assigned value). Following the uses of the target
+                 address would just loop back to the assignment itself. */
               for (int i = 0;
                    i < 8 && uic &&
                    (uic->op == CAST && bitsForType (operandType (IC_RESULT (uic))) >= 16 ||
-                    uic->op == '=' || uic->op == '+' || uic->op == LEFT_OP ||
+                    uic->op == '=' && !POINTER_SET (uic) || uic->op == '+' || uic->op == LEFT_OP ||
                     uic->op == '*' && IS_OP_LITERAL (IC_RIGHT (uic)) && operandLitValue (IC_RIGHT (uic)) >= 1);
                    i++)
                 {
@@ -2638,7 +2643,7 @@ optimizeOpWidth (eBBlock ** ebbs, int count)
                 continue;
               if (uic->key == ic->key)
                 continue;
-              if (uic->op == '=')
+              if (uic->op == '=' && !POINTER_SET (uic))
                 {
                   uic->op = CAST;
                   continue;

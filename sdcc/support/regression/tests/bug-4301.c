@@ -17,7 +17,5 @@ static uint32_t f(uint32_t a, uint32_t b)
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(2, 0) == 0);
-#endif
 }
