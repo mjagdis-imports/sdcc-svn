@@ -408,6 +408,7 @@ typedef struct symbol
   int lastLine;                     /* for functions the last line */
   struct sym_link *type;            /* 1st link to declarator chain */
   struct sym_link *etype;           /* last link to declarator chain */
+  struct symbol *inlineStatic;      /* original declaration of a shared inline static */
   struct symbol *next;              /* crosslink to next symbol   */
   struct symbol *localof;           /* local variable of which function */
   struct initList *ival;            /* ptr to initializer if any  */

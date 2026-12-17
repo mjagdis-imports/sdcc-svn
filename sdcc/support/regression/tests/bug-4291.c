@@ -12,7 +12,10 @@ static float f(void)
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f() == 0.0f);
-#endif
+    /* Test literal negation independently of the comparison rewrite. */
+    ASSERT(!0.0f);
+    ASSERT(!(-0.0f));
+    ASSERT(!(!0.25f));
+    ASSERT(!(!(-0.25f)));
 }

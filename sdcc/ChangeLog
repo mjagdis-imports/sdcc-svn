@@ -1,3 +1,72 @@
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (copyAstValues, copyAstWithInlineStatics, copyAst,
+	  copyAstNode, createFunction): Pass the inline-copy mode explicitly
+	  and mark copied static declarations as referring to the original
+	  object.
+	* src/SDCCast.c (resolveSymbols), src/SDCCmem.c (allocVariables),
+	  src/SDCCsymt.h (symbol): Bind references to the original static
+	  object without allocating or initialising another copy (bug #3877).
+	* support/regression/tests/bug-3877.c: Check shared storage and address
+	  identity across inline and out-of-line calls, and distinct static
+	  objects with the same name.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (propagateConstExpr): Do not fold structures or
+	  unions as scalar literals (bug #4157).
+	* support/regression/tests/bug-4157.c, support/regression/MakeList:
+	  Test compound-literal returns with constant and runtime
+	  initialisers on targets that support aggregate returns.
+	* support/regression/tests/constexpr.c (testConstexpr): Check
+	  initialisation from a named constexpr structure.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintshift.c.in:
+	  Disable a test for ds390, where it fails due to known bug #4357.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c (valNot): Test floating- and fixed-point constants
+	  for zero using their own representation (bug #4291).
+	* support/regression/tests/bug-4291.c (testBug): Re-enable the
+	  comparison test and check logical negation of floating literals.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def,
+	  support/regression/tests/bug-4281:
+	  Fix bug #4281.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4301.c:
+	  Fix bug #4301 (missing special handling of POINTER_SET ic vs plain '='.
+	* src/z80/gen.c:
+	  Reference SDCC bug ticket in comments about Rabbit 4K page 7f ex instruction issues. Remove leftover comment from bug #3936.
+
+2026-12-17 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/strtoul.c,
+	  device/lib/wcstoul.c:
+	  Fix bug-3474 regression failure for PIC14 and PIC16.
+	* device/lib/strtoull.c,
+	  device/lib/wcstoull.c:
+	  Fix bug #3977.
+	* device/lib/memccpy.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/putchar.c:
+	  Make PIC16 use common memccpy(). Remove unused putchar().
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  Fix bool-bitfield-init regression failures for PIC16.
+	* src/SDCCval.c:
+	  Fix ptrdiff_t for PIC16.
+	* src/pic16/glue.c:
+	  More initialization fixes for PIC16.
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
@@ -12,6 +81,8 @@
 
 	* src/pic16/gen.c:
 	  Fix bitfield handling.
+	* src/pic16/genarith.c:
+	  Fix operations with immediate arguments.
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
