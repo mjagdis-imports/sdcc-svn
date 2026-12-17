@@ -12,6 +12,8 @@
 
 	* src/pic16/gen.c:
 	  Fix bitfield handling.
+	* src/pic16/genarith.c:
+	  Fix operations with immediate arguments.
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
