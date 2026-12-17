@@ -15770,6 +15770,9 @@ genLeftShift (const iCode *ic)
   int byteshift = 0;
   bool started;
   bool save_a_outer = false;
+  // Set when the shift count may be zero, so the loop body is skipped and the
+  // cached IY position (which the body establishes) must not be trusted.
+  bool count_may_be_zero = false;
 
   right = IC_RIGHT (ic);
   left = IC_LEFT (ic);
@@ -15902,6 +15905,7 @@ genLeftShift (const iCode *ic)
     }
   else if (!shift_by_lit && !aopIsNotLitVal (right->aop, 0, 1, 0))
     {
+      count_may_be_zero = true;
       emit2 ("inc %s", regsZ80[countreg].name);
       cost2 (1, 1, 1, 1, 4, 4, 2, 2, 4, 2, 1, 1, 1, 1, 1);
       emitJP (tlbl1, NULL, 1.0f, true);
@@ -15992,6 +15996,11 @@ end:
 
   if (!shift_by_lit && requiresHL (shiftop)) // Shift by 0 skips over hl adjustments.
     spillPair (PAIR_HL);
+
+  // A zero shift count skips over the loop body, which establishes the iy
+  // position of the shift operand, so the cached iy position cannot be trusted.
+  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+    spillPair (PAIR_IY);
 
   sym_link *resulttype = operandType (IC_RESULT (ic));
   unsigned topbytemask = (IS_BITINT (resulttype) && SPEC_USIGN (resulttype) && (SPEC_BITINTWIDTH (resulttype) % 8)) ?
@@ -16250,6 +16259,9 @@ genRightShift (const iCode * ic)
   int byteoffset = 0;
   bool pushed_a = false;
   bool shift_bytewise = false;
+  // Set when the shift count may be zero, so the loop body is skipped and the
+  // cached IY position (which the body establishes) must not be trusted.
+  bool count_may_be_zero = false;
 
   symbol *tlbl = 0, *tlbl1 = 0;
 
@@ -16399,6 +16411,7 @@ genRightShift (const iCode * ic)
       if (shiftop->regs[countreg] >= 0)
         UNIMPLEMENTED;
       shift_bytewise = true;
+      count_may_be_zero = true;
       emit2 ("srl %s", regsZ80[countreg].name);
       cost2 (2, 2, -1, -1, 8, 7, 4, 4, 8, 4, -1, -1, -1, 2, 2);
       emit2 ("srl %s", regsZ80[countreg].name);
@@ -16413,6 +16426,7 @@ genRightShift (const iCode * ic)
     {
       if (shiftop->regs[countreg] >= 0)
         UNIMPLEMENTED;
+      count_may_be_zero = true;
       emit2 ("inc %s", regsZ80[countreg].name);
       cost2 (1, 1, 1, 1, 4, 4, 2, 2, 4, 2, 1, 1, 1, 1, 1);
       emitJP (tlbl1, NULL, 1.0f, true);
@@ -16497,6 +16511,11 @@ end:
   regalloc_dry_run_state_scale = 1.0f;
   if (!shift_by_lit && requiresHL (shiftop)) // Shift by 0 skips over hl adjustments.
     spillPair (PAIR_HL);
+
+  // A zero shift count skips over the loop body, which establishes the iy
+  // position of the shift operand, so the cached iy position cannot be trusted.
+  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+    spillPair (PAIR_IY);
 
   genMove_o (result->aop, 0, shiftop, 0, result->aop->size, isRegDead (A_IDX, ic), isPairDead (PAIR_HL, ic), isPairDead (PAIR_DE, ic), true, true);
 

@@ -1,5 +1,17 @@
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/f8/gen.c:
+	  Fix declaration after label.
+	* support/scripts/sdcc.nsi:
+	  Fix some missing memory model suffixes in Windows installer script.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4302.c:
+	  Fix bug #4302.
+	* src/stm8/gen.c;
+	  Fix an stm8 codegen issue for & with both operands in register a.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* support/regression/tests/crc.c:
 	  CRC routines are popular for comparing compilers these days. Add some more to the regression tests.
 
