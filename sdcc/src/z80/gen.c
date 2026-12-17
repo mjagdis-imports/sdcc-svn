@@ -20035,7 +20035,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
       if (!isPairDead (PAIR_BC, ic)) /* Restore bc. */
         emit3w (A_INC, ASMOP_BC, 0);
     }
-  else if (n <= 4 && IS_Z80 && optimize.codeSpeed || (IS_R2K || IS_R2KA) && n <= 5)
+  else if (n <= 5 && ((IS_Z80 || IS_Z80N) && optimize.codeSpeed || IS_R2K || IS_R2KA))
     {
       for(unsigned int i = 0; i < n; i++)
         emit3 (A_LDI, 0, 0);
@@ -20053,7 +20053,22 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
           tlbl = regalloc_dry_run ? NULL : newiTempLabel (NULL);
           emitJP (tlbl, "z", 0.0f, true);
         }
-      if ((IS_R2K || IS_R2KA) && !to_from_stack && optimize.codeSpeed && n != UINT_MAX) // Work around Rabbit 2000 to Rabbit 3000 ldir wait state bug, but care for speed
+      if((IS_Z80 || IS_Z80N || (IS_R2K || IS_R2KA) && !to_from_stack) && optimize.codeSpeed && n != UINT_MAX && n % 5 <= 2) // Z80 / Z80N: ldi is faster per byte (16T) than ldir (21T), conditional jump is 10T.
+        {
+          for(; n % 5; n--)
+            emit3 (A_LDI, 0, 0);
+          const symbol *tlbl2 = regalloc_dry_run ? NULL : newiTempLabel (NULL);
+          emitLabel (tlbl2);
+          regalloc_dry_run_state_scale = n / 5;
+          emit3 (A_LDI, 0, 0);
+          emit3 (A_LDI, 0, 0);
+          emit3 (A_LDI, 0, 0);
+          emit3 (A_LDI, 0, 0);
+          emit3 (A_LDI, 0, 0);
+          regalloc_dry_run_state_scale = 1.0f;
+          emitJP (tlbl2, "nz", (float)((n / 5) - 1) / (n / 5), true);      
+        }
+      else if ((IS_R2K || IS_R2KA) && !to_from_stack && !optimize.codeSize && n != UINT_MAX) // Work around Rabbit 2000 to Rabbit 3000 ldir wait state bug, but care for speed a bit
         {
           wassert (n > 3);
           if (n % 2)
@@ -20064,7 +20079,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
           emit3 (A_LDI, 0, 0);
           emit3 (A_LDI, 0, 0);
           regalloc_dry_run_state_scale = 1.0f;
-          emitJP (tlbl2, "lo", (float)((n / 2) - 1) / (n / 2), true);      
+          emitJP (tlbl2, "lo", (float)((n / 2) - 1) / (n / 2), true);
         }
       else if ((IS_R2K || IS_R2KA) && !to_from_stack) // Work around Rabbit 2000 to Rabbit 3000 ldir wait state bug.
         {
