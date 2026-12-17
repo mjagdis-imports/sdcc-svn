@@ -1994,7 +1994,7 @@ constIntVal (const char *s)
     }
   else
     {
-      if (z_suffix && (TARGET_IS_MCS51 || TARGET_IS_DS390)) // Special case for ptrdiff_t literals, see stddef.h
+      if (z_suffix && (TARGET_IS_MCS51 || TARGET_IS_DS390 || TARGET_IS_PIC16)) // Special case for ptrdiff_t literals, see stddef.h
         l_suffix = true;
 
       if (decimal) // Choose first of int, long int, long long int that fits.
@@ -2929,8 +2929,10 @@ valComplement (value * val, bool reduceType)
 value *
 valNot (value * val, bool reduceType)
 {
-  /* depending on type */
-  if (SPEC_LONGLONG (val->etype))
+  /* Test for zero using the constant's type and representation. */
+  if (IS_FLOAT (val->etype) || IS_FIXED16X16 (val->etype))
+    SPEC_CVAL (val->etype).v_int = isEqualVal (val, 0);
+  else if (SPEC_LONGLONG (val->etype))
     {
       if (SPEC_USIGN (val->etype))
         SPEC_CVAL (val->etype).v_int = !SPEC_CVAL (val->etype).v_ulonglong;

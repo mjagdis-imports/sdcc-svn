@@ -1,13 +1,12 @@
 /*-------------------------------------------------------------------------
   genarith.c - source file for code generation - arithmetic
 
-  Copyright (C) 1998, Sandeep Dutta . sandeep.dutta@usa.net
-  Copyright (C) 1999, Jean-Louis VERN.jlvern@writeme.com
-  Bug Fixes  -  Wojciech Stryjewski  wstryj1@tiger.lsu.edu (1999 v2.1.9a)
-  PIC port:
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 1999, Jean-Louis VERN.jlvern@writeme.com
+  Copyright (c) 1999, Wojciech Stryjewski  wstryj1@tiger.lsu.edu
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -1730,8 +1729,20 @@ void pic16_genMinus (iCode *ic)
 
     if(AOP_TYPE(IC_LEFT(ic)) == AOP_ACC) {
       DEBUGpic16_emitcode ("; ***","%s  %d",__FUNCTION__,__LINE__);
-      pic16_emitpcode(POC_SUBFW, pic16_popGet(AOP(IC_RIGHT(ic)),0));
-      pic16_emitpcode(POC_SUBLW, pic16_popGetLit(0));
+      if (pic16_isLitOp (IC_RIGHT(ic)))
+        {
+          /* right operand is an immediate (e.g. a rematerialized &array[i]);
+           it cannot be used as a file operand, so save the left operand
+           (in WREG) in PRODL and subtract the immediate from it */
+          pic16_emitpcode(POC_MOVWF, pic16_popCopyReg (&pic16_pc_prodl));
+          pic16_mov2w(AOP(IC_RIGHT(ic)),0);
+          pic16_emitpcode(POC_SUBFW, pic16_popCopyReg (&pic16_pc_prodl));
+        }
+      else
+        {
+          pic16_emitpcode(POC_SUBFW, pic16_popGet(AOP(IC_RIGHT(ic)),0));
+          pic16_emitpcode(POC_SUBLW, pic16_popGetLit(0));
+        }
       if ( AOP_TYPE(IC_RESULT(ic)) != AOP_ACC)
         pic16_emitpcode(POC_MOVWF,pic16_popGet(AOP(IC_RESULT(ic)),0));
     } else {
@@ -1743,11 +1754,17 @@ void pic16_genMinus (iCode *ic)
         if (pic16_sameRegs(AOP(IC_LEFT(ic)), AOP(IC_RESULT(ic))) )
           pic16_emitpcode(POC_SUBWF, pic16_popGet(AOP(IC_LEFT(ic)),0));
         else {
-          if( (AOP_TYPE(IC_LEFT(ic)) == AOP_LIT) ) {
-            pic16_emitpcode(POC_SUBLW, pic16_popGet(AOP(IC_LEFT(ic)),0));
-          } else {
-            pic16_emitpcode(POC_SUBFW, pic16_popGet(AOP(IC_LEFT(ic)),0));
-          }
+          if( (AOP_TYPE(IC_LEFT(ic)) == AOP_LIT) || pic16_isLitOp(IC_LEFT(ic)) )
+            {
+              /* left operand is a literal or an immediate (e.g. a
+               rematerialized &array[i]); SUBLW works for both, whereas
+               the file-operand forms below would read memory */
+              pic16_emitpcode(POC_SUBLW, pic16_popGet(AOP(IC_LEFT(ic)),0));
+            }
+          else
+            {
+              pic16_emitpcode(POC_SUBFW, pic16_popGet(AOP(IC_LEFT(ic)),0));
+            }
           if ( AOP_TYPE(IC_RESULT(ic)) != AOP_ACC) {
             if ( AOP_TYPE(IC_RESULT(ic)) == AOP_CRY) {
               pic16_emitpcode(POC_BCF ,   pic16_popGet(AOP(IC_RESULT(ic)),0));
@@ -1788,6 +1805,17 @@ void pic16_genMinus (iCode *ic)
       }
       if (pic16_sameRegs(AOP(IC_LEFT(ic)), AOP(IC_RESULT(ic)))) {
         pic16_emitpcode(POC_SUBWFB_D1, pic16_popGet(AOP(IC_RESULT(ic)),offset));
+      } else if (offset < AOP_SIZE(IC_LEFT(ic)) && pic16_isLitOp (IC_LEFT(ic))) {
+        /* left operand is an immediate (e.g. a rematerialized &array[i]);
+           it cannot be used as a file operand, so save the right byte
+           (already in WREG and not clobbered by the MOVWF/MOVLW/MOVF
+           below) in PRODL and route the left byte through the result */
+        pic16_emitpcode(POC_MOVWF, pic16_popCopyReg (&pic16_pc_prodl));
+        pic16_mov2w(AOP(IC_LEFT(ic)),offset);
+        pic16_emitpcode(POC_MOVWF, pic16_popGet(AOP(IC_RESULT(ic)),offset));
+        pic16_emitpcode(POC_MOVFW, pic16_popCopyReg (&pic16_pc_prodl));
+        pic16_emitpcode(POC_SUBWFB_D0, pic16_popGet(AOP(IC_RESULT(ic)),offset));
+        pic16_emitpcode(POC_MOVWF, pic16_popGet(AOP(IC_RESULT(ic)),offset));
       } else if (offset < AOP_SIZE(IC_LEFT(ic))) {
         pic16_emitpcode(POC_SUBWFB_D0,  pic16_popGet(AOP(IC_LEFT(ic)),offset));
         pic16_emitpcode(POC_MOVWF,  pic16_popGet(AOP(IC_RESULT(ic)),offset));
