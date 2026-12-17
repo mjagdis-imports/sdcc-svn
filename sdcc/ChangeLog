@@ -3,6 +3,8 @@
 	* src/SDCCopt.c,
 	  support/regression/tests/bug-4301.c:
 	  Fix bug #4301 (missing special handling of POINTER_SET ic vs plain '='.
+	* src/z80/gen.c:
+	  Reference SDCC bug ticket in comments about Rabbit 4K page 7f ex instruction issues.
 
 2026-12-17 Gabriele Gorla <gorlik@yahoo.com>
 
