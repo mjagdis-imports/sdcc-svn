@@ -635,6 +635,24 @@ pic16_printIvalType (symbol *sym, sym_link * type, initList * ilist, char ptype,
     val = constCharVal (0);
   }
 
+  /* list2val() skips an outermost cast in the initializer; re-apply it
+     (for literal values) so that narrowing/unsigned conversions are
+     preserved before conversion to the destination type, e.g.
+     unsigned long x = (unsigned int)-4 must zero-extend. */
+  if (ilist && ilist->type == INIT_NODE && ilist->init.node->opval.op == CAST &&
+      val->etype && SPEC_SCLS (val->etype) == S_LITERAL && ilist->init.node->left && ilist->init.node->left->opval.lnk)
+    {
+      sym_link *castType = ilist->init.node->left->opval.lnk;
+      /* The parser leaves the noun unset (0) for short/long type
+         specifiers; checkTypeSanity() is what normally resolves such a
+         noun to V_INT. Initializer expressions never reach
+         decorateType(), so resolve the specifier here before the link
+         is used as a value type (otherwise value conversions such as
+         ullFromLit() reject it as an "unknown value"). */
+      checkTypeSanity (castType, "(cast)");
+      val = valCastLiteral (castType, floatFromVal (val), (TYPE_TARGET_ULONGLONG) ullFromVal (val));
+    }
+
   if (val->type != type) {
     val = valCastLiteral(type, floatFromVal (val), (TYPE_TARGET_ULONGLONG) ullFromVal (val));
   }
