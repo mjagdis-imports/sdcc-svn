@@ -1,3 +1,13 @@
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (propagateConstExpr): Do not fold structures or
+	  unions as scalar literals (bug #4157).
+	* support/regression/tests/bug-4157.c, support/regression/MakeList:
+	  Test compound-literal returns with constant and runtime
+	  initialisers on targets that support aggregate returns.
+	* support/regression/tests/constexpr.c (testConstexpr): Check
+	  initialisation from a named constexpr structure.
+
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bitintshift.c.in:

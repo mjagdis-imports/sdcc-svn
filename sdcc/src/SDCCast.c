@@ -4088,8 +4088,11 @@ void
 propagateConstExpr (ast **ptree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 {
   /* Only a symbol names a constexpr object with an initialiser. A computed
-     expression can inherit the marker through its type without naming one. */
-  if (ptree && *ptree && IS_AST_SYM_VALUE (*ptree) && SPEC_CONSTEXPR ((*ptree)->etype))
+     expression can inherit the marker through its type without naming one.
+     Keep structures and unions in their backing objects: the scalar constant
+     evaluator cannot represent an aggregate as a single literal. */
+  if (ptree && *ptree && IS_AST_SYM_VALUE (*ptree) && SPEC_CONSTEXPR ((*ptree)->etype) &&
+      !IS_STRUCT ((*ptree)->ftype))
     {
       ast *newAst = newAst_VALUE (constExprValue (*ptree, true));
       copyAstLoc (newAst, *ptree);

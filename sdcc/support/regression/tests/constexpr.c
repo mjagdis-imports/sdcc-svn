@@ -10,6 +10,11 @@ struct s { void *p; };
 constexpr struct s A = { nullptr };
 constexpr struct s B = A;
 
+/* Copy the whole object when a constexpr initialiser names another struct. */
+struct constexpr_pair { unsigned char a, b; };
+constexpr struct constexpr_pair original_pair = {17, 29};
+constexpr struct constexpr_pair copied_pair = original_pair;
+
 // EXAMPLE 2
 constexpr int *p = {}; // Default initialization with a null pointer
 
@@ -55,6 +60,8 @@ testConstexpr(void)
 #if defined(__SDCC) && !defined(__SDCC_pdk14)
     // EXAMPLE 1
     ASSERT(A.p == nullptr);
+    ASSERT(B.p == nullptr);
+    ASSERT(copied_pair.a == 17 && copied_pair.b == 29);
     // EXAMPLE 2
     ASSERT(p == nullptr);
     // EXAMPLE 3
