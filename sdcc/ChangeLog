@@ -1,3 +1,8 @@
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintshift.c.in:
+	  Disable a test for ds390, where it fails due to known bug #4357.
+
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCval.c (valNot): Test floating- and fixed-point constants
