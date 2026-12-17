@@ -6,6 +6,10 @@
 	* device/lib/strtoull.c,
 	  device/lib/wcstoull.c:
 	  Fix bug #3977.
+	* device/lib/memccpy.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/putchar.c:
+	  Make PIC16 use common memccpy(). Remove unused putchar().
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
