@@ -11,7 +11,5 @@ uint64_t f(uint64_t a,uint64_t b){uint64_t x=a,y=b;uint64_t arr[4]={a,b,a^b,a+b}
 void
 testBug (void)
 {
-#if 0 // Bug not yet fixed
     ASSERT(f(1ULL, 0ULL) == 0xfffffffffffffffeULL);
-#endif
 }

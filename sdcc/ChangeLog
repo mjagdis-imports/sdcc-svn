@@ -4,6 +4,9 @@
 	  Fix declaration after label.
 	* support/scripts/sdcc.nsi:
 	  Fix some missing memory model suffixes in Windows installer script.
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4302.c:
+	  Fix bug #4302.
 
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
