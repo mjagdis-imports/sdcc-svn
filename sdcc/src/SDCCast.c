@@ -8135,29 +8135,29 @@ copyAstLoc (ast * dest, ast * src)
   dest->seqPoint = src->seqPoint;
 }
 
-static void fixupInline (ast * tree, long level);
+static void fixupInline (ast *tree, long level, const set *actualArgs);
 
 /*-----------------------------------------------------------------*/
 /* fixupInlineInDeclarators - recursively perform various fixups   */
 /*                            on an inline function tree           */
 /*-----------------------------------------------------------------*/
 static void
-fixupInlineInDeclarators (struct initList *ival, long level)
+fixupInlineInDeclarators (struct initList *ival, long level, const set *actualArgs)
 {
   for (; ival; ival = ival->next)
     {
       switch (ival->type)
         {
         case INIT_NODE:
-          fixupInline (ival->init.node, level);
+          fixupInline (ival->init.node, level, actualArgs);
           break;
         case INIT_DEEP:
           /* In { .p = make_pair (), .p.y = 7 }, make_pair () is saved
              separately from the list updating p.y. In { .p = { 1, 2 } },
              there is no saved expression to visit. */
           if (ival->baseInitialiser)
-            fixupInline (ival->baseInitialiser, level);
-          fixupInlineInDeclarators (ival->init.deep, level);
+            fixupInline (ival->baseInitialiser, level, actualArgs);
+          fixupInlineInDeclarators (ival->init.deep, level, actualArgs);
           break;
         }
     }
@@ -8169,8 +8169,12 @@ fixupInlineInDeclarators (struct initList *ival, long level)
 /*               stand-alone function.                             */
 /*-----------------------------------------------------------------*/
 static void
-fixupInline (ast * tree, long level)
+fixupInline (ast *tree, long level, const set *actualArgs)
 {
+  /* Actual arguments still refer to the caller's declarations. */
+  if (isinSet (actualArgs, tree))
+    return;
+
   int savedBlockno = currBlockno;
 
   if (IS_AST_OP (tree) && (tree->opval.op == BLOCK))
@@ -8192,7 +8196,7 @@ fixupInline (ast * tree, long level)
           addSym (SymbolTab, decls, decls->name, decls->level, decls->block, false);
 
           if (decls->ival)
-            fixupInlineInDeclarators (decls->ival, level);
+            fixupInlineInDeclarators (decls->ival, level, actualArgs);
         }
 
       currBlockno = thisBlockBlockno;
@@ -8251,9 +8255,9 @@ fixupInline (ast * tree, long level)
 
   /* Update any children */
   if (tree->left)
-    fixupInline (tree->left, level);
+    fixupInline (tree->left, level, actualArgs);
   if (tree->right)
-    fixupInline (tree->right, level);
+    fixupInline (tree->right, level, actualArgs);
 
   /* Update SWITCH branches */
   if (tree->type == EX_OP && tree->opval.op == SWITCH)
@@ -8270,11 +8274,11 @@ fixupInline (ast * tree, long level)
   if (tree->type == EX_OP && tree->opval.op == FOR)
     {
       if (AST_FOR (tree, initExpr))
-        fixupInline (AST_FOR (tree, initExpr), level);
+        fixupInline (AST_FOR (tree, initExpr), level, actualArgs);
       if (AST_FOR (tree, condExpr))
-        fixupInline (AST_FOR (tree, condExpr), level);
+        fixupInline (AST_FOR (tree, condExpr), level, actualArgs);
       if (AST_FOR (tree, loopExpr))
-        fixupInline (AST_FOR (tree, loopExpr), level);
+        fixupInline (AST_FOR (tree, loopExpr), level, actualArgs);
 
       if (AST_FOR (tree, trueLabel))
         fixupInlineLabel (AST_FOR (tree, trueLabel));
@@ -8384,6 +8388,7 @@ expandInlineFuncs (ast * tree, ast * block)
           ast *temptree;
           value *args;
           int argIndex;
+          set *actualArgs = NULL;
 
           /* Generate a label for the inlined function to branch to */
           /* in case it contains a return statement */
@@ -8471,6 +8476,7 @@ expandInlineFuncs (ast * tree, ast * block)
               temparg = inlineTempVar (args->sym->type, tree->level + LEVEL_UNIT);
               inlineAddDecl (copySymbol (temparg), inlinetree, false, false);
 
+              addSetHead (&actualArgs, passedarg);
               assigntree = newNode ('=', newAst_VALUE (symbolVal (temparg)), passedarg);
               assigntree->initMode = 1; // tell that assignment is initializer
               inlinetree->right = newNode (NULLOP, assigntree, inlinetree->right);
@@ -8519,7 +8525,8 @@ expandInlineFuncs (ast * tree, ast * block)
           /* function's local variables to the appropriate scope(s). */
           /* Convert inlined return statements to an assignment to   */
           /* retsym (if needed) and a goto retlab.                   */
-          fixupInline (inlinetree, inlinetree->level);
+          fixupInline (inlinetree, inlinetree->level, actualArgs);
+          deleteSet (&actualArgs);
           inlineState.count++;
         }
       currBlockno = savedBlockno;

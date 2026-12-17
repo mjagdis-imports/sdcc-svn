@@ -1,3 +1,12 @@
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (fixupInline, fixupInlineInDeclarators): Leave actual
+	  argument expressions in the caller's scope during inline fixup.
+	* src/SDCCast.c (expandInlineFuncs): Record the caller's argument
+	  expressions before inserting them into the inline expansion.
+	* support/regression/tests/bug-4353.c: Check structure assignment
+	  through a local pointer also used in an inlined call (bug #4353).
+
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/f8/gen.c:
