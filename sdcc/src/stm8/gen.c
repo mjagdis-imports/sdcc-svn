@@ -6575,25 +6575,25 @@ genOr (const iCode *ic)
   for (i = 0; i < size; i++)
     if (aopInReg (left->aop, i, A_IDX) || aopInReg (right->aop, i, A_IDX))
       {
-        const asmop *other_stacked = NULL;
-        int other_offset;
         asmop *other = (aopInReg (left->aop, i, A_IDX) ? right : left)->aop;
 
-        other_stacked = stack_aop (other, i, &other_offset);
-
-        if (aopIsLitVal (other, i, 1, 0) || aopInReg (other, i, A_IDX))
+        if (aopIsLitVal (other, i, 1, 0x00) || aopInReg (other, i, A_IDX))
           ;
-        else if (!other_stacked)
-          emit3_o (A_OR, ASMOP_A, 0, other, i);
         else
           {
-            emit2 ("or", "a, (%d, sp)", other_offset);
-            cost (2, 1);
+            int other_offset;
+            const asmop *other_stacked = stack_aop (other, i, &other_offset);
+            if (!other_stacked)
+              emit3_o (A_OR, ASMOP_A, 0, other, i);
+            else
+              {
+                emit2 ("or", "a, (%d, sp)", other_offset);
+                cost (2, 1);
+                pop (other_stacked, 0, 2);
+              }    
           }
-        omitbyte = i;
 
-        if (other_stacked)
-          pop (other_stacked, 0, 2);
+        omitbyte = i;
 
         if (aopInReg (result->aop, i, A_IDX) && size > 1)
           result_in_a = TRUE;
@@ -6910,8 +6910,6 @@ genAnd (const iCode *ic, iCode *ifx)
   for (i = 0; i < size; i++)
     if (aopInReg (left->aop, i, A_IDX) || aopInReg (right->aop, i, A_IDX))
       {
-        const asmop *other_stacked = NULL;
-        int other_offset;
         asmop *other = (aopInReg (left->aop, i, A_IDX) ? right : left)->aop;
 
         if (!regDead (A_IDX, ic))
@@ -6923,21 +6921,22 @@ genAnd (const iCode *ic, iCode *ifx)
         if (aopInReg (left->aop, i, A_IDX) && aopIsLitVal (right->aop, i, 1, 0x00)) // A is dead, it just doesn't know it yet.
           break;
 
-        other_stacked = stack_aop (other, i, &other_offset);
-
-        if (aopIsLitVal (right->aop, i, 1, 0xff))
+        if (aopIsLitVal (other, i, 1, 0xff) || aopInReg (other, i, A_IDX))
           ;
-        else if (!other_stacked)
-          emit3_o (A_AND, ASMOP_A, 0, other, i);
         else
           {
-            emit2 ("and", "a, (%d, sp)", other_offset);
-            cost (2, 1);
+            int other_offset;
+            const asmop *other_stacked = stack_aop (other, i, &other_offset);
+            if (!other_stacked)
+              emit3_o (A_AND, ASMOP_A, 0, other, i);
+            else
+              {
+                emit2 ("and", "a, (%d, sp)", other_offset);
+                cost (2, 1);
+                pop (other_stacked, 0, 2);
+              }    
           }
         omitbyte = i;
-
-        if (other_stacked)
-          pop (other_stacked, 0, 2);
 
         if (aopInReg (result->aop, i, A_IDX) && size > 1)
           if (pushed_a)

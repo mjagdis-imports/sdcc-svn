@@ -1,3 +1,6 @@
+/* bug-3877.c
+ */
+
 #include <testfwk.h>
 
 static inline unsigned int *
