@@ -1,3 +1,9 @@
+2026-12-16 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/strtoul.c,
+	  device/lib/wcstoul.c:
+	  Fix bug-3474 regression failure for PIC14 and PIC16.
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
