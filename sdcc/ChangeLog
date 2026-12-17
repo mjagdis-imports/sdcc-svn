@@ -10,6 +10,9 @@
 	  device/lib/pic16/memccpy.c,
 	  device/lib/pic16/putchar.c:
 	  Make PIC16 use common memccpy(). Remove unused putchar().
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  Fix bool-bitfield-init regression failures fpor PIC16.
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
