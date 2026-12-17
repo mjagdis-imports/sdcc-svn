@@ -1,5 +1,13 @@
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4301.c:
+	  Fix bug #4301 (missing special handling of POINTER_SET ic vs plain '='.
+	* src/z80/gen.c:
+	  Reference SDCC bug ticket in comments about Rabbit 4K page 7f ex instruction issues. Remove leftover comment from bug #3936.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/SDCCast.c:
 	  Optimise strcpy with known string length to memcpy for z80/z80n/z180.
 	* src/stm8/main.c,
