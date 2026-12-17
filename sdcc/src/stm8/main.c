@@ -317,7 +317,7 @@ stm8_genIVT(struct dbuf_s * oBuf, symbol ** intTable, int intCount)
   for (i = 0; i < intCount; i++)
     dbuf_printf (oBuf, "\tint %s ; int%d\n", interrupts[i] ? interrupts[i]->rname : "0x000000", i);
 
-  return TRUE;
+  return true;
 }
 
 /*----------------------------------------------------------------------*/
@@ -353,10 +353,10 @@ _hasNativeMulFor (iCode *ic, sym_link *left, sym_link *right)
     case '*':
       {
         if (result_size == 1 || getSize (left) <= 1 && getSize (right) <= 1 && result_size == 2 && IS_UNSIGNED (left) && IS_UNSIGNED (right))
-          return TRUE;
+          return true;
 
         if ((getSize (left) != 2 || getSize (right) != 2) || result_size != 2 || !test)
-          return FALSE;
+          return false;
 
         unsigned long long add, sub;
         int topbit, nonzero;
@@ -374,12 +374,12 @@ _hasNativeMulFor (iCode *ic, sym_link *left, sym_link *right)
 
         // Shifts are 1 byte, additions and subtractions are 3 bytes.
         if (shifts + 3 * (nonzero - 1) <= 9 - optimize.codeSize + 3 * optimize.codeSpeed)
-          return TRUE;
+          return true;
 
-        return FALSE;
+        return false;
       }
     default:
-      return FALSE;
+      return false;
     }
 }
 
@@ -461,7 +461,7 @@ PORT stm8_port =
   NULL,                         /* Processor name */
   {
     glue,
-    TRUE,                       /* We want stm8_genIVT to be triggered */
+    true,                       /* We want stm8_genIVT to be triggered */
     MODEL_MEDIUM | MODEL_LARGE,
     MODEL_MEDIUM,
     &get_model,                 /* model string used as library destination */
@@ -603,7 +603,7 @@ PORT stm8_port =
   _hasNativeMulFor,             /* hasNativeMulFor */
   hasExtBitOp,                  /* hasExtBitOp */
   NULL,                         /* oclsExpense */
-  TRUE,
+  true,
   false,                        // not little endian - STM8 is big endian.
   0,                            // leave lt
   0,                            // leave gt

@@ -162,7 +162,7 @@ regTypeNum (void)
           if (sym->ruonly || sym->accuse)
             {
               if (IS_AGGREGATE (sym->type) || sym->isptr)
-                sym->type = aggrToPtr (sym->type, FALSE);
+                sym->type = aggrToPtr (sym->type, false);
               continue;
             }
 
@@ -171,7 +171,7 @@ regTypeNum (void)
              ("regTypeNum: isagg %u nRegs %u type %p\n", IS_AGGREGATE (sym->type) || sym->isptr, sym->nRegs, (void *)(sym->type)));
           sym->nRegs =
             ((IS_AGGREGATE (sym->type)
-              || sym->isptr) ? getSize (sym->type = aggrToPtr (sym->type, FALSE)) : getSize (sym->type));
+              || sym->isptr) ? getSize (sym->type = aggrToPtr (sym->type, false)) : getSize (sym->type));
           D (D_ALLOC, ("regTypeNum: setting nRegs of %s (%p) to %u\n", sym->name, (void *)sym, sym->nRegs));
 
           D (D_ALLOC, ("regTypeNum: setup to assign regs sym %p\n", (void *)sym));
@@ -581,7 +581,7 @@ serialRegMark (eBBlock ** ebbs, int count)
               if (sym->isspilt && sym->usl.spillLoc) // todo: Remove once remat is supported!
                 {
                   sym->usl.spillLoc->allocreq--;
-                  sym->isspilt = FALSE;
+                  sym->isspilt = false;
                 }
 
               /* Make sure any spill location is definitely allocated */
@@ -607,7 +607,7 @@ serialRegMark (eBBlock ** ebbs, int count)
               if (sym->nRegs > 4 && (ic->op == CALL || ic->op == PCALL)) // To be allocated to stack due to the way long long return values are handled via a hidden pointer.
                 {
                   sym->for_newralloc = 0;
-                  stm8SpillThis (sym, TRUE);
+                  stm8SpillThis (sym, true);
                 }
               else if (max_alloc_bytes >= sym->nRegs)
                 {
@@ -616,7 +616,7 @@ serialRegMark (eBBlock ** ebbs, int count)
                 }
               else if (!sym->for_newralloc)
                 {
-                  stm8SpillThis (sym, TRUE);
+                  stm8SpillThis (sym, true);
                   printf ("Spilt %s due to byte limit.\n", sym->name);
                 }
             }
@@ -653,13 +653,13 @@ verifyRegsAssigned (operand * op, iCode * ic)
   if (sym->isspilt)
     return;
 
-  for(i = 0, completely_in_regs = TRUE; i < sym->nRegs; i++)
+  for(i = 0, completely_in_regs = true; i < sym->nRegs; i++)
     if (!sym->regs[i])
-      completely_in_regs = FALSE;
+      completely_in_regs = false;
   if (completely_in_regs)
     return;
 
-  stm8SpillThis (sym, FALSE);
+  stm8SpillThis (sym, false);
 }
 
 void
@@ -706,7 +706,7 @@ stm8_assignRegisters (ebbIndex *ebbi)
 
   /* liveranges probably changed by register packing
      so we compute them again */
-  recomputeLiveRanges (ebbs, count, FALSE);
+  recomputeLiveRanges (ebbs, count, false);
 
   if (options.dump_i_code)
     dumpEbbsToFileExt (DUMP_PACK, ebbi);
@@ -731,7 +731,7 @@ stm8_assignRegisters (ebbIndex *ebbi)
       /* Mark variables for assignment by the new allocator */
       serialRegMark (ebbs, count);
 
-      stm8_extend_stack = TRUE;
+      stm8_extend_stack = true;
 
       /* Invoke optimal register allocator */
       ic = stm8_ralloc2_cc (ebbi);

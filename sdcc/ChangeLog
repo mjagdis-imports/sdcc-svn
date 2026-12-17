@@ -2,6 +2,9 @@
 
 	* src/SDCCast.c:
 	  Optimise strcpy with known string length to memcpy for z80/z80n/z180.
+	* src/stm8/main.c,
+	  src/stm8/ralloc.c:
+	  TRUE vs. true, etc cleanup.
 
 2026-12-17 Gabriele Gorla <gorlik@yahoo.com>
 
