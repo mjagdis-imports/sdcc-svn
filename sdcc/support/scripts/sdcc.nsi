@@ -625,8 +625,8 @@ ${SectionEnd}
 
 ${Section} "SDCC STM8 medium model library" SEC26
   SectionIn 1 2
-  SetOutPath "$INSTDIR\lib\stm8"
-  File "${DEV_ROOT}\lib\stm8\*.*"
+  SetOutPath "$INSTDIR\lib\stm8-medium"
+  File "${DEV_ROOT}\lib\stm8-medium\*.*"
 ${SectionEnd}
 
 ${Section} "SDCC TLCS90 library" SEC27
@@ -664,24 +664,24 @@ ${Section} "SDCC library sources" SEC28
   File "${DEV_ROOT}\lib\src\z180\*.s"
 #  File "${DEV_ROOT}\lib\src\z180\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\r2k"
-  File "${DEV_ROOT}\lib\src\r2k\*.s"
+  SetOutPath "$INSTDIR\lib\src\r2k-small"
+  File "${DEV_ROOT}\lib\src\r2k-small\*.s"
 #  File "${DEV_ROOT}\lib\src\z180\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\r3ka"
-  File "${DEV_ROOT}\lib\src\r3ka\*.s"
+  SetOutPath "$INSTDIR\lib\src\r3ka-small"
+  File "${DEV_ROOT}\lib\src\r3ka-small\*.s"
 #  File "${DEV_ROOT}\lib\src\r3ka\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\r4k"
-  File "${DEV_ROOT}\lib\src\r4k\*.s"
+  SetOutPath "$INSTDIR\lib\src\r4k-small"
+  File "${DEV_ROOT}\lib\src\r4k-small\*.s"
 #  File "${DEV_ROOT}\lib\src\r4k\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\r5k"
-  File "${DEV_ROOT}\lib\src\r5k\*.s"
+  SetOutPath "$INSTDIR\lib\src\r5k-small"
+  File "${DEV_ROOT}\lib\src\r5k-small\*.s"
 #  File "${DEV_ROOT}\lib\src\r5k\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\r6k"
-  File "${DEV_ROOT}\lib\src\r6k\*.s"
+  SetOutPath "$INSTDIR\lib\src\r6k-small"
+  File "${DEV_ROOT}\lib\src\r6k-small\*.s"
 #  File "${DEV_ROOT}\lib\src\r6k\Makefile"
 
   SetOutPath "$INSTDIR\lib\src\hc08"
@@ -692,8 +692,8 @@ ${Section} "SDCC library sources" SEC28
   File "${DEV_ROOT}\lib\src\s08\*.c"
 #  File "${DEV_ROOT}\lib\src\s08\Makefile"
 
-  SetOutPath "$INSTDIR\lib\src\stm8"
-#  File "${DEV_ROOT}\lib\src\stm8\Makefile"
+  SetOutPath "$INSTDIR\lib\src\stm8-medium"
+#  File "${DEV_ROOT}\lib\src\stm8-medium\Makefile"
 
   SetOutPath "$INSTDIR\lib\src\tlcs90"
   File "${DEV_ROOT}\lib\src\tlcs90\*.s"

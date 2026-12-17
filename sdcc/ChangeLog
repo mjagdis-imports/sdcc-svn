@@ -2,6 +2,8 @@
 
 	* src/f8/gen.c:
 	  Fix declaration after label.
+	* support/scripts/sdcc.nsi:
+	  Fix some missing memory model suffixes in Windows installer script.
 
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
