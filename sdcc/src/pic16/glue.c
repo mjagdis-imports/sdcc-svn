@@ -635,6 +635,24 @@ pic16_printIvalType (symbol *sym, sym_link * type, initList * ilist, char ptype,
     val = constCharVal (0);
   }
 
+  /* list2val() skips an outermost cast in the initializer; re-apply it
+     (for literal values) so that narrowing/unsigned conversions are
+     preserved before conversion to the destination type, e.g.
+     unsigned long x = (unsigned int)-4 must zero-extend. */
+  if (ilist && ilist->type == INIT_NODE && ilist->init.node->opval.op == CAST &&
+      val->etype && SPEC_SCLS (val->etype) == S_LITERAL && ilist->init.node->left && ilist->init.node->left->opval.lnk)
+    {
+      sym_link *castType = ilist->init.node->left->opval.lnk;
+      /* The parser leaves the noun unset (0) for short/long type
+         specifiers; checkTypeSanity() is what normally resolves such a
+         noun to V_INT. Initializer expressions never reach
+         decorateType(), so resolve the specifier here before the link
+         is used as a value type (otherwise value conversions such as
+         ullFromLit() reject it as an "unknown value"). */
+      checkTypeSanity (castType, "(cast)");
+      val = valCastLiteral (castType, floatFromVal (val), (TYPE_TARGET_ULONGLONG) ullFromVal (val));
+    }
+
   if (val->type != type) {
     val = valCastLiteral(type, floatFromVal (val), (TYPE_TARGET_ULONGLONG) ullFromVal (val));
   }
@@ -723,7 +741,7 @@ pic16_printIvalChar (symbol *sym, sym_link * type, initList * ilist, const char 
 }
 
 /*-----------------------------------------------------------------*/
-/* pic16_printIvalArray - generates code for array initialization        */
+/* pic16_printIvalArray - generates code for array initialization  */
 /*-----------------------------------------------------------------*/
 static void
 pic16_printIvalArray (symbol * sym, sym_link * type, initList * ilist,
@@ -734,7 +752,6 @@ pic16_printIvalArray (symbol * sym, sym_link * type, initList * ilist,
 
   if(!p)
     return;
-
 
 #if DEBUG_PRINTIVAL
   fprintf(stderr, "%s\n",__FUNCTION__);
@@ -749,9 +766,24 @@ pic16_printIvalArray (symbol * sym, sym_link * type, initList * ilist,
       return;
     }
 
+    /* Pass NULL for s so that pic16_printIvalChar takes its value from
+       the initializer list: SPEC_CVAL (sym->etype).v_char is not valid
+       for every symbol (e.g. compound literals), where the union holds
+       unrelated data that would be misread as a string pointer. */
     if(pic16_printIvalChar (sym, type,
                        (ilist->type == INIT_DEEP ? ilist->init.deep : ilist),
-                       SPEC_CVAL (sym->etype).v_char, ptype, p))
+                       NULL, ptype, p))
+      return;
+  }
+  /* char *p = {"abc"}; (single string element in a deep initializer,
+     as produced for compound literals such as (char[]){"abc"}) */
+  if (IS_CHAR (type->next) &&
+      ilist && ilist->type == INIT_DEEP && ilist->init.deep &&
+      ilist->init.deep->type == INIT_NODE)
+    {
+      value *val = list2val (ilist->init.deep, TRUE);
+      if (val && IS_ARRAY (val->type) && IS_CHAR (val->etype) &&
+          pic16_printIvalChar (sym, type, ilist->init.deep, NULL, ptype, p))
       return;
   }
   /* not the special case             */
@@ -832,7 +864,11 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
           else
             size = (bit_length + 7) / 8;
 
-          ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
+          /* a bool bit-field is 1 for each value other than 0 */
+          if (SPEC_NOUN (lsym->etype) == V_BBITFIELD)
+            ival |= (floatFromVal (val) ? 1ull : 0ull) << bit_start;
+          else
+            ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
           lilist = (lilist ? lilist->next : NULL);
         }
       bit_start += bit_length;

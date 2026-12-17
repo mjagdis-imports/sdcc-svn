@@ -1,3 +1,23 @@
+2026-12-17 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/strtoul.c,
+	  device/lib/wcstoul.c:
+	  Fix bug-3474 regression failure for PIC14 and PIC16.
+	* device/lib/strtoull.c,
+	  device/lib/wcstoull.c:
+	  Fix bug #3977.
+	* device/lib/memccpy.c,
+	  device/lib/pic16/memccpy.c,
+	  device/lib/pic16/putchar.c:
+	  Make PIC16 use common memccpy(). Remove unused putchar().
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  Fix bool-bitfield-init regression failures for PIC16.
+	* src/SDCCval.c:
+	  Fix ptrdiff_t for PIC16.
+	* src/pic16/glue.c:
+	  More initialization fixes for PIC16.
+
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/peeph.def,
@@ -18,6 +38,8 @@
 
 	* src/pic16/gen.c:
 	  Fix bitfield handling.
+	* src/pic16/genarith.c:
+	  Fix operations with immediate arguments.
 
 2026-12-16 Philipp Klaus Krause <philipp@colecovision.eu>
 

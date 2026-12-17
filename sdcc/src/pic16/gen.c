@@ -11239,7 +11239,7 @@ genCast (iCode * ic)
             {
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
-        }
+            }
         }
       else
         {

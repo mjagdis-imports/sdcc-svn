@@ -1509,11 +1509,11 @@ replace restart {
 } if same(%3 'nz' 'z'), notUsed('pf' 'nf' 'cf'), notUsedFrom(%4 'pf' 'nf' 'cf')
 
 replace {
-	ld	%1,%2
-	ld	a,%2
+	ld	%1, %2
+	ld	a, %2
 } by {
-	ld	a,%2
-	ld	%1,a
+	ld	a, %2
+	ld	%1, a
 	; common peephole 103 loaded value in a first and used it next
 } if notVolatile(%1 %2), canAssign(%1 'a'), operandsNotRelated(%1 %2), notSame(%1 '(hl+)' '(hl-)'), notSame(%2 '(hl+)' '(hl-)')
 
@@ -1528,13 +1528,13 @@ replace restart {
 } if notVolatile(%2), canAssign(%3 %2), same(%2 'a' 'b' 'c' 'd' 'e' 'h' 'l')
 
 replace restart {
-	ld	%1,%2
-	ld	%3,%4
-	ld	%2,%1
-	ld	%4,%3
+	ld	%1, %2
+	ld	%3, %4
+	ld	%2, %1
+	ld	%4, %3
 } by {
-	ld	%1,%2
-	ld	%3,%4
+	ld	%1, %2
+	ld	%3, %4
 	; common peephole 104 removed redundant load from %3%1 into %4%2
 } if notVolatile(%1 %2 %3 %4), notSame(%1 '(hl+)' '(hl-)'), notSame(%2 '(hl+)' '(hl-)'), notSame(%3 '(hl+)' '(hl-)'), notSame(%4 '(hl+)' '(hl-)')
 
