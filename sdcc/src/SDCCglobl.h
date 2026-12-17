@@ -138,6 +138,9 @@
 #define BITSIZE       port->s.bit_size
 #define FLOATSIZE     port->s.float_size
 
+/* All current SDCC real floating types use binary32, with 24 significant bits. */
+#define TARGET_FLOAT_MANT_DIG 24
+
 #define INITIAL_INLINEASM (4 * 1024)
 #define DEFPOOLSTACK(type,size)     \
     type       *type##Pool        ; \

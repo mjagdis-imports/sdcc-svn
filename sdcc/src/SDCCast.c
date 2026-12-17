@@ -1988,6 +1988,7 @@ createIval (ast * sym, sym_link * type, initList * ilist, ast * wid, ast * rootV
     {
       checkConstexprIntegerInitialiser (type, ilist);
       checkConstexprBoolInitialiser (type, ilist);
+      checkConstexprIntToFloatInitialiser (type, ilist);
     }
 
   if (ilist && ilist->baseInitialiser)
@@ -2072,6 +2073,7 @@ gatherAutoInit (symbol * autoChain, ast * block, int *stack)
         {
           checkConstexprIntegerInitialiser (sym->type, sym->ival);
           checkConstexprBoolInitialiser (sym->type, sym->ival);
+          checkConstexprIntToFloatInitialiser (sym->type, sym->ival);
         }
 
 #if 1

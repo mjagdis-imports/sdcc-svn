@@ -1,5 +1,20 @@
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCglobl.h (TARGET_FLOAT_MANT_DIG): Name the target binary32
+	  significand precision.
+	* src/SDCCval.h, src/SDCCval.c (checkConstexprIntToFloatInitialiser):
+	  Diagnose inexact implicit conversions from integers to constexpr
+	  floating objects without rounding through host floating point
+	  (bug #4191).
+	* src/SDCCast.c (createIval, gatherAutoInit), src/SDCCglue.c
+	  (printIvalType): Check explicit constexpr scalar and aggregate
+	  initialisers before implicit floating conversion.
+	* support/valdiag/tests/bug-4191.c: Check exact and inexact initialisers.
+	* support/regression/tests/bug-4191.c: Check stored values at
+	  precision boundaries.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCast.c (fixupInline, fixupInlineInDeclarators): Leave actual
 	  argument expressions in the caller's scope during inline fixup.
 	* src/SDCCast.c (expandInlineFuncs): Record the caller's argument
