@@ -1547,7 +1547,10 @@ static bool omit_frame_ptr(const G_t &G)
   signed char omitcost = -10; // Overhead for setting up frame pointer is 10 bytes of code
   for(unsigned int i = 0; i < boost::num_vertices(G); i++)
     {
-      if((int)G[i].alive.size() > port->num_regs - 4)
+      // The per-port -3 vs. -4 decision was made empirically based on code size and tick count over the regression tests.
+      // Rabbits and TLCS have sp-relative addressing for some instructions, I guess it shows here.
+      // With -2, code size would even be slightly lower for Rabbits and TLCS, but at a noticeable regression in cycle count.
+      if((int)G[i].alive.size() > port->num_regs - ((IS_RAB || IS_TLCS) ? 3 : 4))
         return(false);
 
       const iCode *const ic = G[i].ic;
