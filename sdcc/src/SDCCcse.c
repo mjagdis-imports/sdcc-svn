@@ -2643,7 +2643,7 @@ cseBBlock (eBBlock * ebb, int computeOnly, ebbIndex * ebbi)
          this with a previously assigned pointer value */
       if (!computeOnly && POINTER_GET (ic) &&
           !(IS_BITFIELD (OP_SYMBOL (IC_RESULT (ic))->etype) ||
-            isOperandVolatile (IC_LEFT (ic), true)))
+            isOperandVolatile (ic->left, true) || IS_VOLATILE (operandType (ic->left)->next)))
         {
           pdop = NULL;
           applyToSet (ptrSetSet, findPointerSet, IC_LEFT (ic), &pdop, IC_RESULT (ic));

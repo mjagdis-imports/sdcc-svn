@@ -1535,7 +1535,7 @@ arraySizes (sym_link *type, const char *name)
 /* hasVariableArrayBound - check one resolved array dimension        */
 /*------------------------------------------------------------------*/
 static bool
-hasVariableArrayBound (const sym_link *type)
+hasVariableArrayBound (sym_link *type)
 {
   return (IS_ARRAY (type) && DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_KNOWN_CONST &&
           DCL_ARRAY_LENGTH_TYPE (type) != ARRAY_LENGTH_UNKNOWN);
@@ -1545,7 +1545,7 @@ hasVariableArrayBound (const sym_link *type)
 /* isVariablyModifiedType - look for a VLA in the type chain        */
 /*------------------------------------------------------------------*/
 static bool
-isVariablyModifiedType (const sym_link *type)
+isVariablyModifiedType (sym_link *type)
 {
   for (; IS_DECL (type); type = type->next)
     if (hasVariableArrayBound (type))
@@ -1558,7 +1558,7 @@ isVariablyModifiedType (const sym_link *type)
 /* isVariableLengthArrayType - check the resolved array dimensions   */
 /*------------------------------------------------------------------*/
 bool
-isVariableLengthArrayType (const sym_link *type)
+isVariableLengthArrayType (sym_link *type)
 {
   /* An inner array can make the size variable, but an array behind a
      pointer does not affect the size of the pointer object. */
@@ -3216,8 +3216,8 @@ computeType (sym_link * type1, sym_link * type2, RESULT_TYPE resultType, int op)
                               && !IS_CHAR (etype1)) ||  /* same for 2nd operand */
                              (SPEC_USIGN (etype2) && !(bitsForType (etype2) < bitsForType (reType)) && !IS_CHAR (etype2)) ||    /* if both are 'unsigned char' and not promoted
                                                                                                                                    let the result be unsigned too */
-                             (SPEC_USIGN (etype1) && IS_CHAR (etype1)
-                              && (SPEC_USIGN (etype2) && IS_CHAR (etype2) || op == LEFT_OP || op == RIGHT_OP || op == ROT) && IS_CHAR (reType))) ||
+                             ((SPEC_USIGN (etype1) && IS_CHAR (etype1) || IS_BOOLEAN (etype1))
+                              && (SPEC_USIGN (etype2) && IS_CHAR (etype2) || IS_BOOLEAN (etype2) || op == LEFT_OP || op == RIGHT_OP || op == ROT) && IS_CHAR (reType))) ||
                              SPEC_USIGN (etype1) && SPEC_USIGN (etype2) && IS_BITINT (rType) ||  // unsigned _BitInt stays unsigned.
                              SPEC_USIGN (etype1) && SPEC_USIGN (etype2) && bitsForType (etype1) <= bitsForType (reType) && bitsForType (etype2) < bitsForType (reType)) // keep operations on small unsigned bit-fields unsigned.
     SPEC_USIGN (reType) = 1;

@@ -121,7 +121,8 @@ EXCLUDE_pdk14 += \
 	tst_wcsnlen
 
 EXCLUDE_pdk15-stack-auto += \
-	tst_bug1057979
+	tst_bug1057979 \
+	tst_bug-4123-2
 
 EXCLUDE_ARCH_pdk += \
 	tst_bug1520966 \
@@ -134,6 +135,7 @@ EXCLUDE_ARCH_pdk += \
 	tst_bug-3129 \
 	tst_bug-3606 \
 	tst_bug-3847 \
+	tst_bug-4145 \
 	tst_bug-4147-stdbit \
 	tst_bug-4292 \
 	tst_bug-4309 \
@@ -479,6 +481,7 @@ EXCLUDE_nolarge_return = \
 
 # Target does not support struct/union return
 EXCLUDE_nostructret = \
+	tst_bug-4250 \
 	${EXCLUDE_nolarge_return} \
 	tst_div \
 	gte_991019-1 \

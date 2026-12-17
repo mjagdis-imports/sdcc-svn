@@ -1198,7 +1198,7 @@ machine(struct mne *mp)
 		 */
 		if ((t1 == S_R8) && (v1 == A) && (t2 == S_INDM)) {
 			outab(0x3A);
-			outrw(&e2, 0);
+			glilsis(sf, &e2);
 			break;
 		}
 		/*

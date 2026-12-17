@@ -4643,9 +4643,10 @@ commitPair (asmop *aop, PAIR_ID id, const iCode *ic, bool dont_destroy) // Obsol
           aopPut (aop, "a", 0);
           aopPut (aop, "d", 1);
         }
-      ld_cost (aop, 0, ASMOP_A, 0, true);
-      if (!aopInReg(aop, 0, D_IDX))
-        ld_cost (aop, 0, ASMOP_D, 0, true);
+      if (!aopInReg(aop, 0, A_IDX))
+        ld_cost (aop, 0, ASMOP_A, 0, true);
+      if (!aopInReg(aop, 1, D_IDX))
+        ld_cost (aop, 1, ASMOP_D, 0, true);
       if (!isRegDead (D_IDX, ic))
         _pop (PAIR_DE);
     }
@@ -7686,7 +7687,7 @@ genPointerPush (const iCode *ic)
   if (!isRegDead (HL_IDX, ic) && !(isRegDead (DE_IDX, ic) && !IS_SM83) || !isRegDead (A_IDX, ic))
     UNIMPLEMENTED;
 
-   bool swap_de = false;
+  bool swap_de = false;
   if (!isRegDead (HL_IDX, ic) && !IS_SM83)
     {
       if (aopInReg (ic->left->aop, 0, HL_IDX))
@@ -7696,12 +7697,15 @@ genPointerPush (const iCode *ic)
         }
       else if (ic->left->aop->regs[L_IDX] >= 0 || ic->left->aop->regs[H_IDX] >= 0)
         UNIMPLEMENTED;
-      else
+      else if (aopInReg (ic->left->aop, 0, DE_IDX) || ic->left->aop->regs[E_IDX] < 0 && ic->left->aop->regs[D_IDX] < 0)
         emit3w (A_EX, ASMOP_DE, ASMOP_HL);
+      else
+        UNIMPLEMENTED;
       swap_de = true;
     }
 
-  genMove (ASMOP_HL, IC_LEFT (ic)->aop, true, true, swap_de ? false : isRegDead (DE_IDX, ic), isRegDead (IY_IDX, ic));
+  if (!(aopInReg (ic->left->aop, 0, DE_IDX) && swap_de))
+    genMove (ASMOP_HL, ic->left->aop, true, true, swap_de ? false : isRegDead (DE_IDX, ic), isRegDead (IY_IDX, ic));
 
   int size = getSize (operandType (ic->left)->next);
   if (TARGET_IS_TLCS90 && size >= (optimize.codeSpeed? 3 : 4))
@@ -8855,6 +8859,9 @@ genEndFunction (iCode *ic)
         de_free,
         false,
         iy_free && hl_free);
+      // If debug then send end of function.
+      if (options.debug && currFunc)
+        debugFile->writeEndFunction (currFunc, ic, hl_free ? 1 : 2);
       emit2 (hl_free ? "!jphl" : "jp (iy)");
       if (hl_free)
         cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
@@ -8979,6 +8986,9 @@ genEndFunction (iCode *ic)
               adjustStack (poststackadjust,
               !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, false, iy_free);
             }
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 1);
           emit2 ("!jphl");
           cost2 (1, 2, 2, 2, 4, 3, 4, 4, 4, 8, 3, 3, 3, 3, 1);
           goto done;
@@ -8987,6 +8997,9 @@ genEndFunction (iCode *ic)
         {
           _pop (PAIR_IY);
           adjustStack (poststackadjust, !aopRet (sym->type) || aopRet (sym->type)->regs[A_IDX] < 0, bc_free, de_free, hl_free, false);
+          // If debug then send end of function.
+          if (options.debug && currFunc)
+            debugFile->writeEndFunction (currFunc, ic, 2);
           emit2 ("jp (iy)");
           cost2 (2, 2, -1, 2, 8, 6, 6, 6, -1, 8, -1, 3, 3, 4, 2);
           goto done;
@@ -10416,24 +10429,26 @@ genPlus (iCode * ic)
           started = true;
           i++;
         }
-      // When adding a literal, the 16 bit addition results in smaller, slower code than an 8-bit addition.
-      else if (!maskedbyte && (!premoved || i) && optimize.codeSize && !started && i == size - 1 && isPairDead (PAIR_HL, ic)
-        && rightop->type == AOP_LIT && aopInReg (IC_RESULT (ic)->aop, i, L_IDX) && aopInReg (leftop, i, L_IDX)
-        && (isRegDead (C_IDX, ic) || isRegDead (E_IDX, ic)))
+      // Skip over this byte.
+      else if (!maskedbyte && !premoved && !started && (leftop->type == AOP_REG || IC_RESULT (ic)->aop->type == AOP_REG) && aopIsLitVal (rightop, i, 1, 0))
         {
-          PAIR_ID pair = !isRegDead (C_IDX, ic) ? PAIR_DE : PAIR_BC;
-          emit2 ("ld %s, !immedbyte", _pairs[pair].l, (ulFromVal (IC_RIGHT (ic)->aop->aopu.aop_lit)) & 0xffu);
+          cheapMove (IC_RESULT (ic)->aop, i, leftop, i, true);
+          i++;
+        }
+      // When adding a literal, the 16 bit addition results in smaller code than an 8-bit addition.
+      else if (!maskedbyte && (!premoved || i) && !started && i == size - 1 && isPairDead (PAIR_HL, ic)
+        && !IS_TLCS // add hl, rr is 2B on TLCS, i.e. same size and also slower defeating the purpose of this.
+        && (optimize.codeSize || !IS_Z80 && !IS_Z80N) // For Z80(N), this is slower than the normal way.
+        && rightop->type == AOP_LIT && aopInReg (IC_RESULT (ic)->aop, i, L_IDX) && aopInReg (leftop, i, L_IDX)
+        && (c_dead || e_dead))
+        {
+          PAIR_ID pair = !c_dead ? PAIR_DE : PAIR_BC;
+          emit2 ("ld %s, !immedbyte", _pairs[pair].l, byteOfVal (ic->right->aop->aopu.aop_lit, i));
           cost2 (2, 2, 2, 2, 7, 6, 4, 4, 8, 4, 2, 2, 2, 2, 2);
           emit2 ("add hl, %s", _pairs[pair].name);
           cost2 (1, 2, -1, 2, 11, 7, 2, 2, 8, 8, -1, 4, 3 , 1, 1);
           spillPair (PAIR_HL);
           started = true;
-          i++;
-        }
-      // Skip over this byte.
-      else if (!maskedbyte && !premoved && !started && (leftop->type == AOP_REG || IC_RESULT (ic)->aop->type == AOP_REG) && aopIsLitVal (rightop, i, 1, 0))
-        {
-          cheapMove (IC_RESULT (ic)->aop, i, leftop, i, true);
           i++;
         }
       // Conditional 16-bit inc.
@@ -15789,10 +15804,14 @@ genLeftShift (const iCode *ic)
     countreg = right->aop->aopu.aop_reg[0]->rIdx;
   else if (isRegDead (B_IDX, ic) && result->aop->regs[B_IDX] < 0 && left->aop->regs[B_IDX] < 0)
     countreg = B_IDX;
-  else if (isRegDead (A_IDX, ic) && result->aop->regs[A_IDX] < 0 && left->aop->regs[A_IDX] < 0)
-    countreg = A_IDX;
   else if (isRegDead (C_IDX, ic) && result->aop->regs[C_IDX] < 0 && left->aop->regs[C_IDX] < 0)
     countreg = C_IDX;
+  else if (isRegDead (E_IDX, ic) && result->aop->regs[E_IDX] < 0 && left->aop->regs[E_IDX] < 0)
+    countreg = E_IDX;
+  else if (isRegDead (D_IDX, ic) && result->aop->regs[D_IDX] < 0 && left->aop->regs[D_IDX] < 0)
+    countreg = D_IDX;
+  else if (isRegDead (A_IDX, ic) && result->aop->regs[A_IDX] < 0 && left->aop->regs[A_IDX] < 0)
+    countreg = A_IDX;
   else if (IS_Z80N && z80n_de && aopInReg (right->aop, 0, B_IDX))
     countreg = B_IDX;
   else
@@ -15831,6 +15850,12 @@ genLeftShift (const iCode *ic)
         left_dead &= isRegDead (left->aop->aopu.aop_reg[i]->rIdx, ic);
       if (left_dead)
         shiftop = left->aop;
+    }
+  if (shiftop->type == AOP_DIR) // Z80 shift instructions do not have a direct addressing mode.
+    {
+      if (shiftop->size != 1 || !isRegDead (A_IDX, ic) || countreg == A_IDX)
+        UNIMPLEMENTED;
+      shiftop = ASMOP_A;
     }
 
   /* now move the left to the result if they are not the
@@ -16302,6 +16327,13 @@ genRightShift (const iCode * ic)
         shiftop = left->aop;
     }
 
+  if (shiftop->type == AOP_DIR) // Z80 shift instructions do not have a direct addressing mode.
+    {
+      if (shiftop->size != 1 || !isRegDead (A_IDX, ic) || countreg == A_IDX)
+        UNIMPLEMENTED;
+      shiftop = ASMOP_A;
+    }
+
   /* now move the left to the shiftop if they are not the
      same */
   if (!sameRegs (shiftop, left->aop) || shiftop->type == AOP_REG)
@@ -16317,22 +16349,20 @@ genRightShift (const iCode * ic)
         size -= byteoffset;
       }
 
-      bool save_a = (!isRegDead(A_IDX, ic) && !pushed_a) || (countreg == A_IDX && !shift_by_lit) &&
-            !(left->aop->type == AOP_REG && result->aop->type != AOP_REG ||
-            !IS_SM83 && (left->aop->type == AOP_STK && canAssignToPtr3 (result->aop) || result->aop->type == AOP_STK && canAssignToPtr3 (left->aop)));
+      bool a_live = (!isRegDead(A_IDX, ic) && !pushed_a) || (countreg == A_IDX && !shift_by_lit);
 
       bool hl_dead = isRegDead (HL_IDX, ic) && (countreg != L_IDX && countreg != H_IDX || shift_by_lit);
       bool de_dead = isRegDead (DE_IDX, ic) && (countreg != E_IDX && countreg != D_IDX || shift_by_lit);
       if (!byteoffset)
-        genMove_o (shiftop, 0, left->aop, soffset, size, !save_a, hl_dead, de_dead, true, true);
+        genMove_o (shiftop, 0, left->aop, soffset, size, !a_live, hl_dead, de_dead, true, true);
       else
         {
-          if (save_a)
+          if (a_live)
             _push (PAIR_AF);
           genMove_o (shiftop, 0, left->aop, soffset, size, true, hl_dead, de_dead, true, true);
           hl_dead &= (shiftop->regs[L_IDX] < 0 || shiftop->regs[L_IDX] >= size) && (shiftop->regs[H_IDX] < 0 || shiftop->regs[H_IDX] >= size);
           genMove_o (shiftop, shiftop->size - byteoffset, ASMOP_ZERO, 0, byteoffset, true, hl_dead, false, true, true);
-          if (save_a)
+          if (a_live)
             _pop (PAIR_AF);
         }
     }
@@ -20380,15 +20410,15 @@ genBuiltInStrncpy (const iCode *ic, int nparams, operand **pparams)
       _push (PAIR_HL);
       saved_HL = true;
     }
-  if (!isPairDead (PAIR_DE, ic))
-    {
-      _push (PAIR_DE);
-      saved_DE = true;
-    }
   if (!isPairDead (PAIR_BC, ic))
     {
       _push (PAIR_BC);
       saved_BC = true;
+    }
+  if (!isPairDead (PAIR_DE, ic))
+    {
+      _push (PAIR_DE);
+      saved_DE = true;
     }
 
   setupForMemcpy (ic, s1, s2, 0);

@@ -1233,6 +1233,7 @@ oclsExpense (struct memmap *oclass)
   return 0;
 }
 
+#if 0 // Not used as of yet
 static const char *
 get_model (void)
 {
@@ -1270,6 +1271,7 @@ get_model (void)
       return "unknown";
     }
 }
+#endif
 
 //#define LINKCMD "sdld{port} -nf {dstfilename}"
 /*

@@ -2408,8 +2408,8 @@ constExprValue (ast * cexpr, int check)
           return valCastLiteral (cexpr->ftype, floatFromVal (cexpr->right->opval.val), (TYPE_TARGET_ULONGLONG) ullFromVal (cexpr->right->opval.val));
         }
 
-      /* if this is a C23 constexpr, use its value */
-      if (IS_CONSTEXPR (cexpr->ftype))
+      /* If this names a C23 constexpr object, use its value. */
+      if (IS_AST_SYM_VALUE (cexpr) && IS_CONSTEXPR (cexpr->ftype))
         {
           /* Evaluation may replace the initialiser root (e.g. _Generic). */
           value *ivalAsVal = list2val (copyIlist (AST_SYMBOL (cexpr)->ival), check);
@@ -3140,6 +3140,26 @@ searchLitOp (ast * tree, ast ** parent, const char *ops)
         }
     }
   return NULL;
+}
+
+/*-----------------------------------------------------------------*/
+/* litOpSign - sign with which target enters the value of tree:    */
+/* +1, -1 below the right operand of a '-', 0 if not found         */
+/*-----------------------------------------------------------------*/
+static int
+litOpSign (ast * tree, ast * target)
+{
+  int s;
+
+  if (tree == target)
+    return 1;
+  if (!tree || !IS_AST_OP (tree))
+    return 0;
+  if ((s = litOpSign (tree->left, target)))
+    return s;
+  if ((s = litOpSign (tree->right, target)))
+    return tree->opval.op == '-' ? -s : s;
+  return 0;
 }
 
 const char *
@@ -4067,7 +4087,9 @@ rewriteStructAssignment (ast *tree)
 void
 propagateConstExpr (ast **ptree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 {
-  if (ptree && *ptree && SPEC_CONSTEXPR ((*ptree)->etype))
+  /* Only a symbol names a constexpr object with an initialiser. A computed
+     expression can inherit the marker through its type without naming one. */
+  if (ptree && *ptree && IS_AST_SYM_VALUE (*ptree) && SPEC_CONSTEXPR ((*ptree)->etype))
     {
       ast *newAst = newAst_VALUE (constExprValue (*ptree, true));
       copyAstLoc (newAst, *ptree);
@@ -5271,6 +5293,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         {
           ast *litTree, *parent;
           litTree = searchLitOp (tree, &parent, "+-");
+          /* the rewrites below need the literal operation to enter the sum with a positive sign */
+          if (litTree && litOpSign (tree, litTree) < 0)
+            litTree = NULL;
           if (litTree)
             {
               if (litTree->opval.op == '+')
@@ -5464,6 +5489,11 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
         {
           ast *litTree, *litParent;
           litTree = searchLitOp (tree, &litParent, "+-");
+          /* the rewrites below need the literal operation to enter the difference with a positive sign,
+             and foo_ssr also needs it to be the left operand of its parent */
+          if (litTree && (litOpSign (tree, litTree) < 0 ||
+              (litTree->opval.op == '-' && IS_LITERAL (RTYPE (litTree)) && litParent->left != litTree)))
+            litTree = NULL;
           if (litTree)
             {
               if (litTree->opval.op == '+')
