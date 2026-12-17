@@ -6721,6 +6721,7 @@ genRightShift (const iCode *ic)
   else
     {
 makeloop:
+      ;
       bool xl_pushed = false;
       if (!regDead (XL_IDX, ic))
         {
