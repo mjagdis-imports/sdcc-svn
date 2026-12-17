@@ -481,6 +481,7 @@ EXCLUDE_nolarge_return = \
 
 # Target does not support struct/union return
 EXCLUDE_nostructret = \
+	tst_bug-4157 \
 	tst_bug-4250 \
 	${EXCLUDE_nolarge_return} \
 	tst_div \

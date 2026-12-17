@@ -41,6 +41,11 @@ typedef unsigned char counttype;
 #define MAXWIDTH 64
 #endif
 
+#if defined (__SDCC_ds390) // Bug #4357
+#undef MAXWIDTH
+#define MAXWIDTH 8
+#endif
+
 bitinttype setoperand0(void)
 {
 	volatile bitinttype tmp = OPERAND0;

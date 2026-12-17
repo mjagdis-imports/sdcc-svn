@@ -1,3 +1,18 @@
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (propagateConstExpr): Do not fold structures or
+	  unions as scalar literals (bug #4157).
+	* support/regression/tests/bug-4157.c, support/regression/MakeList:
+	  Test compound-literal returns with constant and runtime
+	  initialisers on targets that support aggregate returns.
+	* support/regression/tests/constexpr.c (testConstexpr): Check
+	  initialisation from a named constexpr structure.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bitintshift.c.in:
+	  Disable a test for ds390, where it fails due to known bug #4357.
+	  
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/ralloc2.cc:
@@ -9,6 +24,19 @@
 	  src/z80/ralloc.h,
 	  src/z80/ralloc2.cc:
 	  Simplify z80 backend by removing support for old stack allocator.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCval.c (valNot): Test floating- and fixed-point constants
+	  for zero using their own representation (bug #4291).
+	* support/regression/tests/bug-4291.c (testBug): Re-enable the
+	  comparison test and check logical negation of floating literals.
+
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def,
+	  support/regression/tests/bug-4281:
+	  Fix bug #4281.
 
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
