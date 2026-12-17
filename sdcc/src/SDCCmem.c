@@ -1069,6 +1069,10 @@ allocVariables (symbol *symChain)
   /* go through the symbol chain */
   for (sym = symChain; sym; sym = sym->next)
     {
+      /* Inlined copies bind references to the original static object. */
+      if (sym->inlineStatic && sym != sym->inlineStatic)
+        continue;
+
       /* if this is a typedef then add it */
       /* to the typedef table             */
       if (IS_TYPEDEF (sym->etype))

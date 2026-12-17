@@ -180,16 +180,32 @@ newIfxNode (ast * condAst, symbol * trueLabel, symbol * falseLabel)
   return ifxNode;
 }
 
+static ast *copyAstWithInlineStatics (ast *src, bool markInlineStatics);
+
 /*-----------------------------------------------------------------*/
 /* copyAstValues - copies value portion of ast if needed           */
 /*-----------------------------------------------------------------*/
-void
-copyAstValues (ast * dest, ast * src)
+static void
+copyAstValues (ast *dest, ast *src, bool markInlineStatics)
 {
   switch (src->opval.op)
     {
     case BLOCK:
       dest->values.sym = copySymbolChain (src->values.sym);
+      if (markInlineStatics)
+        {
+          symbol *original = src->values.sym;
+          symbol *copy = dest->values.sym;
+
+          for (; original; original = original->next, copy = copy->next)
+            if (IS_STATIC (original->etype) && !IS_FUNC (original->type))
+              {
+                if (!original->inlineStatic)
+                  original->inlineStatic = original;
+                copy->inlineStatic = original->inlineStatic;
+                copy->ival = NULL;
+              }
+        }
       break;
 
     case SWITCH:
@@ -212,9 +228,9 @@ copyAstValues (ast * dest, ast * src)
       AST_FOR (dest, continueLabel) = copySymbol (AST_FOR (src, continueLabel));
       AST_FOR (dest, falseLabel) = copySymbol (AST_FOR (src, falseLabel));
       AST_FOR (dest, condLabel) = copySymbol (AST_FOR (src, condLabel));
-      AST_FOR (dest, initExpr) = copyAst (AST_FOR (src, initExpr));
-      AST_FOR (dest, condExpr) = copyAst (AST_FOR (src, condExpr));
-      AST_FOR (dest, loopExpr) = copyAst (AST_FOR (src, loopExpr));
+      AST_FOR (dest, initExpr) = copyAstWithInlineStatics (AST_FOR (src, initExpr), markInlineStatics);
+      AST_FOR (dest, condExpr) = copyAstWithInlineStatics (AST_FOR (src, condExpr), markInlineStatics);
+      AST_FOR (dest, loopExpr) = copyAstWithInlineStatics (AST_FOR (src, loopExpr), markInlineStatics);
       break;
 
     case CAST:
@@ -226,10 +242,11 @@ copyAstValues (ast * dest, ast * src)
 }
 
 /*-----------------------------------------------------------------*/
-/* copyAst - makes a copy of a given astession                     */
+/* copyAstWithInlineStatics - copy an AST, optionally marking      */
+/*                            static declarations for inlining    */
 /*-----------------------------------------------------------------*/
-ast *
-copyAst (ast * src)
+static ast *
+copyAstWithInlineStatics (ast *src, bool markInlineStatics)
 {
   ast *dest = NULL;
   static long level = -1;
@@ -282,12 +299,12 @@ copyAst (ast * src)
   dest->opval.op = src->opval.op;
 
   /* if this is a node that has special values */
-  copyAstValues (dest, src);
+  copyAstValues (dest, src, markInlineStatics);
 
   dest->trueLabel = copySymbol (src->trueLabel);
   dest->falseLabel = copySymbol (src->falseLabel);
-  dest->left = copyAst (src->left);
-  dest->right = copyAst (src->right);
+  dest->left = copyAstWithInlineStatics (src->left, markInlineStatics);
+  dest->right = copyAstWithInlineStatics (src->right, markInlineStatics);
 
 exit:
   if (pset != NULL && isinSet (pset, src))
@@ -297,6 +314,15 @@ exit_1:
     if (pset != NULL)
       deleteSet (&pset);
   return dest;
+}
+
+/*-----------------------------------------------------------------*/
+/* copyAst - copy an AST without marking static declarations       */
+/*-----------------------------------------------------------------*/
+ast *
+copyAst (ast *src)
+{
+  return copyAstWithInlineStatics (src, false);
 }
 
 #if 0
@@ -708,7 +734,17 @@ resolveSymbols (ast *tree)
   /* do only for leafs */
   if (IS_AST_VALUE (tree) && tree->opval.val->sym && !tree->opval.val->sym->implicit)
     {
-      symbol *csym = findSymWithLevel (SymbolTab, tree->opval.val->sym);
+      symbol *sym = tree->opval.val->sym;
+      symbol *csym = sym->inlineStatic ? sym->inlineStatic : findSymWithLevel (SymbolTab, sym);
+
+      if (csym && csym->inlineStatic && csym != csym->inlineStatic)
+        {
+          /* A copied declaration supplies scope, but never owns storage. */
+          csym = csym->inlineStatic;
+          csym->allocreq = 1;
+        }
+      else if (sym->inlineStatic && sym != csym)
+        csym->allocreq = 1;
 
       /* if found in the symbol table & they are not the same */
       if (csym && tree->opval.val->sym != csym)
@@ -3764,7 +3800,7 @@ copyAstNode (ast *tree)
   else
     {
       newtree->opval.op = tree->opval.op;
-      copyAstValues (newtree, tree);
+      copyAstValues (newtree, tree, false);
       newtree->left = tree->left;
       newtree->right = tree->right;
 
@@ -8646,7 +8682,7 @@ createFunction (symbol * name, ast * body)
   gatherImplicitVariables (body, NULL); /* move implicit variables into blocks */
 
   if (FUNC_ISINLINE (name->type))
-    name->funcTree = copyAst (body);
+    name->funcTree = copyAstWithInlineStatics (body, true);
 
   allocParms (FUNC_ARGS (name->type), name->type); // allocate the parameters
 

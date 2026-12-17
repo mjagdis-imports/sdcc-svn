@@ -1,5 +1,18 @@
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (copyAstValues, copyAstWithInlineStatics, copyAst,
+	  copyAstNode, createFunction): Pass the inline-copy mode explicitly
+	  and mark copied static declarations as referring to the original
+	  object.
+	* src/SDCCast.c (resolveSymbols), src/SDCCmem.c (allocVariables),
+	  src/SDCCsymt.h (symbol): Bind references to the original static
+	  object without allocating or initialising another copy (bug #3877).
+	* support/regression/tests/bug-3877.c: Check shared storage and address
+	  identity across inline and out-of-line calls, and distinct static
+	  objects with the same name.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCast.c (propagateConstExpr): Do not fold structures or
 	  unions as scalar literals (bug #4157).
 	* support/regression/tests/bug-4157.c, support/regression/MakeList:
