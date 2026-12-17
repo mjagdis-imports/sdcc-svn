@@ -226,19 +226,6 @@ createStackSpil (symbol *sym)
 
   D (D_ALLOC, ("createStackSpil: for sym %p (%s)\n", (void *)sym, sym->name));
 
-  /* first go try and find a free one that is already
-     existing on the stack */
-  if (applyToSet (_G.stackSpil, isFree, &sloc, sym) && USE_OLDSALLOC)
-    {
-      /* found a free one : just update & return */
-      sym->usl.spillLoc = sloc;
-      sym->stackSpil = 1;
-      sloc->isFree = 0;
-      addSetHead (&sloc->usl.itmpStack, sym);
-      D (D_ALLOC, ("createStackSpil: found existing\n"));
-      return sym;
-    }
-
   /* could not then have to create one , this is the hard part
      we need to allocate this on the stack : this is really a
      hack!! but cannot think of anything better at this time */
@@ -1206,7 +1193,7 @@ serialRegMark (eBBlock ** ebbs, int count)
                   continue;
                 }
 
-              if (sym->usl.spillLoc && !sym->usl.spillLoc->_isparm && !USE_OLDSALLOC) // I have no idea where these spill locations come from. Sometime two symbols even have the same spill location, whic tends to mess up stack allocation. Those that come from previous iterations in this loop would be okay, but those from outside are a problem.
+              if (sym->usl.spillLoc && !sym->usl.spillLoc->_isparm) // I have no idea where these spill locations come from. Sometime two symbols even have the same spill location, whic tends to mess up stack allocation. Those that come from previous iterations in this loop would be okay, but those from outside are a problem.
                 {
                   sym->usl.spillLoc = 0;
                   sym->isspilt = false;

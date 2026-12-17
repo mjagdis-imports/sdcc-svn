@@ -1520,18 +1520,14 @@ static bool tree_dec_ralloc(T_t &T, G_t &G, const I_t &I, SI_t &SI)
             sym->regs[i] = 0;
           sym->accuse = 0;
           sym->nRegs = I[v].size;
-          if (USE_OLDSALLOC)
-            sym->isspilt = false; // Leave it to Z80RegFix, which can do some spillocation compaction.
-          else
-            z80SpillThis(sym);
+          z80SpillThis(sym);
         }
     }
 
   for(unsigned int i = 0; i < boost::num_vertices(G); i++)
     set_surviving_regs(winner, i, G, I);
 
-  if (!USE_OLDSALLOC)
-    set_spilt(G, I, SI);
+  set_spilt(G, I, SI);
 
   return(!assignment_optimal);
 }
@@ -1644,15 +1640,10 @@ iCode *z80_ralloc2_cc(ebbIndex *ebbi)
 
   Z80RegFix (ebbs, count);
 
-  if (USE_OLDSALLOC)
-    redoStackOffsets ();
-  else
-    {
-      mergeSpiltParms(stack_conflict_graph); // try to reuse parameter locations
-      chaitin_salloc(stack_conflict_graph);  // new Chaitin-style stack allocator
-    }
+  mergeSpiltParms(stack_conflict_graph); // try to reuse parameter locations
+  chaitin_salloc(stack_conflict_graph);  // new Chaitin-style stack allocator
 
-  if(options.dump_graphs && !USE_OLDSALLOC)
+  if(options.dump_graphs)
     dump_scon(stack_conflict_graph);
 
   return(ic);
