@@ -1,3 +1,9 @@
+2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c,
+	  support/regression/tests/bug-4301.c:
+	  Fix bug #4301 (missing special handling of POINTER_SET ic vs plain '='.
+
 2026-12-17 Gabriele Gorla <gorlik@yahoo.com>
 
 	* device/lib/strtoul.c,
