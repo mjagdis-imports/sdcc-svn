@@ -1,4 +1,4 @@
-2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
 	  Faster builtin memcpy for some z80-related targets.

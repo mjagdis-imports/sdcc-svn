@@ -19994,7 +19994,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
   if (!isPairDead (PAIR_HL, ic))
     {
       _push (PAIR_HL);
-      saved_HL = TRUE;
+      saved_HL = true;
     }
   if ((!isPairDead (PAIR_BC, ic) && n > 2) && !isPairDead (PAIR_DE, ic))
     {
@@ -20016,8 +20016,9 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
         }
     }
 
- setupForMemcpy (ic, to, from, count);
+  setupForMemcpy (ic, to, from, count);
 
+  bool to_from_stack = isOperandOnStack (to) && isOperandOnStack (from);
   if (n == 1)
     {
       emit2 ("ld a, !*hl");
@@ -20035,15 +20036,15 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
       if (!isPairDead (PAIR_BC, ic)) /* Restore bc. */
         emit3w (A_INC, ASMOP_BC, 0);
     }
-  else if (n <= 5 && ((IS_Z80 || IS_Z80N) && optimize.codeSpeed || IS_R2K || IS_R2KA))
+  else if (n <= 7 && optimize.codeSpeed &&
+    (IS_Z80 || IS_Z80N || (IS_R2K || IS_R2KA) && !to_from_stack))
     {
-      for(unsigned int i = 0; i < n; i++)
+      for (unsigned int i = 0; i < n; i++)
         emit3 (A_LDI, 0, 0);
     }
   else
     {
       symbol *tlbl = 0;
-      bool to_from_stack = isOperandOnStack (to) && isOperandOnStack (from);
       if (count->aop->type != AOP_REG) // If in reg: Has been fetched early by setupForMemcpy() above.
         fetchPair (PAIR_BC, count->aop);
       if (count->aop->type != AOP_LIT)
@@ -20055,6 +20056,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
         }
       if((IS_Z80 || IS_Z80N || (IS_R2K || IS_R2KA) && !to_from_stack) && optimize.codeSpeed && n != UINT_MAX && n % 5 <= 2) // Z80 / Z80N: ldi is faster per byte (16T) than ldir (21T), conditional jump is 10T.
         {
+          wassert (n >= 5);
           for(; n % 5; n--)
             emit3 (A_LDI, 0, 0);
           const symbol *tlbl2 = regalloc_dry_run ? NULL : newiTempLabel (NULL);
@@ -20066,20 +20068,23 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
           emit3 (A_LDI, 0, 0);
           emit3 (A_LDI, 0, 0);
           regalloc_dry_run_state_scale = 1.0f;
-          emitJP (tlbl2, "nz", (float)((n / 5) - 1) / (n / 5), true);      
+          emitJP (tlbl2, IS_RAB ? "lo" : "pe", (float)((n / 5) - 1) / (n / 5), true);
         }
       else if ((IS_R2K || IS_R2KA) && !to_from_stack && !optimize.codeSize && n != UINT_MAX) // Work around Rabbit 2000 to Rabbit 3000 ldir wait state bug, but care for speed a bit
         {
-          wassert (n > 3);
+          wassert (n >= 2);
           if (n % 2)
-            emit3 (A_LDI, 0, 0);
+            {
+              emit3 (A_LDI, 0, 0);
+              n--;
+            }
           const symbol *tlbl2 = regalloc_dry_run ? NULL : newiTempLabel (NULL);
           emitLabel (tlbl2);
           regalloc_dry_run_state_scale = n / 2;
           emit3 (A_LDI, 0, 0);
           emit3 (A_LDI, 0, 0);
           regalloc_dry_run_state_scale = 1.0f;
-          emitJP (tlbl2, "lo", (float)((n / 2) - 1) / (n / 2), true);
+          emitJP (tlbl2, IS_RAB ? "lo" : "pe", (float)((n / 2) - 1) / (n / 2), true);
         }
       else if ((IS_R2K || IS_R2KA) && !to_from_stack) // Work around Rabbit 2000 to Rabbit 3000 ldir wait state bug.
         {
@@ -20095,8 +20100,7 @@ genBuiltInMemcpy (const iCode *ic, int nparams, operand **pparams)
           regalloc_dry_run_state_scale = n;
           emit3 (A_LDI, 0, 0);
           regalloc_dry_run_state_scale = 1.0f;
-          emitJP (tlbl2, "lo", (float)(n - 1) / n, true);
-          regalloc_dry_run_cost += 3;
+          emitJP (tlbl2, IS_RAB ? "lo" : "pe", (float)(n - 1) / n, true);
         }
       else
         {
