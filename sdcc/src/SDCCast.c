@@ -2036,6 +2036,36 @@ initAggregates (symbol *sym, initList *ival, ast *wid)
 }
 
 /*-----------------------------------------------------------------*/
+/* prepareInitTemporaries - allocate backing objects for literals  */
+/*                          exposed by lowering INIT and prepend   */
+/*                          any initialisers that must run before  */
+/*                          INIT.                                  */
+/*-----------------------------------------------------------------*/
+/* Lowering an initialiser exposes any compound literals hidden in its
+   initialiser list. Allocate their backing objects in the enclosing block.
+   Any initialisation that still belongs to gatherAutoInit must precede this
+   initialiser, not run at the start of the block. */
+static ast *
+prepareInitTemporaries (ast *init, ast *block, int *stack)
+{
+  symbol **decl = &block->values.sym;
+  while (*decl)
+    decl = &(*decl)->next;
+
+  gatherImplicitVariables (init, block);
+  if (*decl)
+    {
+      ast *prefix;
+
+      *stack += allocVariables (*decl);
+      prefix = gatherAutoInit (*decl, block, stack);
+      if (prefix)
+        return newNode (NULLOP, prefix, init);
+    }
+  return init;
+}
+
+/*-----------------------------------------------------------------*/
 /* gatherAutoInit - creates assignment expressions for initial     */
 /*                  values. BLOCK is the block AUTOCHAIN belongs   */
 /*                  to, or NULL, and takes the temporary symbols   */
@@ -2059,6 +2089,9 @@ gatherAutoInit (symbol * autoChain, ast * block, int *stack)
   inInitMode = 1;
   for (sym = autoChain; sym; sym = sym == last ? NULL : sym->next)
     {
+      /* The literal's expression will initialise its backing object. */
+      if (sym->complitAtUse)
+        continue;
       if (sym->ival)
         checkNullInitialiser (sym);
       if (!sym->ival)
@@ -2142,31 +2175,8 @@ gatherAutoInit (symbol * autoChain, ast * block, int *stack)
             }
           setAstFileLine (work, sym->fileDef, sym->lineDef);
 
-          /* The initializer may hold a compound literal. Its temporary
-             symbol only becomes reachable now that the initializer list
-             has been turned into a tree, which is after the pass that puts
-             such symbols into their block has run, so it would otherwise
-             be left with neither storage nor a name. Attach it here, and
-             put its own initializer in front of the one that reads it -
-             not in front of the whole block, which would run it before a
-             variable of this block its initializer may name. */
           if (block)
-            {
-              symbol **decl = &(block->values.sym);
-
-              while (*decl)
-                decl = &((*decl)->next);
-              gatherImplicitVariables (work, block);
-              if (*decl)
-                {
-                  ast *litInit;
-
-                  *stack += allocVariables (*decl);
-                  litInit = gatherAutoInit (*decl, block, stack);
-                  if (litInit)
-                    work = newNode (NULLOP, litInit, work);
-                }
-            }
+            work = prepareInitTemporaries (work, block, stack);
 
           // if this is a constexpr, keep the ival for compile-time evaluation
           if (!(IS_CONSTEXPR (sym->etype)))
@@ -2261,12 +2271,55 @@ stringToSymbol (value *val)
 }
 
 /*-----------------------------------------------------------------*/
+/* lowerCompoundLiteral - initialise the backing object at the     */
+/*                        point of use, then yield its lvalue.     */
+/*-----------------------------------------------------------------*/
+/* Keep the object in its declaring block, but initialise it each time
+   execution reaches the literal. Taking its address or assigning to it
+   must still refer to the original object, so this cannot be a C comma
+   expression. */
+static void
+lowerCompoundLiteral (ast *tree, ast *block, int *stack)
+{
+  /* Inlining can leave a copy of the symbol at the use site. Read and
+     clear the initialiser on the declaration, not on that copy. */
+  symbol *sym = findSymWithLevel (SymbolTab, AST_SYMBOL (tree));
+  int oldInitMode = inInitMode;
+  ast *init, *object;
+
+  if (!sym || !sym->ival)
+    return;
+
+  inInitMode = 1;
+  resolveIvalSym (sym->ival, sym->type);
+  /* initAggregates also handles scalar compound literals via createIval. */
+  init = initAggregates (sym, sym->ival, NULL);
+  inInitMode = oldInitMode;
+  /* The initialiser now lives in the expression tree. Clearing ival
+     prevents lowering it again, not re-running it at runtime. */
+  sym->ival = NULL;
+  if (!init)
+    return;
+
+  init = prepareInitTemporaries (init, block, stack);
+  setAstFileLine (init, sym->fileDef, sym->lineDef);
+
+  object = newAst_VALUE (symbolVal (sym));
+  copyAstLoc (object, tree);
+  tree->type = EX_OP;
+  tree->opval.op = COMPLIT_EVAL;
+  tree->left = init;
+  tree->right = object;
+  tree->decorated = 0;
+}
+
+/*-----------------------------------------------------------------*/
 /* processBlockVars - will go thru the ast looking for block if    */
 /*                    a block is found then will allocate the syms */
 /*                    will also gather the auto inits present      */
 /*-----------------------------------------------------------------*/
 ast *
-processBlockVars (ast * tree, int *stack, int action)
+processBlockVars (ast * tree, ast *block, int *stack, int action)
 {
   if (!tree)
     return NULL;
@@ -2276,6 +2329,7 @@ processBlockVars (ast * tree, int *stack, int action)
     {
       ast *autoInit;
       symbol * sym = tree->values.sym;
+      block = tree;
 
       while (sym)
         {
@@ -2298,14 +2352,20 @@ processBlockVars (ast * tree, int *stack, int action)
         }
     }
 
+  if (action == ALLOCATE && block && IS_AST_SYM_VALUE (tree) && AST_SYMBOL (tree)->complitAtUse)
+    lowerCompoundLiteral (tree, block, stack);
+
+  /* The for header is not part of the normal left/right traversal. */
   if (IS_FOR_STMT (tree))
     {
-      processBlockVars (AST_FOR (tree, initExpr), stack, action);
-      processBlockVars (AST_FOR (tree, condExpr), stack, action);
-      processBlockVars (AST_FOR (tree, loopExpr), stack, action);
+      processBlockVars (AST_FOR (tree, initExpr), block, stack, action);
+      processBlockVars (AST_FOR (tree, condExpr), block, stack, action);
+      processBlockVars (AST_FOR (tree, loopExpr), block, stack, action);
     }
-  processBlockVars (tree->left, stack, action);
-  processBlockVars (tree->right, stack, action);
+  /* Walk the rewritten tree too: the initialiser can itself contain
+     compound literals that still need lowering. */
+  processBlockVars (tree->left, block, stack, action);
+  processBlockVars (tree->right, block, stack, action);
 
   /* if this is a block */
   if (tree->type == EX_OP && tree->opval.op == BLOCK)
@@ -3476,8 +3536,24 @@ gatherImplicitVariables (ast *tree, ast *block)
           *decl = tempsym;
           /* Check the supplied initialiser before lowering the compound literal. */
           checkNullInitialiser (tempsym);
-          AST_SYMBOL (tree)->iscomplit = false;
+          /* Storage is allocated with the block, but ordinary automatic
+             literals are initialised where they appear in the expression.
+             Leave static, code-space and explicit constexpr objects on
+             the existing initialisation path. */
+          tempsym->complitAtUse = !IS_STATIC (tempsym->etype) &&
+                                  !IS_EXTERN (tempsym->type) &&
+                                  SPEC_SCLS (tempsym->etype) != S_CODE &&
+                                  (!IS_CONSTEXPR (tempsym->etype) ||
+                                   SPEC_IMPLICIT_CONSTEXPR (tempsym->etype));
+          tempsym->iscomplit = false;
         }
+    }
+
+  if (IS_FOR_STMT (tree))
+    {
+      gatherImplicitVariables (AST_FOR (tree, initExpr), block);
+      gatherImplicitVariables (AST_FOR (tree, condExpr), block);
+      gatherImplicitVariables (AST_FOR (tree, loopExpr), block);
     }
 
   /* If entering a block with symbols defined, mark the symbols in-scope */
@@ -4846,13 +4922,19 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
             }
         }
 
-      if (IS_AST_SYM_VALUE (tree->left))
+      ast *object = tree->left;
+      /* Mark the backing symbol, not the node that sequences its init. */
+      if (IS_AST_OP (object) && object->opval.op == COMPLIT_EVAL)
+        object = object->right;
+
+      if (IS_AST_SYM_VALUE (object))
         {
-          AST_SYMBOL (tree->left)->addrtaken = 1;
+          symbol *sym = AST_SYMBOL (object);
+          sym->addrtaken = 1;
           // Do not require allocated space for static variables in inline function definitions for which no code will be emitted.
           // Allocated space will be requested if and where it gets inlined.
-          AST_SYMBOL (tree->left)->allocreq =
-            !(AST_SYMBOL (tree->left)->level && currFunc && FUNC_ISINLINE (currFunc->type) && !IS_EXTERN (getSpec (currFunc->type)) && !IS_STATIC (getSpec (currFunc->type)));
+          sym->allocreq =
+            !(sym->level && currFunc && FUNC_ISINLINE (currFunc->type) && !IS_EXTERN (getSpec (currFunc->type)) && !IS_STATIC (getSpec (currFunc->type)));
         }
 
       p->next = copyLinkChain (LTYPE (tree));
@@ -6890,6 +6972,11 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
 
       return tree;
 
+    case COMPLIT_EVAL:
+      /* Unlike comma, the result still denotes the object itself. */
+      COPYTYPE (TTYPE (tree), TETYPE (tree), RTYPE (tree));
+      return tree;
+
       /*------------------------------------------------------------------*/
       /*----------------------------*/
       /*      comma operator        */
@@ -8703,7 +8790,7 @@ createFunction (symbol * name, ast * body)
   xstackPtr = -1;
 
   /* allocate & autoinit the block variables */
-  processBlockVars (body, &stack, ALLOCATE);
+  processBlockVars (body, NULL, &stack, ALLOCATE);
 
   /* name needs to be mangled */
   SNPRINTF (name->rname, sizeof (name->rname), "%s%s", port->fun_prefix, name->name);
@@ -8760,7 +8847,7 @@ createFunction (symbol * name, ast * body)
 
 skipall:
   /* dealloc the block variables */
-  processBlockVars (body, &stack, DEALLOCATE);
+  processBlockVars (body, NULL, &stack, DEALLOCATE);
   if (!fatalError)
     outputDebugStackSymbols ();
   /* deallocate parameters */

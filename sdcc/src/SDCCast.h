@@ -46,6 +46,9 @@ enum
   ADDRESS_EXPLICIT
 };
 
+/* Internal AST operator: run the left initialiser, then yield the right lvalue. */
+#define COMPLIT_EVAL 1024
+
 /* expression tree   */
 typedef struct ast
 {

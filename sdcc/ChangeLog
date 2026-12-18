@@ -1,5 +1,26 @@
 2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/SDCCast.c (prepareInitTemporaries): Allocate backing objects
+	  for literals exposed when lowering initialisers.
+	* src/SDCCast.c (gatherAutoInit, lowerCompoundLiteral,
+	  processBlockVars, gatherImplicitVariables, createFunction):
+	  Keep backing storage in the declaring block but initialise
+	  automatic compound literals when evaluated (bug #4349). Walk
+	  nested literals and for-loop headers. Retain the existing
+	  initialisation path for static, code-space and explicit constexpr
+	  objects.
+	* src/SDCCast.c (decorateType): Type the internal sequencing node
+	  from its object operand and mark the backing symbol when its
+	  address is taken.
+	* src/SDCCast.h (COMPLIT_EVAL), src/SDCCsymt.h (complitAtUse):
+	  Represent evaluation-site initialisation without losing the lvalue.
+	* src/SDCCicode.c (operandFromAst, ast2iCode): Emit the initialiser
+	  before accessing the backing object as a value or address.
+	* support/regression/tests/bug-4349.c: Check skipped and repeated
+	  evaluation, lvalue and array identity, nested literals and inlining.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/SDCCglobl.h (TARGET_FLOAT_MANT_DIG): Name the target binary32
 	  significand precision.
 	* src/SDCCval.h, src/SDCCval.c (checkConstexprIntToFloatInitialiser):
