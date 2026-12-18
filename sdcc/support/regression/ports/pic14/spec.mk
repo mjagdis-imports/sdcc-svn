@@ -7,9 +7,9 @@ else
   GPSIM = gpsim$(EXEEXT)
 endif
 
-EMU_INPUT = -c $(PORTS_DIR)/$(PORT_BASE)/gpsim.cmd
+EMU = ${WINE} $(GPSIM)
 EMU_FLAGS = -i -s
-EMU = ${WINE} ${GPSIM}
+EMU_INPUT = -c $(PORTS_DIR)/$(PORT_BASE)/gpsim.cmd
 
 ifndef SDCC_BIN_PATH
   ifndef CROSSCOMPILING
@@ -33,23 +33,18 @@ LINKFLAGS += libsdcc.lib libc.lib libm.lib
 OBJEXT = .o
 BINEXT = .cod
 
-EXTRAS = $(PORT_CASES_DIR)/testfwk$(OBJEXT) $(PORT_CASES_DIR)/support$(OBJEXT)
+# otherwise `make` deletes testfwk.rel and `make -j` will fail
+.PRECIOUS: $(PORT_CASES_DIR)/%$(OBJEXT)
 
-# Link a fresh symbol image; propagate failures to the regression runner.
+# Required extras
+EXTRAS = $(PORT_CASES_DIR)/testfwk$(OBJEXT) $(PORT_CASES_DIR)/support$(OBJEXT)
+include $(srcdir)/fwk/lib/spec.mk
+
+# Rule to link into .cod
 %$(BINEXT): %$(OBJEXT) $(EXTRAS)
-	@rm -f "$@"
 	$(SDCC) $(SDCCFLAGS) $(LINKFLAGS) $(EXTRAS) $< -o $@
-	@test -s "$@"
 
 %$(OBJEXT): %.c
-	$(SDCC) $(SDCCFLAGS) -c $< -o $@
-
-$(PORT_CASES_DIR)/%$(OBJEXT): $(PORTS_DIR)/$(PORT)/%.c
-	$(SDCC) $(SDCCFLAGS) -c $< -o $@
-
-.PRECIOUS: gen/pic14/testfwk.o gen/pic14/support.o
-
-$(PORT_CASES_DIR)/%$(OBJEXT): fwk/lib/%.c
 	$(SDCC) $(SDCCFLAGS) -c $< -o $@
 
 _clean:

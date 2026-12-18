@@ -2,14 +2,14 @@
 
 # path to gpsim
 ifdef GPSIM_PATH
-  GPSIM := $(WINE) $(GPSIM_PATH)/gpsim$(EXEEXT)
+  GPSIM = $(GPSIM_PATH)/gpsim$(EXEEXT)
 else
-  GPSIM := $(WINE) gpsim$(EXEEXT)
+  GPSIM = gpsim$(EXEEXT)
 endif
 
-EMU = $(GPSIM)
+EMU = ${WINE} $(GPSIM)
 EMU_FLAGS = -i -s
-EMU_INPUT = -c $(PORTS_DIR)/pic16/gpsim.cmd
+EMU_INPUT = -c $(PORTS_DIR)/$(PORT_BASE)/gpsim.cmd
 
 ifndef SDCC_BIN_PATH
   ifndef CROSSCOMPILING
@@ -27,29 +27,26 @@ ifdef CROSSCOMPILING
 endif
 
 SDCCFLAGS += -mpic16 -p18f4620 --less-pedantic
-# -Wl-q
 SDCCFLAGS += --no-peep
 SDCCFLAGS += --no-warn-non-free
+# -Wl-q
 LINKFLAGS += libsdcc.lib libc.lib libm.lib
 
 OBJEXT = .o
 BINEXT = .cod
 
+# otherwise `make` deletes testfwk.rel and `make -j` will fail
+.PRECIOUS: $(PORT_CASES_DIR)/%$(OBJEXT)
+
+# Required extras
 EXTRAS = $(PORT_CASES_DIR)/testfwk$(OBJEXT) $(PORT_CASES_DIR)/support$(OBJEXT)
+include $(srcdir)/fwk/lib/spec.mk
 
 # Rule to link into .cod
 %$(BINEXT): %$(OBJEXT) $(EXTRAS)
 	$(SDCC) $(SDCCFLAGS) $(LINKFLAGS) $(EXTRAS) $< -o $@
 
 %$(OBJEXT): %.c
-	$(SDCC) $(SDCCFLAGS) -c $< -o $@
-
-$(PORT_CASES_DIR)/%$(OBJEXT): $(PORTS_DIR)/$(PORT)/%.c
-	$(SDCC) $(SDCCFLAGS) -c $< -o $@
-
-.PRECIOUS: gen/pic16/testfwk.o gen/pic16/support.o
-
-$(PORT_CASES_DIR)/%$(OBJEXT): fwk/lib/%.c
 	$(SDCC) $(SDCCFLAGS) -c $< -o $@
 
 _clean:

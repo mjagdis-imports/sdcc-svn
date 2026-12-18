@@ -7,6 +7,9 @@
 	  Fix several string initialization issues.  
 	* support/regression/MakeList:
 	  Disable tests too big for PIC16.
+	* support/regression/ports/pic14/spec.mk,
+	  support/regression/ports/pic16/spec.mk:
+	  Cleanup PIC test specs.
 
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
