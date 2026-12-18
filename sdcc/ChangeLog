@@ -2,6 +2,9 @@
 
 	* src/pic16/gen.c:
 	  Fix bool-bitfield regression failures.
+	* src/pic16/glue.c,
+	  src/pic16/device.c:
+	  Fix several string initialization issues.  
 
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 

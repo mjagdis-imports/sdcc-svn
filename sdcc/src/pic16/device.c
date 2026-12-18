@@ -305,6 +305,43 @@ pic16_dump_gsection (FILE *of, set *sections)
     } // for
 }
 
+/*-----------------------------------------------------------------*/
+/* pic16_dumpStringSym - emit the data of a string-literal symbol. */
+/* Handles char strings and char16_t/char32_t (wchar_t) strings;   */
+/* the wide ones are held by the front end as uint16_t/uint32_t     */
+/* code units and are emitted here as little-endian target bytes.   */
+/*-----------------------------------------------------------------*/
+static void
+pic16_dumpStringSym (symbol *s)
+{
+  if (IS_ARRAY (s->type) && IS_CHAR (s->type->next) && SPEC_CVAL (s->etype).v_char)
+    {
+      pic16_pCodeConstString (s->rname, SPEC_CVAL (s->etype).v_char, getSize (s->type));
+    }
+  else if (IS_ARRAY (s->type) && IS_INT (s->type->next) && SPEC_CVAL (s->etype).v_char)
+    {
+      unsigned int esize = SPEC_LONG (s->etype) ? 4u : 2u;
+      unsigned int len = getSize (s->type);
+      char *buf = Safe_alloc (len ? len : 1);
+      unsigned int i, b;
+
+      for (i = 0; i < len / esize; i++)
+        {
+          unsigned long v = SPEC_LONG (s->etype)
+            ? (unsigned long) SPEC_CVAL (s->etype).v_char32[i]
+            : (unsigned long) SPEC_CVAL (s->etype).v_char16[i];
+          for (b = 0; b < esize; b++)
+            buf[i * esize + b] = (char) ((v >> (8 * b)) & 0xff);
+        }
+      pic16_pCodeConstString (s->rname, buf, len);
+      Safe_free (buf);
+    }
+  else
+    {
+      assert (0);
+    }
+}
+
 void
 pic16_dump_isection (FILE *of, set *section, int fix)
 {
@@ -352,16 +389,7 @@ pic16_dump_isection (FILE *of, set *section, int fix)
             }
           else
             {
-              if (IS_ARRAY (s->type) && IS_CHAR (s->type->next)
-                  && SPEC_CVAL (s->etype).v_char)
-                {
-                  //fprintf (stderr, "%s:%d printing code string from %s\n", __FILE__, __LINE__, s->rname);
-                  pic16_pCodeConstString (s->rname , SPEC_CVAL (s->etype).v_char, getSize (s->type));
-                }
-              else
-                {
-                  assert (0);
-                } // if
+              pic16_dumpStringSym (s);
             } // if
         } // for
     }
@@ -389,16 +417,7 @@ pic16_dump_isection (FILE *of, set *section, int fix)
             }
           else
             {
-              if (IS_ARRAY (s->type) && IS_CHAR (s->type->next)
-                  && SPEC_CVAL (s->etype).v_char)
-                {
-                  //fprintf (stderr, "%s:%d printing code string from %s\n", __FILE__, __LINE__, s->rname);
-                  pic16_pCodeConstString (s->rname , SPEC_CVAL (s->etype).v_char, getSize (s->type));
-                }
-              else
-                {
-                  assert (0);
-                } // if
+              pic16_dumpStringSym (s);
             } // if
 
           sprev = s;
