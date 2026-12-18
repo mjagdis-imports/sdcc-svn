@@ -106,6 +106,7 @@ char buffer[PATH_MAX * 2];
 #define OPTION_OUT_FMT_IHX          "--out-fmt-ihx"
 #define OPTION_OUT_FMT_S19          "--out-fmt-s19"
 #define OPTION_PEEP_FILE            "--peep-file"
+#define OPTION_C1MODE_SRC           "--c1mode-src"
 #define OPTION_LIB_PATH             "--lib-path"
 #define OPTION_CALLEE_SAVES         "--callee-saves"
 #define OPTION_STACK_LOC            "--stack-loc"
@@ -185,6 +186,7 @@ static const OPTION optionsTable[] = {
   {'S', NULL, &options.no_assemble, "Compile only; do not assemble or link"},
   {'c', "--compile-only", &options.cc_only, "Compile and assemble, but do not link"},
   {0,   "--c1mode", &options.c1mode, "Act in c1 mode.  The standard input is preprocessed code, the output is assembly code."},
+  {0,   OPTION_C1MODE_SRC, &options.c1mode_src, "<file> In --c1mode: the source file the standard input originates from", CLAT_STRING},
   {'o', NULL, NULL, "Place the output into the given path resp. file"},
   {'x', NULL, NULL, "Optional file type override (c, c-header or none), valid until the next -x"},
   {0,   OPTION_PRINT_SEARCH_DIRS, &options.printSearchDirs, "display the directories in the compiler's search path"},
@@ -1725,7 +1727,11 @@ parseCmdLine (int argc, char **argv)
           fclose (srcFile);
           werror (W_NO_FILE_ARG_IN_C1, fullSrcFileName);
         }
-      fullSrcFileName = NULL;
+      /* --c1mode-src <file> lets the caller tell us the name of the      */
+      /* original source file the piped-in preprocessed code came from,  */
+      /* so DWARF/--debug output can report it instead of a synthesized  */
+      /* module name. We don't open it -- it's just a label.             */
+      fullSrcFileName = options.c1mode_src ? options.c1mode_src : NULL;
       for (s = setFirstItem (relFilesSet); s != NULL; s = setNextItem (relFilesSet))
         {
           werror (W_NO_FILE_ARG_IN_C1, s);
@@ -1817,7 +1823,7 @@ parseCmdLine (int argc, char **argv)
     }
 
   /* if debug option is set then open the cdbFile */
-  if (options.debug && fullSrcFileName)
+  if (options.debug && (fullSrcFileName || options.c1mode))
     {
       struct dbuf_s adbFile;
 
