@@ -1,3 +1,10 @@
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4349.c:
+	  Retain a subset of compound-literal regression checks on PDK13, PDK14 and PDK15
+	  with --stack-auto to fit their memory limits.
+	  Patch by Christopher Bazley <chris.bazley.wg14@gmail.com>.
+
 2026-12-18 Benedikt Freisen <b.freisen AT gmx.net>
 
 	* doc/sdccman.lyx:
