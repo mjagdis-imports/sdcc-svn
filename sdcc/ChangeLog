@@ -6,7 +6,7 @@
 	  support/regression/Makefile.in,
 	  support/regression/test-c1mode-debug.py,
 	  support/regression/tests/bug-4034.c:
-	  Fix bug #4043 using patch #517 by Vladimir Setyaev.
+	  Fix bug #4034 using patch #517 by Vladimir Setyaev.
 
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
