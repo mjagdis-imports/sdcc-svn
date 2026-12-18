@@ -5,6 +5,8 @@
 	* src/pic16/glue.c,
 	  src/pic16/device.c:
 	  Fix several string initialization issues.  
+	* support/regression/MakeList:
+	  Disable tests too big for PIC16.
 
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
