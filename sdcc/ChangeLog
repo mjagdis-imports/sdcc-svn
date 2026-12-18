@@ -1,3 +1,75 @@
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4349.c:
+	  Retain a subset of compound-literal regression checks on PDK13, PDK14 and PDK15
+	  with --stack-auto to fit their memory limits.
+	  Patch by Christopher Bazley <chris.bazley.wg14@gmail.com>.
+
+2026-12-18 Benedikt Freisen <b.freisen AT gmx.net>
+
+	* doc/sdccman.lyx:
+	  Update information on struct/union parameter and return value support.
+
+2026-12-18 Benedikt Freisen <b.freisen AT gmx.net>
+
+	* src/SDCCdwarf2.c,
+	  src/SDCCglobl.h,
+	  src/SDCCmain.c,
+	  support/regression/Makefile.in,
+	  support/regression/test-c1mode-debug.py,
+	  support/regression/tests/bug-4034.c:
+	  Fix bug #4034 using patch #517 by Vladimir Setyaev.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/peeph.def:
+	  Fix bug #4364.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (prepareInitTemporaries): Allocate backing objects
+	  for literals exposed when lowering initialisers.
+	* src/SDCCast.c (gatherAutoInit, lowerCompoundLiteral,
+	  processBlockVars, gatherImplicitVariables, createFunction):
+	  Keep backing storage in the declaring block but initialise
+	  automatic compound literals when evaluated (bug #4349). Walk
+	  nested literals and for-loop headers. Retain the existing
+	  initialisation path for static, code-space and explicit constexpr
+	  objects.
+	* src/SDCCast.c (decorateType): Type the internal sequencing node
+	  from its object operand and mark the backing symbol when its
+	  address is taken.
+	* src/SDCCast.h (COMPLIT_EVAL), src/SDCCsymt.h (complitAtUse):
+	  Represent evaluation-site initialisation without losing the lvalue.
+	* src/SDCCicode.c (operandFromAst, ast2iCode): Emit the initialiser
+	  before accessing the backing object as a value or address.
+	* support/regression/tests/bug-4349.c: Check skipped and repeated
+	  evaluation, lvalue and array identity, nested literals and inlining.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCglobl.h (TARGET_FLOAT_MANT_DIG): Name the target binary32
+	  significand precision.
+	* src/SDCCval.h, src/SDCCval.c (checkConstexprIntToFloatInitialiser):
+	  Diagnose inexact implicit conversions from integers to constexpr
+	  floating objects without rounding through host floating point
+	  (bug #4191).
+	* src/SDCCast.c (createIval, gatherAutoInit), src/SDCCglue.c
+	  (printIvalType): Check explicit constexpr scalar and aggregate
+	  initialisers before implicit floating conversion.
+	* support/valdiag/tests/bug-4191.c: Check exact and inexact initialisers.
+	* support/regression/tests/bug-4191.c: Check stored values at
+	  precision boundaries.
+
+2026-12-17 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (fixupInline, fixupInlineInDeclarators): Leave actual
+	  argument expressions in the caller's scope during inline fixup.
+	* src/SDCCast.c (expandInlineFuncs): Record the caller's argument
+	  expressions before inserting them into the inline expansion.
+	* support/regression/tests/bug-4353.c: Check structure assignment
+	  through a local pointer also used in an inlined call (bug #4353).
+
 2026-12-17 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/f8/gen.c:

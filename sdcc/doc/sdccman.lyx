@@ -3331,7 +3331,8 @@ In 4.6.6,
 \end_layout
 
 \begin_layout Itemize
-In 4.6.7, the undocumented function-pointer type spelling 
+In 4.6.7,
+ the undocumented function-pointer type spelling 
 \begin_inset Flex Code
 status open
 
@@ -10314,13 +10315,7 @@ union
 
 \end_inset
 
- cannot be passed as function parameters
-\end_layout
-
-\begin_layout Itemize
-pic14,
- pic16:
- they cannot be a return value
+ cannot be passed as function parameters and cannot be a return value
 \begin_inset Index idx
 range none
 pageformat default
@@ -10929,16 +10924,7 @@ union
 
 \end_inset
 
- cannot be passed as function parameters
-\end_layout
-
-\begin_layout Itemize
-hc08,
- s08,
- mos6502,
- pic14,
- pic16:
- they cannot be a return value
+ cannot be passed as function parameters and cannot be a return value
 \begin_inset Index idx
 range none
 pageformat default
@@ -16107,18 +16093,19 @@ status collapsed
 
  Use ISO C type-based aliasing rules when tracking values read through pointers.
  Preserving non-null information across stores can eliminate redundant null checks,
- substantially reduce code size and avoid false positive diagnostics about
- dereferencing a possibly null pointer.
+ substantially reduce code size and avoid false positive diagnostics about dereferencing a possibly null pointer.
  Programs that violate ISO C aliasing rules may be miscompiled.
  Suppose a program reads a pointer from allocated storage through an lvalue of type 
 \family typewriter
 _Optional int *
 \family default
- and finds it non-null. It then stores a null pointer in the same storage through an lvalue of type 
+ and finds it non-null.
+ It then stores a null pointer in the same storage through an lvalue of type 
 \family typewriter
 _Optional float *
 \family default
-. A subsequent read through an lvalue of type 
+.
+ A subsequent read through an lvalue of type 
 \family typewriter
 _Optional int *
 \family default
@@ -16126,7 +16113,8 @@ _Optional int *
 \family typewriter
 _Optional float *
 \family default
- as the effective type for that read. SDCC may therefore eliminate a second null check.
+ as the effective type for that read.
+ SDCC may therefore eliminate a second null check.
  The option is disabled by default.
 \end_layout
 
@@ -40933,11 +40921,9 @@ strictaliasing
  nostrictaliasing
 \series default
  - enable or disable the type-based aliasing rules used by --strictaliasing.
- Place the pragma before a function definition to set the option for that
- function and subsequent definitions.
+ Place the pragma before a function definition to set the option for that function and subsequent definitions.
  The initial setting comes from the command line and is disabled by default.
- Use #pragma save and #pragma restore around a function or group of functions
- to use a different setting locally.
+ Use #pragma save and #pragma restore around a function or group of functions to use a different setting locally.
 \end_layout
 
 \begin_layout Itemize

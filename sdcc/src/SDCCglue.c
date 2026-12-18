@@ -856,6 +856,7 @@ printIvalType (symbol * sym, sym_link * type, initList * ilist, struct dbuf_s *o
     {
       checkConstexprIntegerInitialiser (type, ilist);
       checkConstexprBoolInitialiser (type, ilist);
+      checkConstexprIntToFloatInitialiser (type, ilist);
     }
 
   /* if initList is deep */
