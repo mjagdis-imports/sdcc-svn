@@ -1,3 +1,8 @@
+2026-12-18 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bool-bitfield regression failures.
+
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4349.c:
