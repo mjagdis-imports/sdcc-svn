@@ -269,6 +269,7 @@ struct options
     int no_assemble;            /* Do not assemble, stop after code generation, generate asm */
     int cc_only;                /* compile and assemble only, generate asm and rel object */
     int c1mode;                 /* Act like c1 - no pre-proc, asm or link, generate asm */
+    char *c1mode_src;           /* --c1mode-src <file>: original source name to report */
     int intlong_rent;           /* integer & long support routines reentrant */
     int float_rent;             /* floating point routines are reentrant */
     int out_fmt;                /* 0 = undefined, 'i' = intel Hex format, 's' = motorola S19 format, 'E' = elf format, 'Z' = gb format */
