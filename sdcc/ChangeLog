@@ -1,5 +1,10 @@
 2026-12-18 Benedikt Freisen <b.freisen AT gmx.net>
 
+	* doc/sdccman.lyx:
+	  Update information on struct/union parameter and return value support.
+
+2026-12-18 Benedikt Freisen <b.freisen AT gmx.net>
+
 	* src/SDCCdwarf2.c,
 	  src/SDCCglobl.h,
 	  src/SDCCmain.c,
