@@ -1586,6 +1586,12 @@ dwFindFileIndex (const char *filename)
   int fileIndex = 1;
   int dirIndex = 1;
 
+  /* No filename available (e.g. in --c1mode input without a #line     */
+  /* directive naming the original source file); fall back to the      */
+  /* module name so we don't dereference a NULL pointer below.         */
+  if (!filename)
+    filename = moduleName ? moduleName : "<stdin>";
+
   /* Just do a linear search for the file. There should be hardly */
   /* a penalty since 1) most calls search for the first file, and */
   /* 2) the file set is usually small (often just 1 item)         */
@@ -2185,6 +2191,8 @@ dwHashType (sym_link * type)
                | (SPEC_VOLATILE (type) << 5)
                | (SPEC_LONG (type) << 6)
                | (SPEC_LONGLONG (type) << 7);
+          if (SPEC_NOUN (type) == V_BITINT || SPEC_NOUN (type) == V_BITINTBITFIELD)
+            hash ^= (SPEC_NOUN (type) == V_BITINTBITFIELD ? SPEC_BLEN (type) : SPEC_BITINTWIDTH (type)) << 8;
         }
 
       type = type->next;
@@ -2219,6 +2227,12 @@ dwMatchTypes (const void * type1v, const void * type2v)
                 return 0;
               if (SPEC_NOUN (type1) == V_STRUCT
                   && SPEC_STRUCT (type1) != SPEC_STRUCT (type2))
+                return 0;
+              if (SPEC_NOUN (type1) == V_BITINT
+                  && SPEC_BITINTWIDTH (type1) != SPEC_BITINTWIDTH (type2))
+                return 0;
+              if (SPEC_NOUN (type1) == V_BITINTBITFIELD
+                  && SPEC_BLEN (type1) != SPEC_BLEN (type2))
                 return 0;
               if (SPEC_CONST (type1) != SPEC_CONST (type2))
                 return 0;
@@ -2539,6 +2553,26 @@ dwTagFromType (sym_link * type, dwtag * parent)
                   dwAddTagAttr (tp, dwNewAttrConst (DW_AT_byte_size,
                                                     getSize (type)));
                   dwAddTagChild (dwRootTag, tp);
+                  break;
+
+                case V_BITINT:
+                case V_BITINTBITFIELD:
+                  {
+                    unsigned width = (SPEC_NOUN (type) == V_BITINTBITFIELD)
+                                        ? SPEC_BLEN (type) : SPEC_BITINTWIDTH (type);
+                    char *name = Safe_alloc (40);
+
+                    sprintf (name, "%s_BitInt(%u)", SPEC_USIGN (type) ? "unsigned " : "", width);
+                    tp = dwNewTag (DW_TAG_base_type);
+                    dwAddTagAttr (tp, dwNewAttrConst (DW_AT_encoding,
+                                                      SPEC_USIGN (type) ? DW_ATE_unsigned
+                                                                        : DW_ATE_signed));
+                    dwAddTagAttr (tp, dwNewAttrString (DW_AT_name, name));
+                    dwAddTagAttr (tp, dwNewAttrConst (DW_AT_byte_size,
+                                                      getSize (type)));
+                    dwAddTagAttr (tp, dwNewAttrConst (DW_AT_bit_size, width));
+                    dwAddTagChild (dwRootTag, tp);
+                  }
                   break;
 
                 case V_VOID:
@@ -3057,7 +3091,7 @@ dwWriteModule (const char *name)
 
   dwAddTagAttr (tp, dwNewAttrConst (DW_AT_language, DW_LANG_C89));
 
-  dwAddTagAttr (tp, dwNewAttrString (DW_AT_name, fullSrcFileName));
+  dwAddTagAttr (tp, dwNewAttrString (DW_AT_name, fullSrcFileName ? fullSrcFileName : name));
 
   dwAddTagAttr (tp, dwNewAttrLabelRef (DW_AT_stmt_list,
                                        "Ldebug_line_start", -4));

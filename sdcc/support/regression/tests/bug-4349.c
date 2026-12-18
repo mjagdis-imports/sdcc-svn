@@ -29,6 +29,7 @@ assignElse (int skip)
   return dst.value;
 }
 
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
 static int
 assignLoop (int n)
 {
@@ -37,6 +38,7 @@ assignLoop (int n)
     dst = (struct S){nextValue ()};
   return dst.value;
 }
+#endif
 
 static int
 assignLabel (int jump)
@@ -50,6 +52,7 @@ selected:
   return dst.value;
 }
 
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
 static int
 assignCase (int select)
 {
@@ -59,6 +62,7 @@ assignCase (int select)
     dst = (struct S){nextValue ()};
   return dst.value;
 }
+#endif
 
 void
 testUnbracedCompoundLiteral (void)
@@ -77,21 +81,26 @@ testUnbracedCompoundLiteral (void)
   calls = 0;
   ASSERT (assignElse (0) == 1 && calls == 1);
 
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
   /* An unbraced loop initialises the literal once per iteration. */
   calls = 0;
   ASSERT (assignLoop (0) == 0 && calls == 0);
   calls = 0;
   ASSERT (assignLoop (3) == 3 && calls == 3);
+#endif
 
   /* Entering through a label must not skip the initialiser. */
   calls = 0;
   ASSERT (assignLabel (1) == 1 && calls == 1);
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
   calls = 0;
   ASSERT (assignCase (0) == 0 && calls == 0);
   calls = 0;
   ASSERT (assignCase (1) == 1 && calls == 1);
+#endif
 }
 
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
 static int
 andLiteral (int flag)
 {
@@ -109,10 +118,12 @@ conditionalLiteral (int flag)
 {
   return flag ? ((struct S){nextValue ()}).value : 0;
 }
+#endif
 
 void
 testSkippedOperands (void)
 {
+#if !defined(__SDCC_pdk13) // Lack of RAM and ROM.
   /* Both paths of each operator must produce the right value and call count. */
   calls = 0;
   ASSERT (andLiteral (0) == 0 && calls == 0);
@@ -133,11 +144,13 @@ testSkippedOperands (void)
   ASSERT (1 || ((struct S){nextValue ()}).value);
   ASSERT ((0 ? ((struct S){nextValue ()}).value : 0) == 0);
   ASSERT (calls == 0);
+#endif
 }
 
 void
 testLiteralUse (void)
 {
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
   calls = 0;
   {
     volatile int flag = 0;
@@ -152,7 +165,9 @@ testLiteralUse (void)
     struct S *p = &(struct S){((struct S){nextValue ()}).value};
     ASSERT (p->value == 1 && calls == 1);
   }
+#endif
 
+#if !defined(__SDCC_pdk13) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
   /* Neither sizeof nor its compound literal runs the initialiser. */
   calls = 0;
   ASSERT (sizeof (((struct S){nextValue ()}).value) == sizeof (int) && calls == 0);
@@ -161,11 +176,13 @@ testLiteralUse (void)
   calls = 0;
   ((struct S){nextValue ()}).value = 42;
   ASSERT (calls == 1);
+#endif
 }
 
 void
 testRepeatedLiteral (void)
 {
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) // Lack of ROM.
   int count = 0;
   int *p, *first = 0;
 
@@ -186,17 +203,21 @@ again:
   for (; ((struct S){nextValue ()}).value < 3; )
     ;
   ASSERT (calls == 3);
+#endif
 }
 
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
 static inline int
 inlineLiteral (int flag, int base)
 {
   return flag ? ((struct S){base + nextValue ()}).value : 0;
 }
+#endif
 
 void
 testArrayAndInlineLiterals (void)
 {
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
   calls = 0;
   {
     /* Infer the bound and retain the original array object. */
@@ -209,4 +230,5 @@ testArrayAndInlineLiterals (void)
   ASSERT (inlineLiteral (0, 100) == 0 && calls == 0);
   calls = 0;
   ASSERT (inlineLiteral (1, 200) == 201 && calls == 1);
+#endif
 }

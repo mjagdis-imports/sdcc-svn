@@ -192,11 +192,21 @@ print-summary: test-ports
 
 # Test all ports that you normally would want to test,
 # normally a subset of all ports.
-test-ports:
+test-ports: test-c1mode-debug
 	$(MAKE) $(MAKE_SUB_FLAGS) test-common
 	for i in $(ALL_PORTS); \
 	  do $(MAKE) $(MAKE_SUB_FLAGS) make_library test-port PORT=$$i; \
 	done
+
+# Standalone test for bug #4034: --c1mode with --debug used to crash
+# (NULL pointer dereference), and --c1mode-src is a new option.  This
+# doesn't fit the per-port compile/link/simulate iteration model, so it
+# is run directly as a small Python script instead (platform-independent,
+# also works on Windows).
+.PHONY: test-c1mode-debug
+test-c1mode-debug:
+	@[ "$(PYTHON)" != ":" ] || ( echo "need python" >&2; exit 1 )
+	SDCC="$(SDCC)" PORT=stm8 $(PYTHON) $(srcdir)/test-c1mode-debug.py
 
 # Helper rule for testing various ports
 ${PORTS:%=test-%} : test-%: test-common
@@ -424,6 +434,9 @@ distclean: clean
 
 # ignore (preprocessor) warnings
 gen/%/tst_p99-conformance.rel: EXTRA_COMPILE_HACK=2>/dev/null
+
+# enable debug info to test _BitInt DWARF generation (bug #4034)
+gen/%/bug-4034.rel: EXTRA_COMPILE_HACK=--debug
 
 $(PORT_CASES_DIR)/%$(OBJEXT): %.c
 	@mkdir -p $(dir $@) # BUG?
