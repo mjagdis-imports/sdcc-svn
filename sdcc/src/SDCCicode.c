@@ -1904,6 +1904,13 @@ operandFromAst (ast * tree, int lvl, bool convert_sym_to_ptr)
   if (!tree)
     return NULL;
 
+  /* Preserve the caller's choice of value or address for the object. */
+  if (IS_AST_OP (tree) && tree->opval.op == COMPLIT_EVAL)
+    {
+      ast2iCode (tree->left, lvl + 2);
+      return operandFromAst (tree->right, lvl, convert_sym_to_ptr);
+    }
+
   /* depending on type do */
   switch (tree->type)
     {
@@ -4724,6 +4731,9 @@ ast2iCode (ast * tree, int lvl)
     scopeLevel = tree->level;
   if (tree->seqPoint)
     seqPoint = tree->seqPoint;
+
+  if (IS_AST_OP (tree) && tree->opval.op == COMPLIT_EVAL)
+    return operandFromAst (tree, lvl, true);
 
   if (tree->type == EX_VALUE)
     return operandFromValue (tree->opval.val, true);
