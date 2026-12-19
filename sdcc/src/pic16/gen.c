@@ -1170,6 +1170,16 @@ pic16_freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
   if (!aop)
     return;
 
+  /* If this operand shares its asmop with the ic result (e.g. the
+     PLUS in "i += *p" for stack-resident i, where the result is i
+     itself and aopOp reuses the left operand's AOP_STA), freeing the
+     left operand here would restore the saved temporary registers
+     over the result computed into them and mark the shared asmop
+     freed, skipping the result's store to its stack slot in
+     pic16_freeAsmop(IC_RESULT).  Defer to the result free. */
+  if (op && IC_RESULT (ic) && op != IC_RESULT (ic) && AOP (IC_RESULT (ic)) == aop)
+    return;
+
   if (aop->freed)
     goto dealloc;
 

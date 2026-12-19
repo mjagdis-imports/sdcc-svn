@@ -8,6 +8,8 @@
 	* src/pic16/genarith.c,
 	  src/pic16/glue.c:
 	  Fix bug in _BitInt(64).
+	* src/pic16/gen.c:
+	  Fix dynamic_rtype for PIC16.
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
