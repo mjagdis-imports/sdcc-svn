@@ -1170,6 +1170,16 @@ pic16_freeAsmop (operand * op, asmop * aaop, iCode * ic, bool pop)
   if (!aop)
     return;
 
+  /* If this operand shares its asmop with the ic result (e.g. the
+     PLUS in "i += *p" for stack-resident i, where the result is i
+     itself and aopOp reuses the left operand's AOP_STA), freeing the
+     left operand here would restore the saved temporary registers
+     over the result computed into them and mark the shared asmop
+     freed, skipping the result's store to its stack slot in
+     pic16_freeAsmop(IC_RESULT).  Defer to the result free. */
+  if (op && IC_RESULT (ic) && op != IC_RESULT (ic) && AOP (IC_RESULT (ic)) == aop)
+    return;
+
   if (aop->freed)
     goto dealloc;
 
@@ -2487,6 +2497,20 @@ pic16_toBoolean (operand * oper)
 
   /* Load the MSB first, because for floating-point types, we need to mask off
    * the sign bit so -0 becomes false. */
+  if (pic16_isLitOp (oper))
+    {
+      /* operand is an immediate (e.g. a rematerialized &array[i]); it cannot
+         be used as a file operand, so load its bytes with MOVLW instead */
+      pic16_mov2w (AOP (oper), size);
+      if (IS_FLOAT (operandType (oper)))
+        pic16_emitpcode (POC_ANDLW, pic16_popGetLit (0x7F));
+      while (size)
+        {
+          --size;
+          pic16_emitpcode (POC_IORLW, pic16_popGet (AOP (oper), size));
+        }
+      return;
+    }
   pic16_emitpcode (POC_MOVFW, pic16_popGet (AOP (oper), size));
   if (IS_FLOAT (operandType (oper)))
     pic16_emitpcode (POC_ANDLW, pic16_popGetLit (0x7F));
@@ -4317,6 +4341,7 @@ genMult (iCode * ic)
   assert (0);
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (result, NULL, ic, TRUE);
@@ -4779,6 +4804,7 @@ genDiv (iCode * ic)
   /* should have been converted to function call */
   assert (0);
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (result, NULL, ic, TRUE);
@@ -6004,6 +6030,7 @@ genCmpEq (iCode * ic, iCode * ifx)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (result, NULL, ic, TRUE);
@@ -6853,6 +6880,7 @@ genOr (iCode * ic, iCode * ifx)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (result, NULL, ic, TRUE);
@@ -7232,6 +7260,7 @@ genXor (iCode * ic, iCode * ifx)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (right, NULL, ic, (RESULTONSTACK (ic) ? FALSE : TRUE));
   pic16_freeAsmop (result, NULL, ic, TRUE);
@@ -8559,6 +8588,81 @@ genlshFour (operand * result, operand * left, int shCount)
 }
 
 /*-----------------------------------------------------------------*/
+/* genShiftLeftLiteralGeneric - left shift by known count for      */
+/* sizes not covered by genlshOne/Two/Four (e.g. 3 bytes)          */
+/*-----------------------------------------------------------------*/
+static void
+genShiftLeftLiteralGeneric (operand *left, operand *result, int shCount)
+{
+  int size = pic16_getDataSize (result);
+  int byteShift = shCount / 8;
+  int bitShift = shCount % 8;
+  int i, j;
+
+  for (i = size - 1; i >= 0; i--)
+    {
+      if (i >= byteShift && i - byteShift < AOP_SIZE (left))
+        movLeft2Result (left, i - byteShift, result, i);
+      else
+        pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), i));
+    }
+
+  for (j = 0; j < bitShift; j++)
+    {
+      emitCLRC;
+      for (i = 0; i < size; i++)
+        pic16_emitpcode (POC_RLCF, pic16_popGet (AOP (result), i));
+    }
+}
+
+/*-----------------------------------------------------------------*/
+/* genShiftRightLiteralGeneric - right shift by known count for    */
+/* sizes not covered by genrshOne/Two/Four (e.g. 3 bytes)          */
+/*-----------------------------------------------------------------*/
+static void
+genShiftRightLiteralGeneric (operand *left, operand *result, int shCount, int sign)
+{
+  int size = pic16_getDataSize (result);
+  int byteShift = shCount / 8;
+  int bitShift = shCount % 8;
+  int i, j;
+
+  for (i = 0; i < size; i++)
+    {
+      if (i + byteShift < AOP_SIZE (left))
+        movLeft2Result (left, i + byteShift, result, i);
+      else
+        pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), i));
+    }
+
+  if (byteShift && sign)
+    {
+      /* fill shifted-out top bytes with the sign bit of left
+         (bit 7 of its top byte; for _BitInt the sign-extension
+         invariant makes this equal to the sign bit) */
+      pic16_emitpcode (POC_MOVLW, pic16_popGetLit (0x00));
+      pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popGet (AOP (left), AOP_SIZE (left) - 1), 7));
+      pic16_emitpcode (POC_MOVLW, pic16_popGetLit (0xFF));
+      for (i = size - byteShift; i < size; i++)
+        pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), i));
+    }
+
+  for (j = 0; j < bitShift; j++)
+    {
+      if (sign)
+        {
+          emitCLRC;
+          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popGet (AOP (result), size - 1), 7));
+          emitSETC;
+        }
+      else
+        emitCLRC;
+      for (i = size - 1; i >= 0; i--)
+        pic16_emitpcode (POC_RRCF, pic16_popGet (AOP (result), i));
+    }
+}
+
+/*-----------------------------------------------------------------*/
 /* genLeftShiftLiteral - left shifting by known count              */
 /*-----------------------------------------------------------------*/
 void
@@ -8569,7 +8673,6 @@ pic16_genLeftShiftLiteral (operand * left, operand * right, operand * result, iC
 
   FENTRY;
   DEBUGpic16_emitcode ("; ***", "shCount:%d", shCount);
-  pic16_freeAsmop (right, NULL, ic, TRUE);
 
   pic16_aopOp (left, ic, FALSE);
   pic16_aopOp (result, ic, TRUE);
@@ -8601,22 +8704,18 @@ pic16_genLeftShiftLiteral (operand * left, operand * right, operand * result, iC
           break;
 
         case 2:
-        case 3:
           genlshTwo (result, left, shCount);
           break;
 
         case 4:
           genlshFour (result, left, shCount);
           break;
-        case 8:
         default:
-          pic16_emitcode ("; ", "UNIMPLEMENTED left shift from value of size %d to result of size %d", getSize(operandType(left)), size);
-          fprintf (stderr, "UNIMPLEMENTED left shift from value of size %d to result of size %d\n", getSize(operandType(left)), size);
+          /* sizes 3, 5, 6, 7, 8 (genlshTwo only handles 2 bytes) */
+          genShiftLeftLiteralGeneric (left, result, shCount);
           break;
         }
     }
-  pic16_freeAsmop (left, NULL, ic, TRUE);
-  pic16_freeAsmop (result, NULL, ic, TRUE);
 }
 
 /*-----------------------------------------------------------------*
@@ -8841,8 +8940,6 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
   int shCount = abs ((int) ulFromVal (AOP (right)->aopu.aop_lit));
   int lsize, res_size;
 
-  pic16_freeAsmop (right, NULL, ic, TRUE);
-
   pic16_aopOp (left, ic, FALSE);
   pic16_aopOp (result, ic, TRUE);
 
@@ -8908,16 +9005,13 @@ genRightShiftLiteral (operand * left, operand * right, operand * result, iCode *
         case 4:
           genrshFour (result, left, shCount, sign);
           break;
-        case 8:
         default:
-          pic16_emitcode ("; ", "UNIMPLEMENTED right shift from value of size %d to result of size %d", getSize(operandType(left)), res_size);
-          fprintf (stderr, "UNIMPLEMENTED right shift from value of size %d to result of size %d\n", getSize(operandType(left)), res_size);
+          /* sizes 3, 5, 6, 7, 8 */
+          genShiftRightLiteralGeneric (left, result, shCount, sign);
           break;
         }
     }
 
-  pic16_freeAsmop (left, NULL, ic, TRUE);
-  pic16_freeAsmop (result, NULL, ic, TRUE);
 }
 
 /*-----------------------------------------------------------------*/
@@ -9111,7 +9205,51 @@ genGenericShift (iCode * ic, int isShiftLeft)
   pic16_emitpLabel (label_complete->key);
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (right, NULL, ic, TRUE);
+  pic16_freeAsmop (left, NULL, ic, TRUE);
+  pic16_freeAsmop (result, NULL, ic, TRUE);
+}
+
+/*-----------------------------------------------------------------*/
+/* genRotBitInt - rotate a _BitInt whose width is not a multiple   */
+/* of 8.  Rotating through carry over whole bytes (genRLC/genRRC)  */
+/* would pull padding bits into the value, so rotate by single     */
+/* bits over exactly lbits bits instead.                           */
+/*-----------------------------------------------------------------*/
+static void
+genRotBitInt (iCode *ic)
+{
+  operand *left = IC_LEFT (ic);
+  operand *right = IC_RIGHT (ic);
+  operand *result = IC_RESULT (ic);
+  unsigned int lbits = bitsForType (operandType (left));
+  unsigned int k = IS_OP_LITERAL (right) ? (unsigned int)(operandLitValueUll (right) % lbits) : 0;
+  unsigned int iter;
+  int size, i;
+
+  pic16_aopOp (left, ic, FALSE);
+  pic16_aopOp (result, ic, TRUE);
+  size = AOP_SIZE (result);
+
+  for (i = 0; i < size; i++)
+    {
+      if (i < AOP_SIZE (left))
+        pic16_mov2f (AOP (result), AOP (left), i);
+      else
+        pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), i));
+    }
+
+  for (iter = 0; iter < k; iter++)
+    {
+      emitCLRC;
+      pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popGet (AOP (result), size - 1), (lbits - 1) % 8));
+      emitSETC;
+      for (i = 0; i < size; i++)
+        pic16_emitpcode (POC_RLCF, pic16_popGet (AOP (result), i));
+    }
+
+  pic16_maskBitIntTop (result, operandType (result));
   pic16_freeAsmop (left, NULL, ic, TRUE);
   pic16_freeAsmop (result, NULL, ic, TRUE);
 }
@@ -9125,7 +9263,9 @@ genRot (iCode *ic)
   operand *left = IC_LEFT (ic);
   operand *right = IC_RIGHT (ic);
   unsigned int lbits = bitsForType (operandType (left));
-  if (IS_OP_LITERAL (right) && operandLitValueUll (right) % lbits == 1)
+  if (lbits % 8)
+    genRotBitInt (ic);
+  else if (IS_OP_LITERAL (right) && operandLitValueUll (right) % lbits == 1)
     genRLC (ic);
   else if (IS_OP_LITERAL (right) && operandLitValueUll (right) % lbits ==  lbits - 1)
     genRRC (ic);
@@ -9281,7 +9421,7 @@ pic16_derefPtr (operand * ptr, int p_type, int doWrite, int *fsr0_setup)
 /* first byte (and passed doWrite != 0 written back there).        */
 /*-----------------------------------------------------------------*/
 static void
-genUnpackDerefByte (operand *left, int ptype, int *fsr0_setup)
+genUnpackDerefByte (operand *left, int ptype, int *fsr0_setup, int *tblptr_setup)
 {
   int dtype = DCL_TYPE (operandType (left));
 
@@ -9297,9 +9437,27 @@ genUnpackDerefByte (operand *left, int ptype, int *fsr0_setup)
         }
       pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_postinc0));
     }
+  else if (dtype == CPOINTER)
+    {
+      /* Load TBLPTR once (pic16_derefPtr does this and reads via
+         TBLRD*+); subsequent bytes must not reload TBLPTR from the
+         pointer operand: its registers may alias the result
+         registers written from the earlier bytes.  TBLRD*+ has
+         already advanced TBLPTR to the next byte. */
+      if (!*tblptr_setup)
+        {
+          pic16_derefPtr (left, ptype, 0, NULL);
+          *tblptr_setup = 1;
+    }
   else
     {
-      /* generic/const pointers reload from the pointer operand on
+          pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
+          pic16_emitpcode (POC_MOVFW, pic16_popCopyReg (&pic16_pc_tablat));
+        }
+    }
+  else
+    {
+      /* generic pointers reload from the pointer operand on
          every derefPtr call; cannot advance here (pre-existing
          limitation for multi-byte bitfields through such pointers) */
       pic16_derefPtr (left, ptype, 0, NULL);
@@ -9315,6 +9473,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
 //  int shCnt;
   int offset = 0;               /* result byte offset */
   int fsr0_setup = 0;           /* FSR0 already loaded with left pointer */
+  int tblptr_setup = 0;         /* TBLPTR already loaded with left pointer */
 //  int rsize;                    /* result size */
   int rlen = 0;                 /* remaining bitfield length */
   unsigned blen;                /* bitfield length */
@@ -9357,9 +9516,11 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
           pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_indf0), bstr));
         }
 
-      if (SPEC_USIGN (OP_SYM_ETYPE (left)))
+      if (SPEC_USIGN (OP_SYM_ETYPE (left)) || IS_BOOLEAN (OP_SYM_ETYPE (left)))
         {
-          /* unsigned bitfields result in either 0 or 1 */
+          /* unsigned (and bool) bitfields result in either 0 or 1;
+             a bool unpacked as 0/-1 would leak 0xff into arithmetic
+             uses such as (g.n = (g.b1 = 6)) */
           pic16_emitpcode (POC_INCF, op);
         }
       else
@@ -9398,12 +9559,16 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
          pic16_emitpcode(POC_ANDLW, pic16_popGetLit(((unsigned char) -1)>>(8 - SPEC_BLEN(etype))));
        */
 
-      /* extend signed bitfields to 8 bits */
-      if (!SPEC_USIGN (OP_SYM_ETYPE (left)) && (bstr + blen < 8))
+      /* extend signed bitfields to 8 bits (bool bitfields are
+         unsigned: value 0 or 1, never sign-extended).  After the
+         shift and mask above the sign bit sits at bit blen-1.
+         Fields ending exactly at bit 7 of the source byte
+         (bstr + blen == 8) need the extension as well. */
+      if (!SPEC_USIGN (OP_SYM_ETYPE (left)) && !IS_BOOLEAN (OP_SYM_ETYPE (left)) && (bstr + blen <= 8))
         {
           assert (blen + bstr > 0);
-          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), bstr + blen - 1));
-          pic16_emitpcode (POC_IORLW, pic16_popGetLit (0xFF << (bstr + blen)));
+          pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), blen - 1));
+          pic16_emitpcode (POC_IORLW, pic16_popGetLit (0xFF << blen));
         }
 
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
@@ -9419,7 +9584,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
           pic16_mov2w (AOP (left), offset);       // access symbol directly
       else
-          genUnpackDerefByte (left, ptype, &fsr0_setup);
+          genUnpackDerefByte (left, ptype, &fsr0_setup, &tblptr_setup);
 
 
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offset));
@@ -9432,7 +9597,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
       if (!IS_PTR (operandType (left)) || IS_DIRECT (left))
           pic16_mov2w (AOP (left), offset);       // access symbol directly
       else
-          genUnpackDerefByte (left, ptype, &fsr0_setup);
+          genUnpackDerefByte (left, ptype, &fsr0_setup, &tblptr_setup);
 
       pic16_emitpcode (POC_ANDLW, pic16_popGetLit ((((unsigned char) - 1) >> (8 - rlen ))));
 
@@ -9450,6 +9615,7 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
   pic16_addSign (result, offset, !SPEC_USIGN (etype) && !IS_BOOLEAN (etype));
 
  finish:
+  pic16_maskBitIntTop (result, operandType (result));
   return;
 }
 
@@ -9502,6 +9668,7 @@ genDataPointerGet (operand * left, operand * result, iCode * ic)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (result, NULL, ic, TRUE);
 }
 
@@ -9705,6 +9872,7 @@ genGenPointerGet (operand * left, operand * result, iCode * ic)
     pic16_loadFromReturn (result, resultOffs+3, pic16_popCopyReg (&pic16_pc_tablat));
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, TRUE);
   pic16_freeAsmop (result, NULL, ic, TRUE);
 }
@@ -9764,6 +9932,7 @@ genConstPointerGet (operand * left, operand * result, iCode * ic)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (left, NULL, ic, TRUE);
   pic16_freeAsmop (result, NULL, ic, TRUE);
 }
@@ -10490,6 +10659,7 @@ genAddrOf (iCode * ic)
 
   pic16_freeAsmop (left, NULL, ic, FALSE);
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (result, NULL, ic, TRUE);
 }
 
@@ -10599,7 +10769,8 @@ genAssign (iCode * ic)
                   else if (PIC_IS_DATA_PTR (rtype))
                     {
                       //fprintf (stderr, "%s:%u: INFO: `(generic*)(literal __data*)'\n", ic->filename, ic->lineno);
-                      lit = (lit & 0x00ffff) | (GPTR_TAG_DATA << 16);
+                      /* null gets the canonical generic NULL tag (0) */
+                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
                     }
                   else if (!IS_PTR (rtype) || IS_GENPTR (rtype))
                     {
@@ -10609,7 +10780,8 @@ genAssign (iCode * ic)
                     {
                       fprintf (stderr, "%s:%u: WARNING: `(generic*)literal' -- assuming __data space\n", ic->filename,
                                ic->lineno);
-                      lit = (lit & 0x00ffff) | (GPTR_TAG_DATA << 16);
+                      /* null gets the canonical generic NULL tag (0) */
+                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
                     }
                 }
             }
@@ -11025,6 +11197,42 @@ release:
 }
 
 /*-----------------------------------------------------------------*/
+/* pic16_isCodeSpaceSymOp - operand is a variable in code space whose value
+ * is stored in program memory. Such operands get an AOP_PCODE/PO_IMMEDIATE
+ * asmop (holding the symbol's address), just like rematerialized
+ * address-of operands (whose value *is* that address), so the immediate
+ * shortcuts based on pic16_isLitOp() must not be used for them: their
+ * contents have to be loaded with TBLRD first. */
+bool
+pic16_isCodeSpaceSymOp (operand * op)
+{
+  return IS_TRUE_SYMOP (op) && OP_SYMBOL (op) && !IS_FUNC (OP_SYMBOL (op)->type)
+    && (AOP_TYPE (op) == AOP_PCODE)
+    && AOP (op)->aopu.pcop->type == PO_IMMEDIATE
+    && IN_CODESPACE (SPEC_OCLS (OP_SYM_ETYPE (op)));
+}
+
+/* pic16_loadCodeSpaceSymOp - load count bytes starting at op (a code-space
+ * variable, see pic16_isCodeSpaceSymOp()) into resultAop at resOfs */
+void
+pic16_loadCodeSpaceSymOp (operand * op, asmop * resultAop, int resOfs, int count)
+{
+  int i;
+
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 0));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 1));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 2));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
+
+  for (i = 0; i < count; i++)
+    {
+      pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
+      pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popCopyReg (&pic16_pc_tablat), pic16_popGet (resultAop, resOfs + i)));
+    }
+}
+
 /* genCast - gen code for casting                                  */
 /*-----------------------------------------------------------------*/
 static void
@@ -11140,6 +11348,13 @@ genCast (iCode * ic)
       DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
 
       max = size;
+      if (pic16_isCodeSpaceSymOp (right))
+        {
+          /* right is a variable in code space: load its contents instead
+             of using its address as an immediate value */
+          pic16_loadCodeSpaceSymOp (right, AOP (result), 0, max);
+        }
+      else
       while (size--)
         {
           pic16_mov2w (AOP (right), size);
@@ -11183,7 +11398,20 @@ genCast (iCode * ic)
           /* zero-extend address... */
           for (size = max; size < AOP_SIZE (result) - 1; size++)
             pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), size));
-          /* ...and add tag */
+          /* ...and add tag.  A data-space null pointer gets tag 0,
+             matching the canonical generic NULL representation, so
+             that e.g. a null __data * returned by malloc() compares
+             equal to NULL. */
+          if (tag == GPTR_TAG_DATA)
+            {
+              pic16_mov2w (AOP (result), 0);
+              pic16_emitpcode (POC_IORFW, pic16_popGet (AOP (result), 1));
+              pic16_emitpcode (POC_MOVLW, pic16_popGetLit (0));
+              emitSKPZ; /* skip MOVLW tag if the address is zero */
+              pic16_emitpcode (POC_MOVLW, pic16_popGetLit (tag));
+              pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), AOP_SIZE (result) - 1));
+            }
+          else
           pic16_movLit2f (pic16_popGet (AOP (result), AOP_SIZE (result) - 1), tag);
         }
       else if (IS_CODEPTR (restype) && AOP_SIZE (result) > max)
@@ -11228,6 +11456,14 @@ genCast (iCode * ic)
 
       if ((AOP_TYPE (right) == AOP_PCODE) && AOP (right)->aopu.pcop->type == PO_IMMEDIATE)
             {
+          if (pic16_isCodeSpaceSymOp (right))
+            {
+              /* right is a variable in code space: load its contents
+                 instead of using its address as an immediate value */
+              pic16_loadCodeSpaceSymOp (right, AOP (result), 0, AOP_SIZE (result));
+            }
+          else
+            {
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 0));
           pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
 
@@ -11239,6 +11475,7 @@ genCast (iCode * ic)
             {
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
+                }
             }
         }
       else
@@ -11435,6 +11672,7 @@ genCast (iCode * ic)
     }
 
 release:
+  pic16_maskBitIntTop (IC_RESULT (ic), operandType (IC_RESULT (ic)));
   pic16_freeAsmop (right, NULL, ic, TRUE);
   pic16_freeAsmop (result, NULL, ic, TRUE);
 

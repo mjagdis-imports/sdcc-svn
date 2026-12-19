@@ -14349,7 +14349,7 @@ genOr (const iCode * ic, iCode * ifx)
           i = end;
           continue;
         }
-      else if (aopIsLitVal (left->aop, i, 1, 0xff) || aopIsLitVal (right->aop, i, 1, 0xff))
+      else if ((aopIsLitVal (left->aop, i, 1, 0xff) || aopIsLitVal (right->aop, i, 1, 0xff)) && !pushed_a)
         {
           int end;
           for(end = i; end < size && (aopIsLitVal (left->aop, end, 1, 0xff) || aopIsLitVal (right->aop, end, 1, 0xff)); end++);
