@@ -7,6 +7,9 @@
 	  Enable passing test for pdk15.
 	* support/regression/MakeList:
 	  Revert enabling of malloc test for pdk targets - these devices still don't have enough memory.
+	* src/hc08/gen.c,
+	  support/regression/tests/bug-4375.c:
+	  Fix bug #4375.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
