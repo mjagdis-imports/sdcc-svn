@@ -41,8 +41,8 @@ EXTRAS = $(PORT_CASES_DIR)/testfwk$(OBJEXT) $(PORT_CASES_DIR)/support$(OBJEXT)
 include $(srcdir)/fwk/lib/spec.mk
 
 # Rule to link into .cod
-%$(BINEXT): %$(OBJEXT) $(EXTRAS)
-	$(SDCC) $(SDCCFLAGS) $(LINKFLAGS) $(EXTRAS) $< -o $@
+%$(BINEXT): %$(OBJEXT) $(EXTRAS) $(FWKLIB)
+	$(SDCC) $(SDCCFLAGS) $(LINKFLAGS) $(EXTRAS) $(FWKLIB) $< -o $@
 
 %$(OBJEXT): %.c
 	$(SDCC) $(SDCCFLAGS) -c $< -o $@
