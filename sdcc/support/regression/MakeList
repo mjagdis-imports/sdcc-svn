@@ -141,6 +141,7 @@ EXCLUDE_ARCH_pdk += \
 	tst_bug-4309 \
 	tst_bug-4313 \
 	tst_lonesha256 \
+	tst_malloc \
 	tst_sha3-256 \
 	tst_sieve \
 	tst_switch-case-span \

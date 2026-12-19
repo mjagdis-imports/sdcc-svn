@@ -5,6 +5,8 @@
 	  Fix bug #4366, via patch by IvanTheGeek.
 	* support/regression/tests/bug-3641.c:
 	  Enable passing test for pdk15.
+	* support/regression/MakeList:
+	  Revert enabling of malloc test for pdk targets - these devices still don't have enough memory.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
