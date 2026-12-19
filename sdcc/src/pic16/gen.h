@@ -165,6 +165,7 @@ void pic16_genPlus (iCode *ic);
 bool pic16_genMinusDec (iCode *ic);
 void pic16_addSign(operand *result, int offset, int sign);
 void pic16_genMinusBits (iCode *ic);
+void pic16_maskBitIntTop (operand *result, sym_link *type);
 void pic16_genMinus (iCode *ic);
 void pic16_genLeftShiftLiteral (operand *left, operand *right, operand *result, iCode *ic);
 
@@ -199,6 +200,8 @@ void pic16_mov2f(asmop *dst, asmop *src, int offset);
 
 bool pic16_isLitOp(operand *op);
 bool pic16_isLitAop(asmop *aop);
+bool pic16_isCodeSpaceSymOp(operand *op);
+void pic16_loadCodeSpaceSymOp(operand *op, asmop *resultAop, int resOfs, int count);
 
 void dumpiCode(iCode *lic);
 

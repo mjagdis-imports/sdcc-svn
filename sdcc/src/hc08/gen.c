@@ -563,6 +563,7 @@ adjustStack (int n)
             {
               emitcode ("pulh", "");      /* 1 byte,  3 cycles */
               regalloc_dry_run_cost++;
+              hc08_dirtyReg (hc08_reg_h, false);
             }
           else
             {
