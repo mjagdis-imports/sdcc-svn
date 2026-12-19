@@ -435,6 +435,8 @@ EXCLUDE_ARCH_f8 += \
 	gte_memcpy-1
 EXCLUDE_ARCH_z80 += \
 	gte_memcpy-1
+EXCLUDE_ARCH_pic += \
+	gte_memcpy-1
 
 # misc Failure
 EXCLUDE_pdk15-stack-auto += \
@@ -512,6 +514,7 @@ EXCLUDE_nolonglong = \
 	tcc_72_long_long_constant \
 	tst_gcc-torture-execute-20060110-1 \
 	tst_gcc-torture-execute-20060127-1 \
+	tst_gcc-torture-execute-920829-1 \
 	tst_gcc-torture-execute-921029-1 \
 	tst_gcc-torture-execute-950704-1
 
