@@ -117,6 +117,7 @@ PORT_LIBC = \
   memset \
   memset_explicit \
   printf \
+  putchar \
   puts \
   qsort \
   rand \

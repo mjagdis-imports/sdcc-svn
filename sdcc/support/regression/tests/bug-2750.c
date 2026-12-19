@@ -18,7 +18,7 @@ typedef struct
   unsigned LATC7                : 1;
   } LATCbits_t;
 
-#if defined(__SDCC_pic14) // pic14: LATCbits may actually exist in the device
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16) // pic14/pic16: LATCbits may actually exist in the device
 #  define LATCbits fake_LATCbits
 #endif
 

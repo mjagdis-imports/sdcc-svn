@@ -1,5 +1,95 @@
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/SDCCicode.c (geniCodeDivision): Build the signed power-of-two
+	  division bias at the operand's width.  Computing it as a host int
+	  overflowed for shift counts >= 32, and hosts that mask the shift
+	  count (e.g. x86) then used a wrong bias (bug #4332).
+	* support/regression/tests/bug-4332.c: New test.
+
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/sdbinutils/bfd/Makefile.am,
+	  support/sdbinutils/bfd/Makefile.in:
+	  Fix bug #4366, via patch by IvanTheGeek.
+	* support/regression/tests/bug-3641.c:
+	  Enable passing test for pdk15.
+	* support/regression/MakeList:
+	  Revert enabling of malloc test for pdk targets - these devices still don't have enough memory.
+	* src/hc08/gen.c,
+	  support/regression/tests/bug-4375.c:
+	  Fix bug #4375.
+	* support/regression/MakeList:
+	  Enable passing tests for test-s08-stack-auto target.
+
+2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c,
+	  src/pic16/main.c:
+	  Implement _BitInt for PIC16.
+	* src/pic16/genarith.c,
+	  src/pic16/glue.c:
+	  Fix bug in _BitInt(64).
+	* src/pic16/gen.c:
+	  Fix dynamic_rtype for PIC16.
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c:
+	  Fix bug-2568, bug-2859, gcc-torture-execute-20010711-1 and gcc-torture-execute-strlen-4 regression failures.
+	* src/pic16/glue.c:
+	  Remove SET_IMPLICIT hack.
+	* support/regression/MakeList,
+	  support/regression/tests/gcc-torture-execute-920829-1.c:
+	  Enable gcc-torture-execute-920829-1 for PIC16.
+	* support/regression/tests/bug-2750.c,
+	  support/regression/tests/bug-4013.c,
+	  support/regression/tests/bug1750318.c:
+	  Make tests pass on PIC16.
+	* src/pic16/gen.c:
+	  Fix bug-1981238 and far_rabbit_fields regression failures.
+
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/serpent.c.in:
+	  Enable passing test for f8.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4312.c:
+	  Fix bug #4312.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/stm8/gen.c,
+	  src/stm8/ralloc2.cc,
+	  support/regression/tests/bug-4367.c:
+	  Fix bug #4367.
+	* support/regression/Makefile.in:
+	  Fix a race condition in regression testing.
+	* support/regression/cases/HTMLgen.py:
+	  Fix a leftover Python2-ism.
+
+2026-12-18 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c:
+	  Fix bool-bitfield regression failures.
+	* src/pic16/glue.c,
+	  src/pic16/device.c:
+	  Fix several string initialization issues.  
+	* support/regression/MakeList:
+	  Disable tests too big for PIC16.
+	* support/regression/ports/pic14/spec.mk,
+	  support/regression/ports/pic16/spec.mk:
+	  Cleanup PIC test specs.
+	* device/lib/pic16/Makefile.in,
+	  support/regression/ports/pic14/spec.mk,
+	  support/regression/ports/pic16/spec.mk:
+	  Fix sprintf regression tests.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* support/regression/tests/bug-4349.c:
 	  Retain a subset of compound-literal regression checks on PDK13, PDK14 and PDK15
 	  with --stack-auto to fit their memory limits.
