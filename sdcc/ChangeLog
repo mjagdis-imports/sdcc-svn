@@ -1,3 +1,9 @@
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/sdbinutils/bfd/Makefile.am,
+	  support/sdbinutils/bfd/Makefile.in:
+	  Fix bug #4366, via patch by IvanTheGeek.
+
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c,
