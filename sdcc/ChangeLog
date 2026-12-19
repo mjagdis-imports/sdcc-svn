@@ -32,6 +32,17 @@
 	  support/regression/tests/bug-4312.c:
 	  Fix bug #4312.
 
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/stm8/gen.c,
+	  src/stm8/ralloc2.cc,
+	  support/regression/tests/bug-4367.c:
+	  Fix bug #4367.
+	* support/regression/Makefile.in:
+	  Fix a race condition in regression testing.
+	* support/regression/cases/HTMLgen.py:
+	  Fix a leftover Python2-ism.
+
 2026-12-18 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c:
