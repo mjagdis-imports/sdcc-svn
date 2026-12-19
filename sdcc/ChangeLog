@@ -1,17 +1,22 @@
-2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/pcode.c
+	  Fix bug #4234. Patch by zeynelsagcan.
+
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
 	  support/regression/tests/blake2s.c:
 	  Fix bug #3915 (an issue in an optimisation in z80 codegen for ^).
 
-2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCicode.c (operandOperation): Fold GETABIT, GETBYTE and
 	  GETWORD at the full operand width instead of truncating to 32
 	  bits; narrow the FIXME to the remaining ROT case.
 	* support/regression/tests/bug-4332.c: Add cases for them.
 
-2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCicode.c (operandOperation): Fold '/' and '%' through
 	  valDiv and valMod at the full operand width.  The previous code
@@ -22,7 +27,7 @@
 	  cases; check the ticket's expressions in folded form as well,
 	  covering the pic14 and pdk targets.
 
-2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCicode.c (geniCodeDivision): Build the signed power-of-two
 	  division bias at the operand's width.  Computing it as a host int
