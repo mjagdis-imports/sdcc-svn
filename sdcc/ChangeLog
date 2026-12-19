@@ -1,3 +1,8 @@
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/serpent.c.in:
+	  Enable passing test for f8.
+
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
