@@ -16,6 +16,10 @@
 	* support/regression/ports/pic14/spec.mk,
 	  support/regression/ports/pic16/spec.mk:
 	  Cleanup PIC test specs.
+	* device/lib/pic16/Makefile.in,
+	  support/regression/ports/pic14/spec.mk,
+	  support/regression/ports/pic16/spec.mk:
+	  Fix sprintf regression tests.
 
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
