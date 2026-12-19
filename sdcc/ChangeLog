@@ -1,3 +1,11 @@
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCicode.c (geniCodeDivision): Build the signed power-of-two
+	  division bias at the operand's width.  Computing it as a host int
+	  overflowed for shift counts >= 32, and hosts that mask the shift
+	  count (e.g. x86) then used a wrong bias (bug #4332).
+	* support/regression/tests/bug-4332.c: New test.
+
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/sdbinutils/bfd/Makefile.am,

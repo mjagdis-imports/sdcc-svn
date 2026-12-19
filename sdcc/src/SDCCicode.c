@@ -2338,6 +2338,7 @@ geniCodeDivision (operand *left, operand *right, RESULT_TYPE resultType, bool pt
     {
       operand *tmp;
       symbol *label = newiTempLabel (NULL);
+      TYPE_TARGET_ULONGLONG ubias = (1ull << p2) - 1;
 
       tmp = newiTempOperand (ltype, 0);
       geniCodeAssign (tmp, left, 0, 0);
@@ -2345,7 +2346,7 @@ geniCodeDivision (operand *left, operand *right, RESULT_TYPE resultType, bool pt
       ic = newiCodeCondition (geniCodeLogic (tmp, operandFromLit (0), '<', 0), 0, label);
       ADDTOCHAIN (ic);
 
-      geniCodeAssign (tmp, geniCodeAdd (tmp, operandFromLit ((1 << p2) - 1), 0, 0), 0, 0);
+      geniCodeAssign (tmp, geniCodeAdd (tmp, operandFromValue (valCastLiteral (ltype, (double) ubias, ubias), false), 0, 0), 0, 0);
       geniCodeLabel (label);
       return (geniCodeCast (resType, geniCodeRightShift (tmp, operandFromLit (p2)), true));
     }
