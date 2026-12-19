@@ -165,6 +165,7 @@ void pic16_genPlus (iCode *ic);
 bool pic16_genMinusDec (iCode *ic);
 void pic16_addSign(operand *result, int offset, int sign);
 void pic16_genMinusBits (iCode *ic);
+void pic16_maskBitIntTop (operand *result, sym_link *type);
 void pic16_genMinus (iCode *ic);
 void pic16_genLeftShiftLiteral (operand *left, operand *right, operand *result, iCode *ic);
 

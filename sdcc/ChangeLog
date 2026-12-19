@@ -1,3 +1,11 @@
+2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c,
+	  src/pic16/main.c:
+	  Implement _BitInt for PIC16.
+
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/serpent.c.in:
