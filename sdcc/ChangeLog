@@ -10,10 +10,6 @@
 	* src/hc08/gen.c,
 	  support/regression/tests/bug-4375.c:
 	  Fix bug #4375.
-	* support/regression/tests/bug-2750.c,
-	  support/regression/tests/bug-4013.c,
-	  support/regression/tests/bug1750318.c:
-	  Make tests pass on PIC16.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
@@ -36,6 +32,12 @@
 	* support/regression/MakeList,
 	  support/regression/tests/gcc-torture-execute-920829-1.c:
 	  Enable gcc-torture-execute-920829-1 for PIC16.
+	* support/regression/tests/bug-2750.c,
+	  support/regression/tests/bug-4013.c,
+	  support/regression/tests/bug1750318.c:
+	  Make tests pass on PIC16.
+	* src/pic16/gen.c:
+	  Fix bug-1981238 and far_rabbit_fields regression failures.
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 

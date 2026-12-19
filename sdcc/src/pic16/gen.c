@@ -9561,8 +9561,10 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
 
       /* extend signed bitfields to 8 bits (bool bitfields are
          unsigned: value 0 or 1, never sign-extended).  After the
-         shift and mask above the sign bit sits at bit blen-1. */
-      if (!SPEC_USIGN (OP_SYM_ETYPE (left)) && !IS_BOOLEAN (OP_SYM_ETYPE (left)) && (bstr + blen < 8))
+         shift and mask above the sign bit sits at bit blen-1.
+         Fields ending exactly at bit 7 of the source byte
+         (bstr + blen == 8) need the extension as well. */
+      if (!SPEC_USIGN (OP_SYM_ETYPE (left)) && !IS_BOOLEAN (OP_SYM_ETYPE (left)) && (bstr + blen <= 8))
         {
           assert (blen + bstr > 0);
           pic16_emitpcode (POC_BTFSC, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_wreg), blen - 1));
