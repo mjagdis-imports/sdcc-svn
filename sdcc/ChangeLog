@@ -1,5 +1,23 @@
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/SDCCicode.c (operandOperation): Fold GETABIT, GETBYTE and
+	  GETWORD at the full operand width instead of truncating to 32
+	  bits; narrow the FIXME to the remaining ROT case.
+	* support/regression/tests/bug-4332.c: Add cases for them.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCicode.c (operandOperation): Fold '/' and '%' through
+	  valDiv and valMod at the full operand width.  The previous code
+	  truncated signed operands to 32 bits, so long long expressions
+	  folded to wrong values once CSE had made both operands literal
+	  (bug #4332).
+	* support/regression/tests/bug-4332.c: Add the fmod and fdiv
+	  cases; check the ticket's expressions in folded form as well,
+	  covering the pic14 and pdk targets.
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/SDCCicode.c (geniCodeDivision): Build the signed power-of-two
 	  division bias at the operand's width.  Computing it as a host int
 	  overflowed for shift counts >= 32, and hosts that mask the shift
