@@ -2497,6 +2497,20 @@ pic16_toBoolean (operand * oper)
 
   /* Load the MSB first, because for floating-point types, we need to mask off
    * the sign bit so -0 becomes false. */
+  if (pic16_isLitOp (oper))
+    {
+      /* operand is an immediate (e.g. a rematerialized &array[i]); it cannot
+         be used as a file operand, so load its bytes with MOVLW instead */
+      pic16_mov2w (AOP (oper), size);
+      if (IS_FLOAT (operandType (oper)))
+        pic16_emitpcode (POC_ANDLW, pic16_popGetLit (0x7F));
+      while (size)
+        {
+          --size;
+          pic16_emitpcode (POC_IORLW, pic16_popGet (AOP (oper), size));
+        }
+      return;
+    }
   pic16_emitpcode (POC_MOVFW, pic16_popGet (AOP (oper), size));
   if (IS_FLOAT (operandType (oper)))
     pic16_emitpcode (POC_ANDLW, pic16_popGetLit (0x7F));
@@ -10753,7 +10767,8 @@ genAssign (iCode * ic)
                   else if (PIC_IS_DATA_PTR (rtype))
                     {
                       //fprintf (stderr, "%s:%u: INFO: `(generic*)(literal __data*)'\n", ic->filename, ic->lineno);
-                      lit = (lit & 0x00ffff) | (GPTR_TAG_DATA << 16);
+                      /* null gets the canonical generic NULL tag (0) */
+                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
                     }
                   else if (!IS_PTR (rtype) || IS_GENPTR (rtype))
                     {
@@ -10763,7 +10778,8 @@ genAssign (iCode * ic)
                     {
                       fprintf (stderr, "%s:%u: WARNING: `(generic*)literal' -- assuming __data space\n", ic->filename,
                                ic->lineno);
-                      lit = (lit & 0x00ffff) | (GPTR_TAG_DATA << 16);
+                      /* null gets the canonical generic NULL tag (0) */
+                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
                     }
                 }
             }
@@ -11179,6 +11195,42 @@ release:
 }
 
 /*-----------------------------------------------------------------*/
+/* pic16_isCodeSpaceSymOp - operand is a variable in code space whose value
+ * is stored in program memory. Such operands get an AOP_PCODE/PO_IMMEDIATE
+ * asmop (holding the symbol's address), just like rematerialized
+ * address-of operands (whose value *is* that address), so the immediate
+ * shortcuts based on pic16_isLitOp() must not be used for them: their
+ * contents have to be loaded with TBLRD first. */
+bool
+pic16_isCodeSpaceSymOp (operand * op)
+{
+  return IS_TRUE_SYMOP (op) && OP_SYMBOL (op) && !IS_FUNC (OP_SYMBOL (op)->type)
+    && (AOP_TYPE (op) == AOP_PCODE)
+    && AOP (op)->aopu.pcop->type == PO_IMMEDIATE
+    && IN_CODESPACE (SPEC_OCLS (OP_SYM_ETYPE (op)));
+}
+
+/* pic16_loadCodeSpaceSymOp - load count bytes starting at op (a code-space
+ * variable, see pic16_isCodeSpaceSymOp()) into resultAop at resOfs */
+void
+pic16_loadCodeSpaceSymOp (operand * op, asmop * resultAop, int resOfs, int count)
+{
+  int i;
+
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 0));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 1));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+  pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 2));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
+
+  for (i = 0; i < count; i++)
+    {
+      pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
+      pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popCopyReg (&pic16_pc_tablat), pic16_popGet (resultAop, resOfs + i)));
+    }
+}
+
 /* genCast - gen code for casting                                  */
 /*-----------------------------------------------------------------*/
 static void
@@ -11294,6 +11346,13 @@ genCast (iCode * ic)
       DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
 
       max = size;
+      if (pic16_isCodeSpaceSymOp (right))
+        {
+          /* right is a variable in code space: load its contents instead
+             of using its address as an immediate value */
+          pic16_loadCodeSpaceSymOp (right, AOP (result), 0, max);
+        }
+      else
       while (size--)
         {
           pic16_mov2w (AOP (right), size);
@@ -11337,7 +11396,20 @@ genCast (iCode * ic)
           /* zero-extend address... */
           for (size = max; size < AOP_SIZE (result) - 1; size++)
             pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), size));
-          /* ...and add tag */
+          /* ...and add tag.  A data-space null pointer gets tag 0,
+             matching the canonical generic NULL representation, so
+             that e.g. a null __data * returned by malloc() compares
+             equal to NULL. */
+          if (tag == GPTR_TAG_DATA)
+            {
+              pic16_mov2w (AOP (result), 0);
+              pic16_emitpcode (POC_IORFW, pic16_popGet (AOP (result), 1));
+              pic16_emitpcode (POC_MOVLW, pic16_popGetLit (0));
+              emitSKPZ; /* skip MOVLW tag if the address is zero */
+              pic16_emitpcode (POC_MOVLW, pic16_popGetLit (tag));
+              pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), AOP_SIZE (result) - 1));
+            }
+          else
           pic16_movLit2f (pic16_popGet (AOP (result), AOP_SIZE (result) - 1), tag);
         }
       else if (IS_CODEPTR (restype) && AOP_SIZE (result) > max)
@@ -11382,6 +11454,14 @@ genCast (iCode * ic)
 
       if ((AOP_TYPE (right) == AOP_PCODE) && AOP (right)->aopu.pcop->type == PO_IMMEDIATE)
             {
+          if (pic16_isCodeSpaceSymOp (right))
+            {
+              /* right is a variable in code space: load its contents
+                 instead of using its address as an immediate value */
+              pic16_loadCodeSpaceSymOp (right, AOP (result), 0, AOP_SIZE (result));
+            }
+          else
+            {
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 0));
           pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
 
@@ -11393,6 +11473,7 @@ genCast (iCode * ic)
             {
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
+                }
             }
         }
       else

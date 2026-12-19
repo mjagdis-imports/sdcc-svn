@@ -200,6 +200,8 @@ void pic16_mov2f(asmop *dst, asmop *src, int offset);
 
 bool pic16_isLitOp(operand *op);
 bool pic16_isLitAop(asmop *aop);
+bool pic16_isCodeSpaceSymOp(operand *op);
+void pic16_loadCodeSpaceSymOp(operand *op, asmop *resultAop, int resOfs, int count);
 
 void dumpiCode(iCode *lic);
 

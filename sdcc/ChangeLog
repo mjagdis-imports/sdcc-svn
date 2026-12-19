@@ -20,6 +20,10 @@
 	  Fix bug in _BitInt(64).
 	* src/pic16/gen.c:
 	  Fix dynamic_rtype for PIC16.
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/genarith.c:
+	  Fix bug-2568, bug-2859, gcc-torture-execute-20010711-1 and gcc-torture-execute-strlen-4 regression failures.
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 

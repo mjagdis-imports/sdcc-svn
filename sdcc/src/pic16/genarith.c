@@ -472,7 +472,17 @@ static void genAddLit (iCode *ic, int lit)
   same = pic16_sameRegs(AOP(left), AOP(result));
   size = pic16_getDataSize(result);
 
-  if ((AOP_PCODE == AOP_TYPE(left))
+  if (pic16_isCodeSpaceSymOp (left))
+  {
+      /* left is a variable in code space: its contents (not its address)
+         are the operand, so load them into the result and add in place */
+      int count = min (AOP_SIZE (left), size);
+      pic16_loadCodeSpaceSymOp (left, AOP(result), 0, count);
+      for (offset = count; offset < size; offset++)
+          pic16_emitpcode (POC_CLRF, pic16_popGet (AOP(result), offset));
+      same = 1;
+  }
+  else if ((AOP_PCODE == AOP_TYPE(left))
           && (PO_IMMEDIATE == AOP(left)->aopu.pcop->type))
   {
       /* see #1888004 for an example case for this */
@@ -485,6 +495,14 @@ static void genAddLit (iCode *ic, int lit)
   } // if
 
   if(same) {
+
+    /* Result bytes beyond the left operand's size do not contain the
+       left operand (e.g. adding a generic-pointer literal to a 2-byte
+       offset: the tag byte register is uninitialised and the add below
+       would accumulate into garbage).  Extend the left operand into
+       them first, as the not-same-registers path below does. */
+    if (!pic16_isCodeSpaceSymOp (left) && AOP_SIZE (left) < size)
+      pic16_addSign (result, AOP_SIZE (left), !IS_UNSIGNED (operandType (left)));
 
     /* Handle special cases first */
     if(size == 1)
