@@ -24,6 +24,8 @@
 	  src/pic16/gen.h,
 	  src/pic16/genarith.c:
 	  Fix bug-2568, bug-2859, gcc-torture-execute-20010711-1 and gcc-torture-execute-strlen-4 regression failures.
+	* src/pic16/glue.c:
+	  Remove SET_IMPLICIT hack.
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 

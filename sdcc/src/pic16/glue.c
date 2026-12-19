@@ -189,12 +189,6 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                           int found=0;
 
 //                            debugf("adding symbol %s\n", sym->name);
-#define SET_IMPLICIT    1
-
-#if SET_IMPLICIT
-                                if(IS_STRUCT(sym->type))
-                                        sym->implicit = 1;
-#endif
 
                                 reg_info *reg = pic16_allocDirReg (operandFromSymbol (sym, false));
 
