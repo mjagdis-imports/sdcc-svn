@@ -11417,9 +11417,10 @@ genEor (const iCode *ic, iCode *ifx, asmop *result_aop, asmop *left_aop, asmop *
                   pushed_a = false;
               }
             genMove_o (result_aop, i, left_aop, i, end - i, a_free, hl_free, !isPairInUse (PAIR_DE, ic), true, true);
-            if (result_aop->type == AOP_REG &&
-              (left_aop->regs[result_aop->aopu.aop_reg[i]->rIdx] >= end || right_aop->regs[result_aop->aopu.aop_reg[i]->rIdx] >= end))
-              UNIMPLEMENTED;
+            if (result_aop->type == AOP_REG)
+              for (int j = i; j < end; ++j)
+                if (left_aop->regs[result_aop->aopu.aop_reg[j]->rIdx] >= end || right_aop->regs[result_aop->aopu.aop_reg[j]->rIdx] >= end)
+                  UNIMPLEMENTED;
             if (result_aop->regs[A_IDX] >= i && result_aop->regs[A_IDX] < end)
               a_free = false;
             i = end;

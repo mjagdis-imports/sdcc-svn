@@ -1,5 +1,11 @@
 2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* src/z80/gen.c,
+	  support/regression/tests/blake2s.c:
+	  Fix bug #3915 (an issue in an optimisation in z80 codegen for ^).
+
+2026-12-18 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* src/SDCCicode.c (operandOperation): Fold GETABIT, GETBYTE and
 	  GETWORD at the full operand width instead of truncating to 32
 	  bits; narrow the FIXME to the remaining ROT case.
