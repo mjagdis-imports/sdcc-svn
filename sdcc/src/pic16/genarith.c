@@ -22,11 +22,6 @@
   along with this program; if not, write to the Free Software
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 -------------------------------------------------------------------------*/
-/*
-  Notes:
-  000123 mlh    Moved aopLiteral to SDCCglue.c to help the split
-                Made everything static
-*/
 
 #include <stdio.h>
 #include <stdlib.h>

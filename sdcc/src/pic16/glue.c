@@ -969,11 +969,19 @@ pic16_printIvalBitFields (symbol **sym, initList **ilist, char ptype, void *p)
           else
             size = (bit_length + 7) / 8;
 
-          /* a bool bit-field is 1 for each value other than 0 */
+          {
+            /* (1ul << bit_length) is UB for bit_length == 64, which
+               zeroed 64-bit _BitInt bit-field initializers */
+            unsigned long long masked = (unsigned long long)ulFromVal (val);
+            /* a bool bit-field is 1 for each value other than 0
+               (conversion to _Bool, as in SDCCglue.c) */
           if (SPEC_NOUN (lsym->etype) == V_BBITFIELD)
-            ival |= (floatFromVal (val) ? 1ull : 0ull) << bit_start;
-          else
-            ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
+              masked = floatFromVal (val) ? 1ull : 0ull;
+            else if (bit_length < 64)
+              masked &= (1ull << bit_length) - 1ull;
+            if (bit_start < 64)
+              ival |= masked << bit_start;
+          }
           lilist = (lilist ? lilist->next : NULL);
         }
       bit_start += bit_length;

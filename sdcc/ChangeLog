@@ -5,6 +5,9 @@
 	  src/pic16/genarith.c,
 	  src/pic16/main.c:
 	  Implement _BitInt for PIC16.
+	* src/pic16/genarith.c,
+	  src/pic16/glue.c:
+	  Fix bug in _BitInt(64).
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
