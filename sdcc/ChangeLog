@@ -10,6 +10,8 @@
 	* src/hc08/gen.c,
 	  support/regression/tests/bug-4375.c:
 	  Fix bug #4375.
+	* support/regression/MakeList:
+	  Enable passing tests for test-s08-stack-auto target.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

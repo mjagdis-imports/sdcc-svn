@@ -457,15 +457,6 @@ EXCLUDE_mcs51-small-stack-auto += \
 EXCLUDE_mcs51-large-stack-auto += \
 	gte_pr30185
 
-# SDCC bug 3599
-EXCLUDE_s08-stack-auto += \
-	tst_gcc-torture-execute-930628-1
-
-# SDCC bug 3600
-EXCLUDE_s08-stack-auto += \
-	tst_gcc-torture-execute-ssad-run \
-	tst_gcc-torture-execute-usad-run
-
 # SDCC bug #3982 -> feature request #1019 - implement structreturn of size >8
 # struct return of size>8 works only for non-reentrant functions
 EXCLUDE_ARCH_mos6502 += \
