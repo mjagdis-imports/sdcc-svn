@@ -3675,25 +3675,21 @@ genIpush (const iCode * ic)
           offset++;
           size--;
         }
-      // a is not free. Try to use xl instead.
-      else if ((!regDead (A_IDX, ic) || IC_LEFT (ic)->aop->regs[A_IDX] > offset) && (regDead (XL_IDX, ic) && IC_LEFT (ic)->aop->regs[XL_IDX] <= offset || aopInReg (IC_LEFT (ic)->aop, offset, XL_IDX)))
+      else if (regDead (A_IDX, ic) && ic->left->aop->regs[A_IDX] <= offset)
         {
-          genMove_o (ASMOP_X, 0, IC_LEFT (ic)->aop, offset, 1, FALSE, FALSE, FALSE);
-          push (ASMOP_X, 0, 2);
-          adjustStack (1, FALSE, FALSE, FALSE);
+          cheapMove (ASMOP_A, 0, ic->left->aop, offset, false);
+          push (ASMOP_A, 0, 1);
           offset++;
           size--;
         }
-      // Neither a nor xl is free. Try to use yl.
-      else if (!regDead (A_IDX, ic) || ic->left->aop->regs[A_IDX] > offset)
+      else if (aopInReg (ic->left->aop, offset, XL_IDX) || aopInReg (ic->left->aop, offset, YL_IDX))
         {
-          genMove_o (ASMOP_Y, 0, ic->left->aop, offset, 1, false, false, false);
-          push (ASMOP_Y, 0, 2);
+          push (aopInReg (ic->left->aop, offset, XL_IDX) ? ASMOP_X : ASMOP_Y, 0, 2);
           adjustStack (1, false, false, false);
           offset++;
           size--;
         }
-      else if (!regDead (A_IDX, ic))
+      else
         {
           push (ASMOP_A, 0, 1);
           push (ASMOP_A, 0, 1);
@@ -3701,14 +3697,10 @@ genIpush (const iCode * ic)
           emit2 ("ld", "(2, sp), a");
           cost (2, 1);
           pop (ASMOP_A, 0, 1);
-        }
-      else
-        {
-          cheapMove (ASMOP_A, 0, ic->left->aop, offset, false);
-          push (ASMOP_A, 0, 1);
           offset++;
           size--;
         }
+      
     }
 
   freeAsmop (IC_LEFT (ic));

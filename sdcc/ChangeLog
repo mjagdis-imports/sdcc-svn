@@ -2,6 +2,8 @@
 
 	* support/regression/MakeList:
 	  Disable a new test for a target that doesn't have enough memory.
+	* src/stm8/gen.c:
+	  Fix a recent stm8 stack parameter push codegen regression.
 
 2026-12-20 Gabriele Gorla <gorlik@yahoo.com>
 
