@@ -245,7 +245,14 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                                                 sym->implicit = 1;              // mark as implicit
 #endif
                                         if(!sym->ival) {
-                                                reg = pic16_allocDirReg (operandFromSymbol (sym, false));
+/* bug-1241: aggregate globals (arrays) must get storage emitted even when unreferenced */
+                                                reg = (IS_AGGREGATE (sym->type) ? pic16_allocRegByName (sym->rname, getSize (sym->type), NULL) : pic16_allocDirReg (operandFromSymbol (sym, false)));
+/* bug-1241: honor absolute address for aggregate globals so storage is emitted at the declared location */
+                                                if (reg && SPEC_ABSA (sym->etype))
+                                                  {
+                                                    reg->address = SPEC_ADDR (sym->etype);
+                                                    reg->isFixed = 1;
+                                                  }
                                                 if(reg) {
                                                         if(checkAddReg(&pic16_fix_udata, reg)) {
                                                                 /* and add to globals list if not exist */
