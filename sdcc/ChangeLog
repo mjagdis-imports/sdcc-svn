@@ -4,6 +4,8 @@
 	  support/regression/tests/bug-1258.c,
 	  support/regression/tests/bug-2721.c:
 	  Add regression tests for bug #1241, #1258 and #2721.
+	* device/lib/pic16/vfprintf.c:
+	  Fix bug-1258 regression.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

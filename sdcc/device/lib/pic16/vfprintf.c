@@ -389,7 +389,7 @@ vfprintf (FILE * stream, const char *fmt, va_list ap)
                 }
               else if (fchar)
                 {
-                  val = (char) va_arg (ap, int);  // FIXME: SDCC passes 1-byte char varargs as 2-byte ints...
+                  val = va_arg (ap, int);
                   if ((radix != 10) || nosign)
                     val = (unsigned char) val;    //Avoid unwanted sign extension
 #if _DEBUG
