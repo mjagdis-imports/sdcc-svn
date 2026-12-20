@@ -4,9 +4,9 @@
 #include <testfwk.h>
 #include <string.h>
 
-// pdk and mcs51 small / medium / --stack-auto: lack of memory. mos6502 and
-// pic14: struct return of size >8 not supported. pic16: wrong results.
-#if !defined(SDCC_PDK) && !defined(SDCC_MOS) && !defined(__SDCC_pic14) && !defined(__SDCC_pic16) && \
+// pdk and mcs51 small / medium / --stack-auto: lack of memory.
+// pic14: struct return of size >8 not supported.
+#if !defined(SDCC_PDK) && !defined(__SDCC_pic14) && \
   !(defined(__SDCC_mcs51) && (defined(__SDCC_MODEL_SMALL) || defined(__SDCC_MODEL_MEDIUM) || defined(__SDCC_STACK_AUTO)))
 #define TEST_LARGE_STRUCT_RETURN
 #endif

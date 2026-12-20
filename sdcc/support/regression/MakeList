@@ -160,6 +160,9 @@ EXCLUDE_mcs51-small-stack-auto += \
 EXCLUDE_mcs51-medium += \
 	tst_bug-3606
 
+EXCLUDE_uc6502-stack-auto += \
+	tst_structreturn-large
+
 EXCLUDE_ARCH_mos6502 += \
 	tst_bug-3129
 
@@ -389,8 +392,10 @@ EXCLUDE_ARCH_pdk += \
 	tcc_97_utf8_string_literal \
 	tcc_109_float_struct_calling \
 	tcc_110_average
+
 EXCLUDE_pdk14 += \
 	tcc_92_enum_bitfield
+
 EXCLUDE_pdk15-stack-auto += \
 	tcc_92_enum_bitfield
 
@@ -469,6 +474,10 @@ EXCLUDE_pdk15 += \
 ###################################################
 # Missing Features
 
+# PIC16 single bank limitation
+EXCLUDE_pic16 += \
+	gcrypt-serpent
+
 # target does not support returning more than 8 bytes
 EXCLUDE_nolarge_return = \
 	gte_pr30185 \
@@ -494,7 +503,6 @@ EXCLUDE_nostructret = \
 	tst_gcc-torture-execute-990525-2 \
 	tst_gcc-torture-execute-pr39120
 
-#EXCLUDE_uc6502-stack-auto += ${EXCLUDE_nolarge_return}
 EXCLUDE_pic14 += ${EXCLUDE_nolarge_return}
 
 
@@ -652,7 +660,4 @@ EXCLUDE_s08-stack-auto += ${EXCLUDE_ARCH_hc08}
 ###################################################
 EXCLUDE_pic14 += ${EXCLUDE_ARCH_pic} ${EXCLUDE_pdk14}
 EXCLUDE_pic16 += ${EXCLUDE_ARCH_pic}
-# 18f4620 lacks the RAM for these (gplink places each section in a
-# single databank; the cipher states need more than one bank)
-EXCLUDE_pic16 += gcrypt-serpent
 ###################################################

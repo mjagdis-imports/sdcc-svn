@@ -104,6 +104,7 @@ inline _Bool __ckd_mul_ulongull __CKD_ULL_IMPL(unsigned long, *)
 #endif
 
 // Elegant C, but inefficient asm - SDCC can't inline the calls! - but the alternative fails stm8 regression tests?
+#if 0
 #define __ckd_sub_default(r, a, b) \
   _Generic ((r), \
     signed char * : __ckd_sub_schar, \
@@ -115,6 +116,18 @@ inline _Bool __ckd_mul_ulongull __CKD_ULL_IMPL(unsigned long, *)
     long * : __ckd_sub_long, \
     unsigned long * : __ckd_sub_ulong) \
     ((r), (a), (b))
+#else
+#define __ckd_sub_default(r, a, b) \
+  _Generic ((r), \
+    signed char * : __ckd_sub_schar((signed char *)(r), (a), (b)), \
+    unsigned char * : __ckd_sub_uchar((unsigned char *)(r), (a), (b)), \
+    short * : __ckd_sub_short((short *)(r), (a), (b)), \
+    unsigned short * : __ckd_sub_ushort((unsigned short *)(r), (a), (b)), \
+    int * : __ckd_sub_int((int *)(r), (a), (b)), \
+    unsigned int * : __ckd_sub_uint((unsigned int *)(r), (a), (b)), \
+    long * : __ckd_sub_long((long *)(r), (a), (b)), \
+    unsigned long * : __ckd_sub_ulong((unsigned long *)(r), (a), (b)))
+#endif
 
 #if 0 // Elegant C, but inefficient asm - SDCC can't inline the calls!
 #define __ckd_mul_default(r, a, b) \
@@ -168,6 +181,19 @@ extern _Bool __ckd_sub_unimplemented (void *, unsigned long long, unsigned long 
 
 extern _Bool __ckd_mul_unimplemented (void *, unsigned long long, unsigned long long);
 
+#if 0
+#define ckd_mul(r, a, b) \
+  _Generic ((a), \
+  signed long long: __ckd_mul_unimplemented(r, a, b), \
+  unsigned long long: __ckd_mul_unimplemented(r, a, b), \
+  default: \
+    _Generic ((b), \
+    signed long long: __ckd_mul_unimplemented(r, a, b), \
+    unsigned long long: __ckd_mul_unimplemented(r, a, b), \
+    default: __ckd_mul_default(r, a, b))) \
+
+
+#else
 #define ckd_mul(r, a, b) \
   _Generic ((a), \
   signed long long: __ckd_mul_unimplemented(r, a, b), \
@@ -183,6 +209,8 @@ extern _Bool __ckd_mul_unimplemented (void *, unsigned long long, unsigned long 
     signed long long: __ckd_mul_unimplemented(r, a, b), \
     unsigned long long: __ckd_mul_unimplemented(r, a, b), \
     default: __ckd_mul_default(r, a, b))) \
+
+#endif
 
 #endif
 

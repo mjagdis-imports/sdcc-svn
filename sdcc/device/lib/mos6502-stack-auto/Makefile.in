@@ -18,20 +18,18 @@ LIB		= mos6502.lib
 
 PORT_SDCC = $(COMMON_SDCC) \
   $(COMMON_SDCC_LL) \
-  _mulint \
-  _muluchar \
   _mulschar \
+  _muluchar \
   sdcc_indirect_jsr \
   sdcc_regs
 
 PORT_FLOAT = $(COMMON_FLOAT)
 
 PORT_LIBC = $(COMMON_LIBC) \
+  $(COMMON_LIBC_STRUCT_RET) \
   atomic_flag_clear \
   atomic_flag_test_and_set \
-  __memcpy \
-  div \
-  ldiv \
+  __memcpy
 
 PORT_LIBM = $(COMMON_LIBM)
 

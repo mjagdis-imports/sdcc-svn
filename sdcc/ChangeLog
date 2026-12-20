@@ -7,6 +7,19 @@
 	* src/mos6502/gen.c,
 	  src/mos6502/gen.h:
 	  Partial fix for bug #4374.
+	* device/include/inttypes.h,
+	  device/include/stdckdint.h,
+	  device/include/stdlib.h,
+	  device/lib/imaxdiv.c,
+	  device/lib/lldiv.c,
+	  device/lib/mos6502-stack-auto/Makefile.in,
+	  device/lib/mos65c02-stack-auto/Makefile.in,
+	  support/regression/MakeList,
+	  support/regression/tests/bug-3847.c,
+	  support/regression/tests/bug-4158.c,
+	  support/regression/tests/div.c,
+	  support/regression/tests/structreturn-large.c:
+	  Enable structreturn tests for mos6502-stack-auto
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 

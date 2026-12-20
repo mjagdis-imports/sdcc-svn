@@ -6,7 +6,6 @@
 
 #include <testfwk.h>
 
-#if !defined(SDCC_MOS) // struct return not yet supported
 struct X
 {
   int k;
@@ -100,12 +99,10 @@ fwdu (long x)
 {
   return mku (x + 1);
 }
-#endif
 
 void
 testBug (void)
 {
-#if !defined(__SDCC_hc08) && !defined(__SDCC_s08) && !defined(SDCC_MOS) // struct return not yet supported
   struct X x;
   struct s r;
   union u v;
@@ -150,5 +147,4 @@ testBug (void)
 
   v = fwdu (0x12345677);
   ASSERT (v.b == 0x12345678);
-#endif
 }
