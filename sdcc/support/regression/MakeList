@@ -107,6 +107,7 @@ EXCLUDE_pdk13 += \
 EXCLUDE_pdk14 += \
 	tst_bug1057979 \
 	tst_bug1115321 \
+	tst_bug-1258 \
 	tst_bug-2403 \
 	tst_bug-3873 \
 	tst_bug-4153 \

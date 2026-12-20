@@ -1,3 +1,8 @@
+2026-12-20 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/MakeList:
+	  Disable a new test for a target that doesn't have enough memory.
+
 2026-12-20 Gabriele Gorla <gorlik@yahoo.com>
 
 	* support/regression/tests/bug-1241.c,
