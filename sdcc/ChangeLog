@@ -39,6 +39,8 @@
 	  support/regression/ports/uc65c02/spec.mk,
 	  support/regression/ports/uc65c02-stack-auto/spec.mk:
 	  Renamed _CODE area to __CODE and _DATA to __DATA to avoid conflict with asxxxx default areas.
+	* support/regression/ports/uc6280/spec.mk:
+	  Fix typo.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
