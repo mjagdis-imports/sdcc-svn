@@ -23,6 +23,22 @@
 	  support/regression/tests/largeoddstruct.c.in,
 	  support/regression/tests/structreturn.c.in:
 	  Enable more tests for mos6502.
+	* device/lib/huc6280/crt0.s,
+	  device/lib/mos6502/crt0.s,
+	  device/lib/mos6502-stack-auto/crt0.s,
+	  device/lib/mos65c02/crt0.s,
+	  device/lib/mos65c02-stack-auto/crt0.s,
+	  src/SDCCmain.c,
+	  src/mos6502/port_huc6280.c,
+	  src/mos6502/port_mos6502.c,
+	  src/mos6502/port_mos65c02.c,
+	  support/regression/Makefile.in,
+	  support/regression/ports/uc6280/spec.mk,
+	  support/regression/ports/uc6502/spec.mk,
+	  support/regression/ports/uc6502-stack-auto/spec.mk,
+	  support/regression/ports/uc65c02/spec.mk,
+	  support/regression/ports/uc65c02-stack-auto/spec.mk:
+	  Renamed _CODE area to __CODE and _DATA to __DATA to avoid conflict with asxxxx default areas.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

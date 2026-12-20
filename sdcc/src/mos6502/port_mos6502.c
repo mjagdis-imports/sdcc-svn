@@ -129,7 +129,7 @@ PORT mos6502_port =
       "GSINIT",                 /* static initialization */
       "OSEG    (OVR)",          /* overlay */
       "GSFINAL",                /* gsfinal */
-      "_CODE",                  /* home */
+      "__CODE",                 /* home */
       "DATA",                   /* initialized xdata */
       "XINIT",                  /* a code copy of DATA */
       "RODATA",                 /* const_name */

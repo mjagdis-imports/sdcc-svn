@@ -30,7 +30,7 @@ ifdef CROSSCOMPILING
   SDCCFLAGS += -I$(top_srcdir)
 endif
 
-SDCCFLAGS += -mhuc6280 --less-pedantic --code-loc 0x8000 --i-code-in-asm --opt-code-speed
+SDCCFLAGS += -mhuc6280 --less-pedantic --code-loc 0x2000 --i-code-in-asm --opt-code-speed
 LINKFLAGS += huc6280.lib
 
 OBJEXT = .rel

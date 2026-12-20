@@ -36,11 +36,11 @@
 	.area ZP
 	.area OSEG    (OVR)
 
-	.area _DATA
+	.area __DATA
 	.area DATA
 	.area BSS
 
-	.area _CODE
+	.area __CODE
 	.area GSINIT
 	.area GSFINAL
 	.area CODE
