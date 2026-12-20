@@ -4,6 +4,9 @@
 	  Fix bug #4234. Patch by zeynelsagcan.
 	* src/pic16/glue.c
 	  Fix bug #1241.
+	* src/mos6502/gen.c,
+	  src/mos6502/gen.h:
+	  Partial fix for bug #4374.
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 

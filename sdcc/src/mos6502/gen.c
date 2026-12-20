@@ -89,6 +89,21 @@ const char m6502_cmp[3][4] = { "cmp", "cpx", "cpy" };
 
 #define ABS(a) (((a)>0)?a:-a)
 
+/* Values larger than 8 bytes are returned through a hidden pointer. */
+static bool
+isBigReturn (sym_link *ftype)
+{
+  return (getSize (ftype->next) > 8);
+}
+
+/* With a big return value, stack parameters are 2 bytes further away. */
+static int
+stackOfsOfSym (const symbol *sym)
+{
+  return (sym->stack + (sym->stack > 0 ? _S.paramOffset : 0));
+}
+
+
 /**************************************************************************
  * returns the register containing the AOP or null if not found
  *
@@ -2721,7 +2736,7 @@ static asmop * aopForSym (const iCode * ic, symbol * sym)
     {
       sym->aop = aop = newAsmop (AOP_SOF);
       aop->size = getSize (sym->type);
-      aop->aopu.aop_stk = sym->stack;
+      aop->aopu.aop_stk = stackOfsOfSym (sym);
 
       emitComment (TRACE_STACK|VVDBG, "%s: symbol %s: stack=%d size=%d",
                          __func__, sym->name, sym->stack, aop->size);
@@ -4564,6 +4579,7 @@ pushbigreturn (operand *result)
   //symbol *sym = OP_SYMBOL (result);
   //wassert (sym);
   bool needpulla = false;
+  bool needpullx = false;
 
   if(AOP(result)->type == AOP_DIR || AOP(result)->type == AOP_EXT)
     {
@@ -4583,6 +4599,12 @@ pushbigreturn (operand *result)
   else if(AOP(result)->type == AOP_SOF)
     {
       //symbol *sym = OP_SYMBOL (result);
+      /* X must be free for the TSX; save it if it holds a value. */
+      needpullx = storeRegTempIfUsed (m6502_reg_x);
+      /* A may hold a live value (e.g. a computed register argument for
+	 this very call); the pointer computation below clobbers it, so
+	 save and restore it as well. Saved order A,X => restore X,A. */
+      needpulla = storeRegTempIfUsed (m6502_reg_a);
       m6502_emitTSX ();
       m6502_emitOp("lda","#%02x", STACK_TOP>>8);
       m6502_pushReg(m6502_reg_a, true);
@@ -4600,7 +4622,6 @@ pushbigreturn (operand *result)
       //          if (m6502_smallAdjustReg(m6502_reg_x, offset))
       //            offset = 0;
 
-      offset = 0;
       m6502_transferRegReg (m6502_reg_x, m6502_reg_a, true);
       if (offset)
 	{
@@ -4609,6 +4630,9 @@ pushbigreturn (operand *result)
 	}
       m6502_pushReg(m6502_reg_a, true);
 
+      /* restore LIFO: A was saved after X */
+      m6502_loadOrFreeRegTemp (m6502_reg_a, needpulla);
+      m6502_loadOrFreeRegTemp (m6502_reg_x, needpullx);
     }
   else
     {
@@ -4660,9 +4684,14 @@ genCall (iCode * ic)
 
   etype = getSpec (dtype);
 
-  sym_link *ftype = IS_FUNCPTR (dtype) ? dtype->next : dtype;
+  /* For a call, operandType(left) is the function type itself (both for
+     direct calls and for calls via function pointers); isBigReturn() then
+     looks at its ->next (the return type). NOTE: the pcall 'dtype' above
+     is already one level deeper (operandType(left)->next), so bigreturn
+     must be computed from operandType(left), not from dtype. */
+  sym_link *callType = IS_FUNCPTR (operandType (left)) ? operandType (left)->next : operandType (left);
 
-  const bool bigreturn = (getSize (ftype->next) > 8 ); // Return value of big type or returning struct or union.
+  const bool bigreturn = isBigReturn (callType); // Return value of big type or returning struct or union.
 
 
   emitComment (TRACEGEN, "%s - reent:%d bigret:%d pcall:%d",
@@ -4700,6 +4729,14 @@ genCall (iCode * ic)
       storeOperToDPTR (left, FARPTRSIZE, ic); // -1 is baked into initialization
     }
 
+  // Pass pointer for storing return value.
+  // Push the hidden pointer BEFORE the regular stack parameters so it always
+  // sits next to the return address, independent of the parameter count.
+  if (bigreturn)
+    {
+      pushbigreturn (result);
+    }
+
   /* if send set is not empty then assign */
   if (_S.sendSet && !regalloc_dry_run)
     {
@@ -4714,16 +4751,6 @@ genCall (iCode * ic)
         }
     }
   _S.sendSet = NULL;
-
-  // Pass pointer for storing return value
-  if (bigreturn)
-    {
-      // FIXME: this only works when there are no parameters on the stack.
-      // if there are ***any*** paramters the offset is incorrect by 2 (the size of the hidden pointer)
-      // As the function is unaware of the extra 2 bytes between parameters and local objects.
-      // the hidden parameter should be accounted for or places before any regular parameters.
-      pushbigreturn (result);
-    }
 
   /* make the call */
   if (pcall && !op)
@@ -4876,7 +4903,7 @@ genFunction (iCode * ic)
     }
 
   ftype = operandType (IC_LEFT (ic));
-  const bool bigreturn = (getSize (ftype->next) > 4) || IS_STRUCT (ftype->next); // Return value of big type or returning struct or union.
+  const bool bigreturn = isBigReturn (ftype); // Return value of big type or returning struct or union.
 
   emitComment (ALWAYS, "%s - rcv size = %d big:%d", __func__, recvSize, bigreturn);
 
@@ -4896,6 +4923,8 @@ genFunction (iCode * ic)
 
   _S.stackBase = 0;
   _S.stackPushes = 0;
+  /* With a big return value, the hidden pointer shifts stack parameters by 2. */
+  _S.paramOffset = isBigReturn (ftype) ? 2 : 0;
   m6502_reg_x->stackOffset = 0;
   _S.lastflag=-1;
   _S.carryValid=0;
@@ -5085,6 +5114,81 @@ genEndFunction (iCode * ic)
 }
 
 /**************************************************************************
+ * retValObject - for return f (), RETURN gets the address of the value
+ *                (iTemp = &[obj]). Returns obj, or NULL (e.g. return *p).
+ *************************************************************************/
+static operand *
+retValObject (operand *op)
+{
+  if (!IS_ITEMP (op))
+    return NULL;
+
+  symbol *sym = OP_SYMBOL (op);
+  iCode *dic = NULL;
+  if (sym->remat)
+    dic = sym->rematiCode;
+  else if (bitVectnBitsOn (OP_DEFS (op)) == 1)
+    dic = hTabItemWithKey (iCodehTab, bitVectFirstBit (OP_DEFS (op)));
+
+  /* Must be the address of the start of an object. */
+  if (!dic || dic->op != ADDRESS_OF || operandLitValue (IC_RIGHT (dic)))
+    return NULL;
+  return IC_LEFT (dic);
+}
+
+/**************************************************************************
+ * genRetBig - copy a big return value to the hidden pointer
+ *************************************************************************/
+static void
+genRetBig (operand *left, iCode *ic)
+{
+  int size = getSize (currFunc->type->next);
+
+  /* For return f (); RETURN gets the address of the value. */
+  operand *val = left;
+  if (IS_PTR (operandType (left)))
+    {
+      val = retValObject (left);
+      if (!val) /* e.g. return *p; */
+	{
+	  m6502_unimplemented("GenRetBig: return *p");
+	  return;
+	}
+      m6502_aopOp (val, ic);
+    }
+
+  /* The hidden pointer is right above the return address.
+     The operand must compensate for X->stackOffset: at runtime X may not
+     equal the prologue SP (e.g. the genAddrOf sequences leave X=SP+1 via
+     TSX/INX), and m6502_emitTSX() above is a no-op when X is already
+     tracked as SP-derived. */
+  m6502_emitTSX ();
+  emitComment (TRACEGEN, "%s - stack_base:%d Xofs:%d", __func__, _S.stackBase,
+               m6502_reg_x->stackOffset);
+  m6502_emitOp ("lda", "0x%04x,x", STACK_TOP + _S.stackBase + 3 - m6502_reg_x->stackOffset);
+  m6502_emitOp ("sta", "*DPTR+0");
+  m6502_emitOp ("lda", "0x%04x,x", STACK_TOP + _S.stackBase + 4 - m6502_reg_x->stackOffset);
+  m6502_emitOp ("sta", "*DPTR+1");
+
+  for (int i = 0; i < size; i++)
+    {
+      if (i && !(i % 256))
+	{
+	  /* Y is only 8 bit: at every 256-byte boundary the hidden pointer
+	     must be advanced by one page so that the Y-indexed store below
+	     reaches the full object (sizes > 256, e.g. struct s300). */
+	  emitcode ("inc", "*DPTR+1");
+	}
+      m6502_loadRegFromConst (m6502_reg_y, i);
+      m6502_loadRegFromAop (m6502_reg_a, AOP (val), i);
+      m6502_emitOp ("sta", "[DPTR],y");
+    }
+
+  if (val != left)
+    m6502_freeAsmop (val, NULL);
+}
+
+/**************************************************************************
  * genRet - generate code for return statement
  *************************************************************************/
 static void
@@ -5109,33 +5213,12 @@ genRet (iCode * ic)
      move the return value into place */
   m6502_aopOp (left, ic);
   size = AOP_SIZE (left);
-  const bool bigreturn = (size>8);
+  const bool bigreturn = isBigReturn (currFunc->type);
 
   if (bigreturn)
     {
-      // FIXME: only up to size 8 is supported for reentrant functions
-      if (options.stackAuto || (currFunc && IFFUNC_ISREENT (currFunc->type)))
-	{
-	  if (!regalloc_dry_run)
-	    emitcode ("ERROR","  %s: return size>8 not yet supported in stack auto", __func__);
-
-	  goto jumpret;
-	}
-
-      m6502_emitTSX();
-      emitComment (TRACEGEN, "%s - stack_base:%d ", __func__, _S.stackBase);
-      m6502_emitOp("lda","0x%04x,x", STACK_TOP+_S.stackBase+3);
-      m6502_emitOp("sta","*DPTR+0");
-      m6502_emitOp("lda","0x%04x,x", STACK_TOP+_S.stackBase+4);
-      m6502_emitOp("sta","*DPTR+1");
-
-      for(offset=0; offset<size; offset++)
-	{
-	  m6502_loadRegFromConst(m6502_reg_y, offset);
-	  m6502_loadRegFromAop (m6502_reg_a, AOP (left), offset);
-	  m6502_emitOp("sta","[DPTR],y");
-	}
-
+      genRetBig (left, ic);
+      m6502_freeAsmop (left, NULL);
       goto jumpret;
     }
 
@@ -8107,7 +8190,7 @@ genAddrOf (iCode * ic)
 	}
 
       m6502_emitTSX ();
-      offset = _S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + sym->stack + 1;
+      offset = _S.stackBase - m6502_reg_x->stackOffset + _S.stackPushes + stackOfsOfSym (sym) + 1;
 
       if (m6502_smallAdjustReg(m6502_reg_x, offset))
 	offset = 0;

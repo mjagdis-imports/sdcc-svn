@@ -104,6 +104,7 @@ struct m6502_state_t
   int stackBase;
   int funcHasBasePtr;
   int stackPushes;
+  int paramOffset;
   //  int baseStackPushes;
   iCode *sic;
   set *sendSet;
