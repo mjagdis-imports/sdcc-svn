@@ -453,12 +453,14 @@ vfprintf (FILE * stream, const char *fmt, va_list ap)
 #endif
             )
             {
-              radix = *str;
-              if (upcase)
+              char c = *str;
+              if (radix == 16)
                 {
-                  radix = toupper (radix);
+                  /* __ultoa() always yields upper-case hex digits; force the
+                     case the conversion requires: %x -> lower, %X -> upper */
+                  c = upcase ? toupper (c) : tolower (c);
                 }
-              __stream_putchar (stream, radix);
+              __stream_putchar (stream, c);
               ++str;
               ++count;
               if (fieldwidth)

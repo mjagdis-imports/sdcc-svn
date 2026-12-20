@@ -11,6 +11,8 @@
 	  Add regression tests for bug #1241, #1258 and #2721.
 	* device/lib/pic16/vfprintf.c:
 	  Fix bug-1258 regression.
+	* device/lib/pic16/vfprintf.c:
+	  Fix PIC16 %x and %X printf.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
