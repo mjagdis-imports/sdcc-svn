@@ -161,6 +161,7 @@ EXCLUDE_mcs51-medium += \
 	tst_bug-3606
 
 EXCLUDE_uc6502-stack-auto += \
+	tst_sha3-256 \
 	tst_structreturn-large
 
 EXCLUDE_ARCH_mos6502 += \

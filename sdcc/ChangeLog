@@ -20,6 +20,8 @@
 	  support/regression/tests/div.c,
 	  support/regression/tests/structreturn-large.c:
 	  Enable structreturn tests for mos6502-stack-auto
+	* support/regression/MakeList:
+	  Disable sha3-256 for mos6502-stack-auto (stack overflow).
 
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
