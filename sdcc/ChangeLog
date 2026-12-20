@@ -17,6 +17,12 @@
 	  Fix PIC16 %x and %X printf.
 	* src/pic16/genarith.c:
 	  Fix bug triggered by bug-4332 regression test.
+	* support/regression/MakeList,
+	  support/regression/tests/funptrsstructreturn.c.in,
+	  support/regression/tests/gcc-torture-execute-struct-ret-1.c,
+	  support/regression/tests/largeoddstruct.c.in,
+	  support/regression/tests/structreturn.c.in:
+	  Enable more tests for mos6502.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

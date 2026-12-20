@@ -7,7 +7,6 @@
 #include <testfwk.h>
 
 #ifndef __SDCC_pdk14 // Lack of memory
-#if !defined(SDCC_MOS) // struct return not yet supported
 struct s
 {
 	{type} a;
@@ -59,17 +58,14 @@ int h2(union u (*g)(void))
 	return (*g)().a + 1; // Access to member of returned struct
 }
 #endif
-#endif
 
 void testRet (void)
 {
-#if !defined(SDCC_MOS) // struct return not yet supported
 #ifndef __SDCC_pdk14 // Lack of memory
 	ASSERT (g1(&f) == 3);
 	ASSERT (g2(&f) == 3);
 	ASSERT (h1(&g) == 2);
 	ASSERT (h2(&g) == 2);
-#endif
 #endif
 }
 
