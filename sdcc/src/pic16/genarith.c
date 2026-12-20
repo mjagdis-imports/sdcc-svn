@@ -456,7 +456,7 @@ static void emitMOVWF(operand *reg, int offset)
 
 #if 1
 
-static void genAddLit (iCode *ic, int lit)
+static void genAddLit (iCode *ic, unsigned long long lit)
 {
 
   int size,same;
@@ -790,7 +790,7 @@ static void genAddLit (iCode *ic, int lit)
     /* this fails when result is an SFR because value is written there
      * during addition and not at the end */
 
-static void genAddLit (iCode *ic, int lit)
+static void genAddLit (iCode *ic, unsigned long long lit)
 {
 
   int size,sizeL,same;
@@ -1212,7 +1212,7 @@ void pic16_genPlus (iCode *ic)
         if(AOP(right)->type == AOP_LIT) {
                 /* Add a literal to something else */
                 //bool know_W=0;
-                unsigned lit = (unsigned) ulFromVal (AOP(right)->aopu.aop_lit);
+                unsigned long long lit = ulFromVal (AOP(right)->aopu.aop_lit);
                 //unsigned l1=0;
 
                 //offset = 0;
@@ -1629,7 +1629,7 @@ pic16_maskBitIntTop (operand *result, sym_link *type)
 void pic16_genMinus (iCode *ic)
 {
   int size, offset = 0, same=0;
-  unsigned long lit = 0L;
+  unsigned long long lit = 0;
 
     FENTRY;
   pic16_aopOp (IC_LEFT(ic),ic,FALSE);
@@ -1670,7 +1670,7 @@ void pic16_genMinus (iCode *ic)
     /* Add a literal to something else */
 
     lit = ulFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit);
-    lit = - (long)lit;
+    lit = -lit;
 
     genAddLit ( ic,  lit);
   } else if(AOP_TYPE(IC_RIGHT(ic)) == AOP_CRY) {

@@ -13,6 +13,8 @@
 	  Fix bug-1258 regression.
 	* device/lib/pic16/vfprintf.c:
 	  Fix PIC16 %x and %X printf.
+	* src/pic16/genarith.c:
+	  Fix bug triggered by bug-4332 regression test.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 
