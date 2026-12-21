@@ -35,11 +35,11 @@ memrchr (const void *s, STD_STRING_TYPE c, size_t count)
   if (!count)
     return NULL;
 
-  s = (char *)s + count - 1;
+  s = (unsigned char *)s + count - 1;
 
-  while (*(char *)s != c && count)
+  while (*(unsigned char *)s != (unsigned char)c && count)
     {
-      s = (char *)s - 1;
+      s = (unsigned char *)s - 1;
       --count;
     }
 
