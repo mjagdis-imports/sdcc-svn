@@ -558,7 +558,12 @@ allocReg (short type)
 #endif
         if(reg) {
                 reg->isFree=0;
-                reg->accessBank = 1;    /* this is a temporary register alloc in accessBank */
+                /* Only temp registers below the access bank split (0x80 on
+                 * 18f4620) are in the access bank; higher ones need a
+                 * BANKSEL before 8-bit file-select accesses (gcc-torture-
+                 * execute-20021120-1: i at r0x82 was clobbered because
+                 * no BANKSEL was emitted after a call left BSR=3). */
+                reg->accessBank = (reg->rIdx < pic16->acsSplitOfs);
                 reg->isLocal = 1;       /* this is a local frame register */
 //              reg->wasUsed = 1;
         }
@@ -873,7 +878,10 @@ pic16_allocDirReg (operand *op)
 #endif
                 }
 
-                reg = newReg(regtype, PO_DIR, rDirectIdx++, name,getSize (OP_SYMBOL (op)->type),0, op);
+                /* bug-4327: an initialised flexible array member needs backing
+                 * storage for the initialiser; flexArrayLength is 0 for every
+                 * other symbol, so adding it is a no-op elsewhere. */
+                reg = newReg(regtype, PO_DIR, rDirectIdx++, name,getSize (OP_SYMBOL (op)->type) + OP_SYMBOL(op)->flexArrayLength,0, op);
                 debugLog ("%d  -- added %s to hash, size = %d\n", __LINE__, name,reg->size);
 
                 if( SPEC_SCLS( OP_SYM_ETYPE( op ) ) == S_REGISTER ) {

@@ -57,6 +57,7 @@ PORT_SDCC = $(COMMON_SDCC) \
 PORT_FLOAT = $(COMMON_FLOAT)
 
 PORT_LIBC = \
+  $(COMMON_LIBC_STRUCT_RET) \
   abs \
   aligned_alloc \
   __assert \
@@ -73,7 +74,6 @@ PORT_LIBC = \
   ckd_add \
   ckd_mul \
   ckd_sub \
-  div \
   errno \
   free \
   gets \
@@ -94,9 +94,7 @@ PORT_LIBC = \
   __itoa \
   __ltoa \
   labs \
-  ldiv \
   llabs \
-  lldiv \
   malloc \
   mblen \
   mbrlen \
@@ -111,13 +109,12 @@ PORT_LIBC = \
   memccpy \
   memchr \
   memcmp \
-  __memcpy \
   memcpy \
   memmove \
+  memrchr \
   memset \
   memset_explicit \
   printf \
-  putchar \
   puts \
   qsort \
   rand \
@@ -161,18 +158,13 @@ PORT_LIBC = \
   strtoull \
   strtoumax \
   strxfrm \
-  strmgpsim \
-  strmmssp \
-  strmusart \
-  strmputchar \
-  streams \
+  time \
   tolower \
   toupper \
   uabs \
   ulabs \
   ullabs \
   umaxabs \
-  vfprintf \
   vprintf \
   wcrtomb \
   wcscmp \
@@ -187,7 +179,15 @@ PORT_LIBC = \
   wcstoull \
   wcstoumax \
   wctob \
-  wctomb
+  wctomb \
+  __memcpy \
+  putchar \
+  strmgpsim \
+  strmmssp \
+  strmusart \
+  strmputchar \
+  streams \
+  vfprintf \
 
 PORT_LIBM = $(COMMON_LIBM)
 

@@ -388,6 +388,28 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
 /*-----------------------------------------------------------------*/
 /* pic16_initPointer - pointer initialization code massaging       */
 /*-----------------------------------------------------------------*/
+/* Resolve a PTR_OP member access (left->field) to the address of the
+   member.  The decorator leaves several equivalent forms for the
+   same constant address: a bare array symbol (arr->f == arr[0].f),
+   pointer arithmetic (arr + n)->f, an address-of (&arr[n]->f), and
+   a dereferenced address (&*arr->f).  Strip '&' and a '*' applied
+   to a bare array symbol, then let valForStructElem resolve the
+   remaining symbol / subscript / arithmetic node.  Returns NULL if
+   the form is not a constant address. */
+static value *
+pic16_valForStructMember (ast * left, ast * field)
+{
+  ast *t = left;
+
+  while (IS_AST_OP (t) &&
+         (t->opval.op == '&' ||
+          (t->opval.op == '*' && IS_AST_SYM_VALUE (t->left) &&
+           IS_ARRAY (t->left->ftype))))
+    t = t->left;
+
+  return valForStructElem (t, field);
+}
+
 static value *
 pic16_initPointer (initList * ilist, sym_link *toType)
 {
@@ -483,14 +505,22 @@ pic16_initPointer (initList * ilist, sym_link *toType)
                                expr->left->right);
     }
 
-    /* case 2. (&a)->b ;
+    /* case 2. a->b / (a+n)->b / (&a[n])->b / (&a)->b ;
        (&some_struct)->element */
-    if (IS_AST_OP (expr->left) &&
-        expr->left->opval.op == PTR_OP &&
-        IS_ADDRESS_OF_OP (expr->left->left)) {
-      return valForStructElem (expr->left->left->left,
+    if (IS_AST_OP (expr->left) && expr->left->opval.op == PTR_OP) {
+      value *v = pic16_valForStructMember (expr->left->left,
                                expr->left->right);
+      if (v)
+        return v;
     }
+  }
+  /* case 2b. expr itself is a PTR_OP member access used as a
+     pointer initialiser (array member decay, e.g. arr->ct or
+     (&arr[n])->ct where ct is an array). */
+  if (IS_AST_OP (expr) && expr->opval.op == PTR_OP) {
+    value *v = pic16_valForStructMember (expr->left, expr->right);
+    if (v)
+      return v;
   }
   /* case 3. (((char *) &a) +/- constant) */
   if (IS_AST_OP (expr) &&
@@ -1170,7 +1200,11 @@ pic16_printIvalCharPtr (symbol * sym, sym_link * type, value * val, char ptype, 
       else if (size == 3)
         {
           int type;
-          type = PTR_TYPE (SPEC_OCLS (val->etype));
+          /* Prefer val->type's dcl_type (already encodes the storage
+             class, e.g. POINTER for data) over
+             PTR_TYPE(SPEC_OCLS(val->etype)), which yields GPOINTER
+             and would be tagged as code (0x80) instead of data. */
+          type = (IS_PTR (val->type) ? DCL_TYPE (val->type) : PTR_TYPE (SPEC_OCLS (val->etype)));
           if (val->sym && val->sym->isstrlit) {
             // this is a literal string
             type = CPOINTER;
@@ -1324,7 +1358,14 @@ pic16_printIvalPtr (symbol * sym, sym_link * type, initList * ilist, char ptype,
   else if (size == 3)
     {
       int itype = 0;
-      itype = PTR_TYPE (SPEC_OCLS (val->etype));
+      /* val->type is a genuine pointer (e.g. produced by &expr); its
+         dcl_type already encodes the storage class of the pointed-to
+         object, so use it directly.  Only fall back to the
+         storage-class-of-pointed-to spec when the value is not itself
+         a pointer.  (PTR_TYPE(SPEC_OCLS(val->etype)) yields GPOINTER
+         here, which pic16_printGPointerType tags as code (0x80)
+         instead of data (0x00).) */
+      itype = (IS_PTR (val->type) ? DCL_TYPE (val->type) : PTR_TYPE (SPEC_OCLS (val->etype)));
       pic16_printGPointerType (val->name, itype, ptype, p);
     }
   else

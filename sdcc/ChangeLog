@@ -1,3 +1,10 @@
+2026-12-21 Gabriele Gorla <gorlik@yahoo.com>
+
+	* device/lib/pic16/Makefile.in,
+	  src/pic16/glue.c,
+	  src/pic16/ralloc.c:
+	  More PIC16 pointer fixes.
+
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
