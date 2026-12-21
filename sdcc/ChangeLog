@@ -1,3 +1,8 @@
+2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix an issue in register handling in codegen for obtaining single bytes of rematerialised on-stack addresses.
+
 2026-12-20 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/MakeList:

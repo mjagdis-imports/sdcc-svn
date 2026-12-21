@@ -4342,9 +4342,9 @@ cheapMove (asmop *to, int to_offset, asmop *from, int from_offset, bool a_dead)
       spillPair (PAIR_HL);
       cheapMove (to, to_offset, ASMOP_HL, from_offset, a_dead);
       if (aopInReg (to, to_offset, L_IDX))
-        poppairwithsavedreg (PAIR_HL, H_IDX, A_IDX);
-      else if (aopInReg (to, to_offset, H_IDX))
         poppairwithsavedreg (PAIR_HL, L_IDX, A_IDX);
+      else if (aopInReg (to, to_offset, H_IDX))
+        poppairwithsavedreg (PAIR_HL, H_IDX, A_IDX);
       else
         _pop (PAIR_HL);
 
