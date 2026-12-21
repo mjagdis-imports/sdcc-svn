@@ -56,6 +56,10 @@
 	  src/pic16/main.c,
 	  src/pic16/pcode.c:
 	  Fix PIC16 generic pointers.
+	* device/include/pic16/pic18fregs.h,
+	  device/lib/pic16/strmputchar.c,
+	  device/lib/pic16/vfprintf.c:
+	  Fix PIC16 stream stdio.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

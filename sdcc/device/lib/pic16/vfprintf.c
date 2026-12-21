@@ -61,6 +61,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <pic18fregs.h>
 #include <stdlib.h>
 
 /***********************************************************
@@ -187,7 +188,7 @@ vfprintf (FILE * stream, const char *fmt, va_list ap)
   char buffer[BUF_SIZE];
   char *stringbuffer;
 
-  if (0x80 == (unsigned char)(((unsigned long)stream) >> 16)) {
+  if (stream && GPTR_TAG_DATA == (unsigned char)(((unsigned long)stream) >> 16)) {
     /* strmputchar will modify *(char **)stream, thus confusing the user */
     stringbuffer = (char *) stream;
     stream = (FILE *) &stringbuffer;
