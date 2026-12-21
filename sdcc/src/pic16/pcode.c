@@ -4900,6 +4900,11 @@ char *pic16_get_op(pCodeOp *pcop, char *buffer, size_t size)
                             PCOI(pcop)->offset);
                     exit(1);
                 }
+                if (PCOI(pcop)->offset == 2 && PCOI(pcop)->_const) {
+                    /* Tag byte of a code-space pointer. */
+                    SNPRINTF(s, size, "0x%02x", GPTYPE_CODE);
+                    return (buffer);
+                }
                 if (PCOI(pcop)->offset > 0) {
                     if(PCOI(pcop)->index) {
                         SNPRINTF(s,size, "%s(%s + %d)",

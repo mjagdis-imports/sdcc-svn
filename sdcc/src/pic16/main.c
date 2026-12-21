@@ -1322,9 +1322,9 @@ PORT pic16_port =
     /* generic pointer tags */
   {
     0x00,   /* far */
-    0x80,   /* near */
+    0x00,   /* near */
     0x00,   /* xstack */
-    0x00    /* code */
+    0x80    /* code */
   },
   {
     "XSEG    (XDATA)",      // xstack

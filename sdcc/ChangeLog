@@ -41,6 +41,21 @@
 	  Renamed _CODE area to __CODE and _DATA to __DATA to avoid conflict with asxxxx default areas.
 	* support/regression/ports/uc6280/spec.mk:
 	  Fix typo.
+	* device/lib/pic16/gptrget1.c,
+	  device/lib/pic16/gptrget2.c,
+	  device/lib/pic16/gptrget3.c,
+	  device/lib/pic16/gptrget4.c,
+	  device/lib/pic16/gptrload.c,
+	  device/lib/pic16/gptrput1.c,
+	  device/lib/pic16/gptrput2.c,
+	  device/lib/pic16/gptrput3.c,
+	  device/lib/pic16/gptrput4.c,
+	  src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/glue.c,
+	  src/pic16/main.c,
+	  src/pic16/pcode.c:
+	  Fix PIC16 generic pointers.
 
 2026-12-19 Gabriele Gorla <gorlik@yahoo.com>
 

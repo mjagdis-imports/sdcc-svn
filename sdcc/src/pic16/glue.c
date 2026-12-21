@@ -579,7 +579,7 @@ pic16_printGPointerType (const char *iname, const unsigned int itype,
     case FUNCTION: /* fall through */
     case GPOINTER:
       /* GPTRs pointing to __data space should be reported as POINTERs */
-      SNPRINTF(buf, sizeof(buf), "UPPER(%s)", iname);
+      SNPRINTF(buf, sizeof(buf), "0x%02x", GPTR_TAG_CODE);
       pic16_emitDS (buf, ptype, p);
       break;
 

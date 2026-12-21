@@ -3127,7 +3127,7 @@ genCall (iCode * ic)
         {
           int size;
           int expandTag = 0;
-          int tagbyte = 0x80;
+          int tagbyte = GPTR_TAG_DATA;
 //          int offset = 0;
 
           if (sic->op == IPUSH_VALUE_AT_ADDRESS)
@@ -3175,7 +3175,7 @@ genCall (iCode * ic)
                   expandTag = 1;
                   size = 3;
                   if (DCL_TYPE (operandType (IC_LEFT (sic))) == CPOINTER)
-                    tagbyte = 0x00;
+                    tagbyte = GPTR_TAG_CODE;
                 }
               else if (sic->argreg == 3 && size == 1)
                 {
@@ -3403,7 +3403,10 @@ genPcall (iCode * ic)
   pic16_emitpcode (POC_BSF, pic16_popCopyGPR2Bit (pic16_popCopyReg (&pic16_pc_intcon), 7));
 
   /* make the call by writing the pointer into pc */
-  mov2fp (pic16_popCopyReg (&pic16_pc_pclatu), AOP (IC_LEFT (ic)), 2);
+  /* PCLATU = byte 2 & 0x1f: strip tag bits */
+  pic16_mov2w (AOP (IC_LEFT (ic)), 2);
+  pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
+  pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_pclatu));
   mov2fp (pic16_popCopyReg (&pic16_pc_pclath), AOP (IC_LEFT (ic)), 1);
 
   // note: MOVFF to PCL not allowed
@@ -3959,7 +3962,9 @@ pic16_storeForReturn (iCode * ic, /*operand *op, */ int offset, pCodeOp * dest)
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
       pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 1));
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+      /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
       pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 2));
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
       for (i = 0; i <= offset; i++)
         pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
@@ -4042,7 +4047,9 @@ genRet (iCode * ic)
               pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (IC_LEFT (ic)), 1));
               pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+              /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
               pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (IC_LEFT (ic)), 2));
+              pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
               pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
               for (i = 0; i <= size; i++)
                 pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
@@ -9392,14 +9399,19 @@ pic16_derefPtr (operand * ptr, int p_type, int doWrite, int *fsr0_setup)
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (ptr), 1));
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+          /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (ptr), 2));
+          pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
         }
       else
         {
           mov2fp (pic16_popCopyReg (&pic16_pc_tblptrl), AOP (ptr), 0);
           mov2fp (pic16_popCopyReg (&pic16_pc_tblptrh), AOP (ptr), 1);
-          mov2fp (pic16_popCopyReg (&pic16_pc_tblptru), AOP (ptr), 2);
+          /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
+          pic16_mov2w (AOP (ptr), 2);
+          pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
+          pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
         }                       // if
 
       pic16_emitpcodeNULLop (POC_TBLRD_POSTINC);
@@ -9914,14 +9926,19 @@ genConstPointerGet (operand * left, operand * result, iCode * ic)
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
       pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (left), 1));
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+      /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
       pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (left), 2));
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
       pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
     }
   else
     {
       mov2fp (pic16_popCopyReg (&pic16_pc_tblptrl), AOP (left), 0);
       mov2fp (pic16_popCopyReg (&pic16_pc_tblptrh), AOP (left), 1);
-      mov2fp (pic16_popCopyReg (&pic16_pc_tblptru), AOP (left), 2);
+      /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
+      pic16_mov2w (AOP (left), 2);
+      pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
+      pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
     }
 
   while (size--)
@@ -10582,7 +10599,7 @@ genAddrOf (iCode * ic)
   operand *result, *left;
   int size;
   symbol *sym;                  // = OP_SYMBOL(IC_LEFT(ic));
-  pCodeOp *pcop0, *pcop1, *pcop2;
+  pCodeOp *pcop0, *pcop1;
 
   FENTRY;
 
@@ -10633,7 +10650,6 @@ genAddrOf (iCode * ic)
 
   pcop0 = PCOP (pic16_newpCodeOpImmd (sym->rname, 0, 0, IN_CODESPACE (SPEC_OCLS (sym->etype))));
   pcop1 = PCOP (pic16_newpCodeOpImmd (sym->rname, 1, 0, IN_CODESPACE (SPEC_OCLS (sym->etype))));
-  pcop2 = PCOP (pic16_newpCodeOpImmd (sym->rname, 2, 0, IN_CODESPACE (SPEC_OCLS (sym->etype))));
 
   if (size == 3)
     {
@@ -10641,7 +10657,10 @@ genAddrOf (iCode * ic)
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 0));
       pic16_emitpcode (POC_MOVLW, pcop1);
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 1));
-      pic16_emitpcode (POC_MOVLW, pcop2);
+      /* tag byte: the old convention relied on UPPER(sym)==0 being the
+       * __code tag; with the pic14 convention (DATA=0x00, CODE=0x80) the
+       * tag must be emitted explicitly. */
+      pic16_emitpcode (POC_MOVLW, pic16_popGetLit (IN_CODESPACE (SPEC_OCLS (sym->etype)) ? GPTR_TAG_CODE : GPTR_TAG_DATA));
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), 2));
     }
   else if (size == 2)
@@ -10752,10 +10771,12 @@ genAssign (iCode * ic)
           lit = ullFromVal (AOP (right)->aopu.aop_lit);
 
           /* patch tag for literals that are cast to pointers */
+          /* A NULL pointer is always 0 regardless of the memory space */
           if (IS_CODEPTR (restype))
             {
               //fprintf (stderr, "%s:%u: INFO: `(__code*)literal'\n", ic->filename, ic->lineno);
-              lit = (lit & 0x00ffff) | (GPTR_TAG_CODE << 16);
+              lit = (lit & GPTR_ADDR_MASK) ?
+                (lit & GPTR_ADDR_MASK) | (GPTR_TAG_CODE << 16) : 0;
             }
           else
             {
@@ -10764,24 +10785,29 @@ genAssign (iCode * ic)
                   if (IS_CODEPTR (rtype))
                     {
                       //fprintf (stderr, "%s:%u: INFO: `(generic*)(literal __code*)'\n", ic->filename, ic->lineno);
-                      lit = (lit & 0x00ffff) | (GPTR_TAG_CODE << 16);
+                      lit = (lit & GPTR_ADDR_MASK) ?
+                        (lit & GPTR_ADDR_MASK) | (GPTR_TAG_CODE << 16) : 0;
                     }
                   else if (PIC_IS_DATA_PTR (rtype))
                     {
                       //fprintf (stderr, "%s:%u: INFO: `(generic*)(literal __data*)'\n", ic->filename, ic->lineno);
                       /* null gets the canonical generic NULL tag (0) */
-                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
+                      lit = (lit & GPTR_ADDR_MASK) ?
+                        (lit & GPTR_ADDR_MASK) | (GPTR_TAG_DATA << 16) : 0;
                     }
                   else if (!IS_PTR (rtype) || IS_GENPTR (rtype))
                     {
                       //fprintf (stderr, "%s:%u: INFO: `(generic*)literal' -- accepting specified tag %02x\n", ic->filename, ic->lineno, (unsigned char)(lit >> 16));
+                      lit = (lit & GPTR_ADDR_MASK) ?
+                        lit : 0;
                     }
                   else if (IS_PTR (rtype))
                     {
                       fprintf (stderr, "%s:%u: WARNING: `(generic*)literal' -- assuming __data space\n", ic->filename,
                                ic->lineno);
                       /* null gets the canonical generic NULL tag (0) */
-                      lit = (lit & 0x00ffff) | (((lit & 0x00ffff) != 0 ? GPTR_TAG_DATA : 0) << 16);
+                      lit = (lit & GPTR_ADDR_MASK) ?
+                        (lit & GPTR_ADDR_MASK) | (GPTR_TAG_DATA << 16) : 0;
                     }
                 }
             }
@@ -10842,7 +10868,9 @@ genAssign (iCode * ic)
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 1));
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+          /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
           pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (right), 2));
+          pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
           pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
         }
       else
@@ -10850,7 +10878,10 @@ genAssign (iCode * ic)
 //      fprintf(stderr, "%s:%d inside block 2\n", __FILE__, __LINE__);
           pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popGet (AOP (right), 0), pic16_popCopyReg (&pic16_pc_tblptrl)));
           pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popGet (AOP (right), 1), pic16_popCopyReg (&pic16_pc_tblptrh)));
-          pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popGet (AOP (right), 2), pic16_popCopyReg (&pic16_pc_tblptru)));
+          /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
+          pic16_mov2w (AOP (right), 2);
+          pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
+          pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
         }
 
       /* must fetch 3 bytes for pointers (was OP_SYM_ETYPE before) */
@@ -11223,7 +11254,9 @@ pic16_loadCodeSpaceSymOp (operand * op, asmop * resultAop, int resOfs, int count
   pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrl));
   pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 1));
   pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptrh));
+  /* TBLPTRU = byte 2 & 0x1f: strip tag bits, keep addr bits 16-20 */
   pic16_emitpcode (POC_MOVLW, pic16_popGet (AOP (op), 2));
+  pic16_emitpcode (POC_ANDLW, pic16_popGetLit (GPTR_ADDR_MASK>>16));
   pic16_emitpcode (POC_MOVWF, pic16_popCopyReg (&pic16_pc_tblptru));
 
   for (i = 0; i < count; i++)
