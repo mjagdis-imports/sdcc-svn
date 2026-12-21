@@ -264,7 +264,9 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                                 }
                         }
                 } else {
-                        if(!sym->used && (sym->level == 0)) {
+                        /* bug-2756: a defined global whose references were
+                         * eliminated by the optimizer */
+                        if((sym->level == 0) && (!sym->used || !pic16_dirregWithName(sym->rname))) {
                           reg_info *reg;
 
                                 /* symbol not used, just declared probably, but its in

@@ -143,10 +143,6 @@ extern int vprintf (const char *format, va_list arg);
 extern int vsprintf (char *s, const char *format, va_list);
 #endif
 
-
-//#define PUTCHAR(C)  void putchar (char C) __wparam
-//extern PUTCHAR (c);
-
 // Character input/output functions (ISO C23 7.24.7, and C99 gets)
 extern int getchar(void);
 #if __STDC_VERSION__ < 201112L
