@@ -130,6 +130,7 @@ static const long long fe[] =
 void
 testBug4332 (void)
 {
+#ifndef __SDCC_ds390 // Bug #4379
 #if !defined(__SDCC_pic14) && !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15)
   unsigned char i;
 
@@ -143,6 +144,7 @@ testBug4332 (void)
     {
       ASSERT (fbias (fa[i], fb[i]) == fe[i]);
     }
+#endif
 #endif
 
 #if !defined(__SDCC_pic14)

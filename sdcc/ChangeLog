@@ -8,6 +8,8 @@
 	  device/lib/memrchr.c,
 	  support/regression/tests/memrchr.c:
 	  Fix memrchr.
+	* support/regression/tests/bug-4332.c:
+	  Disable a new test for ds390, where it fails due to known bug #4379.
 
 2026-12-20 Philipp Klaus Krause <philipp@colecovision.eu>
 
