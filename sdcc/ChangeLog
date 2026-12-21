@@ -2,6 +2,8 @@
 
 	* src/z80/gen.c:
 	  Fix an issue in register handling in codegen for obtaining single bytes of rematerialised on-stack addresses.
+	* support/regression/tests/bug-1241.c:
+	  Adapt test to non-pic targets.
 
 2026-12-20 Philipp Klaus Krause <philipp@colecovision.eu>
 

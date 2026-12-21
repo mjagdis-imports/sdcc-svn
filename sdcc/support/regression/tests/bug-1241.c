@@ -6,7 +6,11 @@
 #include <testfwk.h>
 
 /* Buffer descriptors table, unreferenced in this module */
+#ifdef __SDCC_pic16
 volatile int __at (0x400) ep_bdt[32];
+#else // todo choose other sensible locations (in ram, not overlapping over vars or stack) for targets other than pic16.
+volatile int ep_bdt[32];
+#endif
 
 void
 testBug1241 (void)
