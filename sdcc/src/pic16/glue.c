@@ -674,9 +674,47 @@ pic16_printIvalType (symbol *sym, sym_link * type, initList * ilist, char ptype,
     werror (W_EXCESS_INITIALIZERS, "scalar", sym->name, sym->lineDef);
   }
 
-  if (!(val = list2val (ilist, TRUE))) {
-    // assuming a warning has been thrown
-    val = constCharVal (0);
+  if (!(val = list2val (ilist, FALSE))) {
+    /* list2val() cannot evaluate an address-of expression, e.g.
+       unsigned int gi = (unsigned int) &gv;  Fall back to
+       pic16_initPointer(), which resolves &sym (with or without an
+       intervening cast) to a named value.  Data-space addresses fit
+       in 16 bits, so emit LOW(name), HIGH(name), 0x00, ...; gpasm
+       cannot express (name >> 16) in a DB operand, and code-space
+       addresses may need byte 2, so leave those to the error path. */
+    val = pic16_initPointer (ilist, type);
+    if (val && strlen (val->name) > 0 && !(val->etype && IS_LITERAL (val->etype)) &&
+        (!val->type || !IS_PTR (val->type) || !val->type->next ||
+         SPEC_SCLS (getSpec (val->type->next)) != S_CODE))
+      {
+        char buf[256];
+
+        for (i = 0; i < (int)getSize (type); i++)
+          {
+            if (i == 0)
+              {
+                SNPRINTF (buf, sizeof (buf), "LOW(%s)", val->name);
+                pic16_emitDS (buf, ptype, p);
+              }
+            else if (i == 1)
+              {
+                SNPRINTF (buf, sizeof (buf), "HIGH(%s)", val->name);
+                pic16_emitDS (buf, ptype, p);
+              }
+            else
+              pic16_emitDB (0, ptype, p);
+          }
+        return;
+      }
+    if (!val)
+      {
+        if (ilist)
+          werrorfl (ilist->filename, ilist->lineno, E_CONST_EXPECTED);
+        else
+          werror (E_CONST_EXPECTED);
+
+        val = constCharVal (0);
+      }
   }
 
   /* list2val() skips an outermost cast in the initializer; re-apply it
@@ -1393,8 +1431,11 @@ pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, vo
 #endif
 
   /* Handle designated initializers; members promoted out of an anonymous
-     union take no initializer of their own (pic16_printIvalStruct) */
-  if (ilist)
+     union take no initializer of their own (pic16_printIvalStruct).
+     Only INIT_DEEP lists need reordering; a bare INIT_NODE (e.g. a
+     constexpr struct copy-initialiser, `constexpr struct s B = A;`)
+     is handled by pic16_printIvalStruct(). */
+  if (ilist && ilist->type == INIT_DEEP)
     ilist = reorderIlistIval (type, ilist);
 
   /* If this is a hole, substitute an appropriate initializer. */
