@@ -595,6 +595,17 @@ pic16_printPointerType (const char *name, char ptype, void *p)
 }
 
 /*-----------------------------------------------------------------*/
+/* pic16_ptrTypeOfVal- Determine the pointer kind of an initializer value. */
+/*-----------------------------------------------------------------*/
+static unsigned int
+pic16_ptrTypeOfVal (value * val)
+{
+  if (val && val->type && IS_PTR (val->type))
+    return DCL_TYPE (val->type);
+  return PTR_TYPE (SPEC_OCLS (val->etype));
+}
+
+/*-----------------------------------------------------------------*/
 /* printGPointerType - generates ival for generic pointer type     */
 /*-----------------------------------------------------------------*/
 static void
@@ -1200,11 +1211,8 @@ pic16_printIvalCharPtr (symbol * sym, sym_link * type, value * val, char ptype, 
       else if (size == 3)
         {
           int type;
-          /* Prefer val->type's dcl_type (already encodes the storage
-             class, e.g. POINTER for data) over
-             PTR_TYPE(SPEC_OCLS(val->etype)), which yields GPOINTER
-             and would be tagged as code (0x80) instead of data. */
-          type = (IS_PTR (val->type) ? DCL_TYPE (val->type) : PTR_TYPE (SPEC_OCLS (val->etype)));
+
+          type = pic16_ptrTypeOfVal (val);
           if (val->sym && val->sym->isstrlit) {
             // this is a literal string
             type = CPOINTER;
@@ -1358,14 +1366,8 @@ pic16_printIvalPtr (symbol * sym, sym_link * type, initList * ilist, char ptype,
   else if (size == 3)
     {
       int itype = 0;
-      /* val->type is a genuine pointer (e.g. produced by &expr); its
-         dcl_type already encodes the storage class of the pointed-to
-         object, so use it directly.  Only fall back to the
-         storage-class-of-pointed-to spec when the value is not itself
-         a pointer.  (PTR_TYPE(SPEC_OCLS(val->etype)) yields GPOINTER
-         here, which pic16_printGPointerType tags as code (0x80)
-         instead of data (0x00).) */
-      itype = (IS_PTR (val->type) ? DCL_TYPE (val->type) : PTR_TYPE (SPEC_OCLS (val->etype)));
+
+      itype = pic16_ptrTypeOfVal (val);
       pic16_printGPointerType (val->name, itype, ptype, p);
     }
   else

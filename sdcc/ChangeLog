@@ -6,6 +6,9 @@
 	  More PIC16 pointer fixes.
 	* src/pic16/gen.c:
 	  Fix PIC16 bug1928022 regression failure.
+	* src/pic16/gen.c,
+	  src/pic16/glue.c:
+	  Improve PIC16 aggregate handling.
 
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 

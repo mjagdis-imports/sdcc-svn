@@ -3270,6 +3270,35 @@ genCall (iCode * ic)
        && (OP_SYMBOL (IC_RESULT (ic))->nRegs || OP_SYMBOL (IC_RESULT (ic))->spildir)) || IS_TRUE_SYMOP (IC_RESULT (ic)))
     {
 
+      /* Capture a wide stack aggregate before allocating any scratch
+         registers: the returned bytes live below the restored FSR1. */
+      if (IS_TRUE_SYMOP (IC_RESULT (ic)) &&
+          OP_SYMBOL (IC_RESULT (ic))->onStack &&
+          IS_STRUCT (OP_SYMBOL (IC_RESULT (ic))->type) &&
+          IS_STRUCT (ftype->next) && getSize (ftype->next) > 4)
+        {
+          symbol *dst = OP_SYMBOL (IC_RESULT (ic));
+          int width = getSize (ftype->next);
+          int soffs = dst->stack;
+          if (soffs < 0)
+            soffs++;
+          if (dst->stack == 0 || width != getSize (dst->type) ||
+              soffs < -128 || soffs > 127 || width > 128 - soffs)
+            {
+              fprintf (stderr, "PIC16: unsupported stack aggregate CALL result\n");
+              exit (EXIT_FAILURE);
+            }
+          for (int i = 0; i < width; i++)
+            {
+              pic16_emitpcode (POC_MOVLW, pic16_popGetLit (soffs + i));
+              pic16_emitpcode (POC_MOVFF,
+                pic16_popGet2p (pic16_popCopyReg (&pic16_pc_preinc0),
+                                pic16_popCopyReg (pic16_frame_plusw)));
+              GpseudoStkPtr++;
+            }
+        }
+      else
+        {
       _G.accInUse++;
       pic16_aopOp (IC_RESULT (ic), ic, FALSE);
       _G.accInUse--;
@@ -3283,6 +3312,7 @@ genCall (iCode * ic)
       DEBUGpic16_emitcode ("; ", "%d left %s", __LINE__, pic16_AopType (AOP_TYPE (IC_RESULT (ic))));
 
       pic16_freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+    }
     }
 
   if (!stackParms && ic->parmBytes)
@@ -3826,6 +3856,15 @@ genEndFunction (iCode * ic)
           pic16_emitpcode (POC_INFSNZ, pic16_popCopyReg (pic16_stackpnt_lo));
           pic16_emitpcode (POC_INCF, pic16_popCopyReg (pic16_stackpnt_hi));
         }
+      else if (IS_STRUCT (sym->type->next) && getSize (sym->type->next) > 4 && sym->stack <= 255)
+        {
+          /* Wide aggregate results live below FSR1 and are addressed by
+             FSR0. Saving WREG there can overwrite a returned byte. */
+          pic16_emitpcode (POC_MOVLW, pic16_popGetLit (sym->stack));
+          pic16_emitpcode (POC_ADDWF, pic16_popCopyReg (pic16_stackpnt_lo));
+          emitSKPNC;
+          pic16_emitpcode (POC_INCF, pic16_popCopyReg (pic16_stackpnt_hi));
+        }
       else
         {
           // we have to add more than one...
@@ -4010,6 +4049,47 @@ genRet (iCode * ic)
 
   /* we have something to return then
    * move the return value into place */
+  /* PIC16_AGG02_STACK_RETURN: do not materialize wide stack aggregates
+   * into the fixed-size ASMOP register array.  Use the existing frame
+   * offset convention and wide-return stack ABI instead. */
+  left = IC_LEFT (ic);
+  if (IS_SYMOP (left) && !IS_ITEMP (left) &&
+      OP_SYMBOL (left)->onStack && IS_STRUCT (OP_SYMBOL (left)->type) &&
+      getSize (OP_SYMBOL (left)->type) > PIC16_MAX_ASMOP_REGS)
+    {
+      symbol *sym = OP_SYMBOL (left);
+      int soffs = sym->stack;
+      int width = getSize (sym->type);
+      int i;
+
+      if (soffs < 0)
+        soffs++;
+      /* PLUSW2 uses a signed byte index.  Do not silently truncate it. */
+      if (!sym->stack || soffs < -128 || soffs > 127 ||
+          width > 128 - soffs)
+        {
+          fprintf (stderr, "PIC16: unsupported wide stack return offset\n");
+          exit (EXIT_FAILURE);
+        }
+
+      for (i = width; i > 0; --i)
+        {
+          pic16_emitpcode (POC_MOVLW, pic16_popGetLit (soffs + i - 1));
+          pic16_emitpcode (POC_MOVFF,
+                           pic16_popGet2p (pic16_popCopyReg (pic16_frame_plusw),
+                                           pic16_popCopyReg (pic16_stack_postdec)));
+          GpseudoStkPtr++;
+        }
+      pic16_emitpcode (POC_MOVFF,
+                       pic16_popGet2p (pic16_popCopyReg (pic16_stackpnt_lo),
+                                       pic16_popCopyReg (&pic16_pc_fsr0l)));
+      pic16_emitpcode (POC_MOVFF,
+                       pic16_popGet2p (pic16_popCopyReg (pic16_stackpnt_hi),
+                                       pic16_popCopyReg (&pic16_pc_fsr0h)));
+      free_stack_parameters (width);
+      goto jumpret;
+    }
+
   pic16_aopOp ((left = IC_LEFT (ic)), ic, FALSE);
   size = AOP_SIZE (IC_LEFT (ic));
   /* A code-space struct operand has a pointer-sized AOP (its address);
