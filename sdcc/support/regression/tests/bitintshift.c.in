@@ -22,7 +22,7 @@ typedef unsigned _BitInt(8) counttype;
 #if {width} <= 32
 typedef unsigned int bitinttype;
 #else
-typedef unsigned long bitinttype;
+typedef unsigned long long bitinttype;
 #endif
 typedef unsigned char counttype;
 #endif
