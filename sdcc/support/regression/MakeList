@@ -472,6 +472,13 @@ EXCLUDE_mcs51-large-stack-auto += \
 EXCLUDE_pdk15 += \
 	gte_20000910-1 
 
+
+# vararg char is not promoted to int
+EXCLUDE_ARCH_mcs51 += tst_bug-1248
+EXCLUDE_ARCH_mos6502 += tst_bug-1248
+EXCLUDE_ds390 += tst_bug-1248
+
+
 ###################################################
 # Missing Features
 

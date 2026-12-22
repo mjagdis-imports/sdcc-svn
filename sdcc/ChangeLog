@@ -11,6 +11,17 @@
 	  Improve PIC16 aggregate handling.
 	* support/regression/MakeList:
 	  Disable gcc-torture-execute-20021120-1 for PIC16 (stack too small).
+	* support/regression/MakeList,
+	  support/regression/tests/bug-1248.c,
+	  support/regression/tests/bug-1372.c,
+	  support/regression/tests/bug-1396.c,
+	  support/regression/tests/bug-1581.c,
+	  support/regression/tests/bug-1669.c,
+	  support/regression/tests/bug-1727.c,
+	  support/regression/tests/bug-1747.c,
+	  support/regression/tests/bug-1824.c,
+	  support/regression/tests/bug-2011.c:
+	  Add several regression tests from recently fixed bugs.
 
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 
