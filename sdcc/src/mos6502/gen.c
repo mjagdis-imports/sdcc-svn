@@ -5827,7 +5827,12 @@ genCmp (iCode * ic, iCode * ifx)
     }
 
   if (!sign && size == 1 && right_zero)
-    br_inst = (ifx && IC_TRUE (ifx)) ? "beq" : "bne";
+    {
+      if(ifx)
+        br_inst = IC_TRUE (ifx) ? "beq" : "bne" ;
+      else
+        br_inst = "beq" ;
+    }
 
   if (br_inst==NULL)
     br_inst = !result_in_a ? branchInstCmp (opcode, sign) : branchInstCmp (negatedCmp (opcode), sign);
