@@ -1,3 +1,8 @@
+2026-12-22 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/MakeList:
+	  Disable two more tests for targets, for which they should never have been enabled in the first place, since those targets just don't have enough memory for those tests.
+
 2026-12-22 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c,
