@@ -12,6 +12,8 @@
 	* src/pic16/gen.c,
 	  src/pic16/ralloc.c:
 	  Fix PIC16 bug-4230 regression failure.
+	* src/SDCCopt.c:
+	  Remove PIC16 foldPointerCasts workaround.
 
 2026-12-22 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
