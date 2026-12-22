@@ -4,6 +4,8 @@
 	  src/pic16/glue.c,
 	  src/pic16/ralloc.c:
 	  More PIC16 pointer fixes.
+	* src/pic16/gen.c:
+	  Fix PIC16 bug1928022 regression failure.
 
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 

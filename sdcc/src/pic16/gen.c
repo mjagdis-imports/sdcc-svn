@@ -11378,6 +11378,12 @@ genCast (iCode * ic)
       int max, size = AOP_SIZE (result);
       if (size > AOP_SIZE (right))
         size = AOP_SIZE (right);
+      /* Code-space symbols get aop size FARPTRSIZE regardless of the
+         size of the value stored in code (see aopForSym); clamp to
+         the actual type size so we don't read past the symbol and
+         so a widening cast still appends its tag byte. */
+      if (pic16_isCodeSpaceSymOp (right) && size > getSize (rtype))
+        size = getSize (rtype);
       DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
 
       max = size;
@@ -11492,8 +11498,17 @@ genCast (iCode * ic)
           if (pic16_isCodeSpaceSymOp (right))
             {
               /* right is a variable in code space: load its contents
-                 instead of using its address as an immediate value */
-              pic16_loadCodeSpaceSymOp (right, AOP (result), 0, AOP_SIZE (result));
+                 instead of using its address as an immediate value.
+                 Clamp to the stored type size (aop size is
+                 FARPTRSIZE regardless) and zero-fill any widened
+                 bytes instead of reading past the symbol. */
+              int cnt = AOP_SIZE (result);
+              int i;
+              if (cnt > getSize (rtype))
+                cnt = getSize (rtype);
+              pic16_loadCodeSpaceSymOp (right, AOP (result), 0, cnt);
+              for (i = cnt; i < AOP_SIZE (result); i++)
+                pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), i));
             }
           else
             {
