@@ -1077,6 +1077,9 @@ pic16_allocWithIdx (int idx)
     debugLog ("Dynamic Register not found\n");
 
 #if 1
+        /* Keep sequential allocation above explicitly created GPR indices. */
+        if (idx >= dynrIdx)
+          dynrIdx = idx + 1;
         dReg = newReg(REG_GPR, PO_GPR_TEMP, idx, NULL, 1, 0, NULL);
         addSet(&pic16_dynAllocRegs, dReg);
         hTabAddItem(&dynAllocRegNames, regname2key(dReg->name), dReg);
@@ -2399,7 +2402,12 @@ serialRegAssign (eBBlock ** ebbs, int count)
               if(POINTER_GET(ic) && IS_BITFIELD(getSpec(operandType(IC_RESULT(ic))))
                 && (SPEC_BLEN(getSpec(operandType(IC_RESULT(ic))))==1)
                 && (ic->next->op == IFX)
-                && (OP_LIVETO(IC_RESULT(ic)) == ic->next->seq)) {
+                && (OP_LIVETO(IC_RESULT(ic)) == ic->next->seq)
+                /* The "bad" register is r0x00: code generation
+                   materializes the bit there, so only skip
+                   allocation when r0x00 is not live. */
+                && (!(regWithIdx (pic16_dynAllocRegs, 0, 0)) ||
+                    regWithIdx (pic16_dynAllocRegs, 0, 0)->isFree)) {
 
                 /* skip register allocation since none will be used */
                 for(j=0;j<sym->nRegs;j++)

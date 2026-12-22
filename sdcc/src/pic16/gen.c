@@ -11346,6 +11346,18 @@ pic16_loadCodeSpaceSymOp (operand * op, asmop * resultAop, int resOfs, int count
     }
 }
 
+/* pic16_setCodeTag - OR the __code tag (0x80) into the top byte of
+ * a pointer result. Used when the value came from a non-pointer
+ * (integer) source: the copied top byte holds only address
+ * bits 16-20, so the tag bits must be set explicitly. */
+static void
+pic16_setCodeTag (asmop * resultAop)
+{
+  pic16_emitpcode (POC_MOVFW, pic16_popGet (resultAop, resultAop->size - 1));
+  pic16_emitpcode (POC_IORLW, pic16_popGetLit (GPTR_TAG_CODE));
+  pic16_emitpcode (POC_MOVWF, pic16_popGet (resultAop, resultAop->size - 1));
+}
+
 /* genCast - gen code for casting                                  */
 /*-----------------------------------------------------------------*/
 static void
@@ -11540,6 +11552,13 @@ genCast (iCode * ic)
             pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), size));
           /* add __code tag */
           pic16_movLit2f (pic16_popGet (AOP (result), AOP_SIZE (result) - 1), GPTR_TAG_CODE);
+        }
+      else if (IS_CODEPTR (restype) && !IS_PTR (rtype))
+        {
+          /* Integer -> __code pointer with a source at least as wide
+             as the result (e.g. long): the copied top byte holds
+             only address bits 16-20, so OR in the tag. */
+          pic16_setCodeTag (AOP (result));
         }
       else if (AOP_SIZE (result) > max)
         {
