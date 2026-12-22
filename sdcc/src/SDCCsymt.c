@@ -2769,6 +2769,38 @@ leaveBlockScope (int block)
     }
 }
 
+/*------------------------------------------------------------------*/
+/* comparisonPointerType - select the operand type that can hold    */
+/* both pointers, or return NULL if no preference is established.   */
+/*------------------------------------------------------------------*/
+static sym_link *
+comparisonPointerType (sym_link *type1, sym_link *type2)
+{
+  sym_link *generic, *specific;
+
+  if (!IS_PTR (type1) || !IS_PTR (type2) ||
+      IS_GENPTR (type1) == IS_GENPTR (type2) ||
+      IS_FUNCPTR (type1) || IS_FUNCPTR (type2) ||
+      getAddrspace (type1->next) != getAddrspace (type2->next) ||
+      !similarTypes (type1->next, type2->next))
+    return NULL;
+
+  generic = IS_GENPTR (type1) ? type1 : type2;
+  specific = IS_GENPTR (type1) ? type2 : type1;
+
+  if (IS_FARPTR (specific))
+    {
+      if (port->far_in_generic)
+        return generic;
+      if (port->generic_in_far)
+        return specific;
+    }
+  else
+    return generic;
+
+  return NULL;
+}
+
 symbol *
 getAddrspace (sym_link *type)
 {
@@ -2917,6 +2949,22 @@ computeType (sym_link * type1, sym_link * type2, RESULT_TYPE resultType, int op)
 #if 0
   printf("computeType %d types ", op); printTypeChain (type1, stdout); printf (" vs. "); printTypeChain (type2, 0);
 #endif
+
+  switch (op)
+    {
+    case EQ_OP:
+    case NE_OP:
+    case '<':
+    case '>':
+    case LE_OP:
+    case GE_OP:
+      rType = comparisonPointerType (type1, type2);
+      if (rType)
+        return gatherPtrTypeQual (copyLinkChain (rType), rType == type1 ? type2 : type1);
+      break;
+    default:
+      break;
+    }
 
   /* Conditional operator has some special type conversion rules */
   if (op == ':')

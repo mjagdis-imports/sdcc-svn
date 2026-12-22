@@ -41,6 +41,24 @@ void testPtr(void)
 	ASSERT(from_far((__far const char *)(to_far(carray)) + 3) == carray + 3);
 }
 
+void
+testFarComparison (void)
+{
+  const char *volatile generic = &array[1];
+  __far const char *volatile far = (__far const char *)to_far (generic);
+  generic = &array[0];
+
+  /* On Rabbit, the common representation must be __far, not generic. */
+  ASSERT (generic < far);
+  ASSERT (far > generic);
+  ASSERT (generic != far);
+  ASSERT (far != generic);
+
+  far = (__far const char *)to_far (generic);
+  ASSERT (generic == far);
+  ASSERT (far == generic);
+}
+
 __far const void *to_far(const void *p)
 {
 	return p;
