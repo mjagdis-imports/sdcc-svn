@@ -4878,7 +4878,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
-      if (LETYPE (tree) && SPEC_SCLS (tree->left->etype) == S_REGISTER)
+      if (LETYPE (tree) && SPEC_SCLS (tree->left->etype) == S_REGISTER
+          && tree->addressOrigin != ADDRESS_DOT)
         {
           werrorfl (tree->filename, tree->lineno, E_ILLEGAL_ADDR, "address of register variable");
           goto errorTreeReturn;
