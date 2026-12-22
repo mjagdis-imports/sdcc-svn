@@ -22,6 +22,8 @@
 	  support/regression/tests/bug-1824.c,
 	  support/regression/tests/bug-2011.c:
 	  Add several regression tests from recently fixed bugs.
+	* src/mos6502/gen.c:
+	  Fix bug exposed by bug-1747 regression.
 
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 
