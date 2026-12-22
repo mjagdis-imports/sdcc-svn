@@ -9,6 +9,8 @@
 	* src/pic16/gen.c,
 	  src/pic16/glue.c:
 	  Improve PIC16 aggregate handling.
+	* support/regression/MakeList:
+	  Disable gcc-torture-execute-20021120-1 for PIC16 (stack too small).
 
 2026-12-21 Philipp Klaus Krause <philipp@colecovision.eu>
 

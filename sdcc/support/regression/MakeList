@@ -209,6 +209,7 @@ EXCLUDE_mcs51-small += \
 	tst_gcc-torture-execute-arith-rand-ll
 
 EXCLUDE_ARCH_pic += \
+	tst_gcc-torture-execute-20021120-1 \
 	tst_gcc-torture-execute-20031012-1 \
 	tst_gcc-torture-execute-pr20601-1 \
 	tst_gcc-torture-execute-pr91137
