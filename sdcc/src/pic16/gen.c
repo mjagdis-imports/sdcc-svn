@@ -8403,8 +8403,19 @@ shiftR2Left2Result (operand * left, int offl, operand * result, int offr, int sh
 
       break;
     case 7:
-      pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offl));
-      pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offl + MSB16));
+      /* When left and result are the same registers and offr < offl,
+       * the bytes have already been moved down to offr/offr+1, so
+       * read the moved pair, not left[offl]/left[offl+1]. */
+      if (same)
+        {
+          pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (result), offr));
+          pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (result), offr + MSB16));
+        }
+      else
+        {
+          pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offl));
+          pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offl + MSB16));
+        }
       pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offr));
       pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), offr + MSB16));
       if (sign)
