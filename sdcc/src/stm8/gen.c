@@ -3095,14 +3095,14 @@ genEor (const iCode *ic, asmop *result_aop, asmop *left_aop, asmop *right_aop)
           continue;
         }
 
-      right_stacked = stack_aop (right_aop, i, &right_offset);
-
       if (result_in_a)
         {
           push (ASMOP_A, 0, 1);
           pushed_a = true;
           result_in_a = false;
         }
+
+      right_stacked = stack_aop (right_aop, i, &right_offset);
 
       cheapMove (ASMOP_A, 0, left_aop, i, false);
 

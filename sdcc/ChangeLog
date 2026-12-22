@@ -6,6 +6,8 @@
 	  Fix test fallback for targets where the maxmimum width of _BitInt is less than 48.
 	* device/lib/memrchr.c:
 	  Fix a warning (bug #4387).
+	* src/stm8/gen.c:
+	  Fix an issue in stm8 ^ codegen.
 
 2026-12-22 Gabriele Gorla <gorlik@yahoo.com>
 
