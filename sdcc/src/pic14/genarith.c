@@ -173,8 +173,10 @@ static bool genPlusIncr (iCode *ic)
         DEBUGpic14_emitcode ("; ","%s  %d",__FUNCTION__,__LINE__);
         /* if the literal value of the right hand side
         is greater than 1 then it is faster to add */
-        if ((icount = (unsigned int) ulFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit)) > 2)
+        if (ullFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit) > 2ULL)
                 return FALSE ;
+
+        icount = (unsigned int) ullFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit);
         
         /* if increment 16 bits in register */
         if (pic14_sameRegs(AOP(IC_LEFT(ic)), AOP(IC_RESULT(ic))) &&
@@ -275,7 +277,7 @@ static void emitMOVWF(operand *reg, int offset)
         
 }
 
-static void genAddLit (iCode *ic, int lit)
+static void genAddLit (iCode *ic, unsigned long long lit)
 {
   int size, same;
   int lo;
@@ -297,7 +299,7 @@ static void genAddLit (iCode *ic, int lit)
 
   if (size < 1)
     {
-      printf("FIXME: size %d in genAddLit ic key %d lit %d (%s:%d)\n", size, ic->key, lit, ic->filename, ic->lineno);
+      printf("FIXME: size %d in genAddLit ic key %d lit %llu (%s:%d)\n", size, ic->key, lit, ic->filename, ic->lineno);
       return;
     }
 
@@ -315,7 +317,7 @@ static void genAddLit (iCode *ic, int lit)
         } // if
       for (u = 0; u < size; ++u)
         {
-          emitpcode(POC_MOVLW, popGetAddr(AOP(IC_LEFT(ic)), u, lit));
+          emitpcode(POC_MOVLW, popGetAddr(AOP(IC_LEFT(ic)), u, (int)lit));
           emitpcode(POC_MOVWF, popGet(AOP(IC_RESULT(ic)), u));
         } // for
 
@@ -324,7 +326,7 @@ static void genAddLit (iCode *ic, int lit)
           for (u = size; u < pic14_getDataSize(result); ++u)
             {
               /* XXX: Might fail for u >= size?!? */
-              emitpcode(POC_MOVLW, popGetAddr(AOP(IC_LEFT(ic)), u, lit));
+              emitpcode(POC_MOVLW, popGetAddr(AOP(IC_LEFT(ic)), u, (int)lit));
               emitpcode(POC_MOVWF, popGet(AOP(IC_RESULT(ic)), u));
             } // for
         } // if
@@ -702,6 +704,7 @@ void pic14GenPlus (iCode *ic)
         int size, offset = 0;
         int sign;
         int isGptr;
+        pCodeOp *signTemp = NULL;
         
         /* special cases :- */
         DEBUGpic14_emitcode ("; ***","%s  %d",__FUNCTION__,__LINE__);
@@ -755,7 +758,7 @@ void pic14GenPlus (iCode *ic)
         
         if(AOP(IC_RIGHT(ic))->type == AOP_LIT) {
                 /* Add a literal to something else */
-                unsigned lit = (unsigned) ulFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit);
+                unsigned long long lit = ullFromVal (AOP(IC_RIGHT(ic))->aopu.aop_lit);
                 DEBUGpic14_emitcode(";","adding lit to something. size %d",size);
                 
                 genAddLit (ic,  lit);
@@ -813,6 +816,22 @@ void pic14GenPlus (iCode *ic)
         } else {
                 DEBUGpic14_emitcode ("; ***","%s  %d",__FUNCTION__,__LINE__);    
                 
+                /* The sign-extension handling below (for a narrower
+                 * right operand) tests bit 7 of the right operand's
+                 * low byte.  The first-byte addition may overwrite
+                 * that byte when the result shares registers with
+                 * the right operand, so save it first. */
+                {
+                  int extSize = isGptr ? ((GPTRSIZE - 1) - AOP_SIZE(IC_RIGHT(ic)))
+                                       : (AOP_SIZE(IC_LEFT(ic)) - AOP_SIZE(IC_RIGHT(ic)));
+                  if (extSize > 0 && !SPEC_USIGN(getSpec(operandType(IC_RIGHT(ic)))))
+                    {
+                      signTemp = popGetTempReg();
+                      emitpcode(POC_MOVFW, popGet(AOP(IC_RIGHT(ic)), 0));
+                      emitpcode(POC_MOVWF, signTemp);
+                    }
+                }
+
                 /* Add the first bytes */
                 
                 if(strcmp(aopGet(AOP(IC_LEFT(ic)),0,FALSE,FALSE),"a") == 0 ) {
@@ -978,6 +997,9 @@ void pic14GenPlus (iCode *ic)
                  */
                 lbl_nosign = newiTempLabel(NULL);
                 lbl_done = newiTempLabel(NULL);
+                if (signTemp)
+                  emitpcode(POC_BTFSS, popCopyGPR2Bit(signTemp, 7));
+                else
                 emitpcode(POC_BTFSS, newpCodeOpBit(aopGet(AOP(IC_RIGHT(ic)),offset-1,FALSE,FALSE),7,0));
                 emitpcode(POC_GOTO, popGetLabel(lbl_nosign->key));
                 tmp = size;
@@ -1162,10 +1184,8 @@ void pic14GenMinus (iCode *ic)
         if(AOP_TYPE(IC_RIGHT(ic)) == AOP_LIT) {
                 /* Add a literal to something else */
                 
-                lit = ulFromVal(right->aopu.aop_lit);
-                lit = -(long)lit;
-                
-                genAddLit(ic, lit);
+                /* Negate the subtraction literal across all 64 bits. */
+                genAddLit(ic, 0ULL - ullFromVal(right->aopu.aop_lit));
                 
         } else if(AOP_TYPE(IC_RIGHT(ic)) == AOP_CRY) {
                 // bit subtraction

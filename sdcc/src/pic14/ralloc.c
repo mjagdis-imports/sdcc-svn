@@ -847,21 +847,36 @@ typeRegWithIdx (int idx, int type, int fixed)
 
                 break;
         case REG_STK:
-                if( (dReg = regWithIdx ( dynStackRegs, idx, FALSE)) != NULL ) {
-                        debugLog ("Found a Stack Register!\n");
-                        return dReg;
-                } else
-                if( (dReg = regWithIdx ( dynStackRegs, idx, TRUE)) != NULL ) {
-                        debugLog ("Found a Stack Register!\n");
-                        return dReg;
-                }
-                else {
-                  werror (E_STACK_OUT, "Register");
+            if ((dReg = regWithIdx(dynStackRegs, idx, FALSE)) != NULL) {
+                debugLog("Found a Stack Register!\n");
+                return dReg;
+            }
+            else if ((dReg = regWithIdx(dynStackRegs, idx, TRUE)) != NULL) {
+                debugLog("Found a Stack Register!\n");
+                return dReg;
+            }
+            else {
+                /* Diagnostic: missing pseudo-stack register */
+                fprintf(stderr,
+                        "PIC14 error: pseudo-stack capacity exceeded\n"
+                        "  Available       : %d bytes\n"
+                        "  Stack base      : 0x%02X\n"
+                        "  Valid addresses : 0x%02X..0x%02X\n"
+                        "  Requested       : 0x%02X\n"
+                        "  Reason          : register access exceeds "
+                        "the target MCU pseudo-stack capacity\n",
+                        Gstack_size,
+                        Gstack_base_addr,
+                        Gstack_base_addr - Gstack_size + 1,
+                        Gstack_base_addr,
+                        idx);
+
+                werror(E_STACK_OUT, "Register");
                   /* return an existing register just to avoid the SDCC crash */
                   //return regWithIdx ( dynStackRegs, 0x7f, 0);
-                  exit (1);
-                }
-                break;
+                exit(1);
+            }
+            break;
         case REG_SFR:
                 if( (dReg = regWithIdx ( dynProcessorRegs, idx, fixed)) != NULL ) {
                         debugLog ("Found a Processor Register!\n");
@@ -1704,7 +1719,7 @@ tryAgain:
     return NULL;
 
   /* make sure partially assigned registers aren't reused */
-  for (j=0; j<=sym->nRegs; j++)
+  for (j=0; j<sym->nRegs; j++)
     if (sym->regs[j])
       sym->regs[j]->isFree = FALSE;
 
@@ -1737,7 +1752,7 @@ tryAgain:
     return NULL;
 
   /* make sure partially assigned registers aren't reused */
-  for (j=0; j<=sym->nRegs; j++)
+  for (j=0; j<sym->nRegs; j++)
     if (sym->regs[j])
       sym->regs[j]->isFree = FALSE;
 
@@ -2477,11 +2492,14 @@ regTypeNum (void)
     }
 #endif
 
-                        if (sym->nRegs > 4) {
-                                fprintf (stderr, "allocated more than 4 or 0 registers for type ");
-        printTypeChain (sym->type, stderr);
-        fprintf (stderr, "\n");
-      }
+      if (sym->nRegs > PIC14_MAX_ASMOP_REGS)
+        {
+            fprintf(stderr,
+                    "allocated more than %d registers for type ",
+                    PIC14_MAX_ASMOP_REGS);
+            printTypeChain(sym->type, stderr);
+            fprintf(stderr, "\n");
+        }
 
       /* determine the type of register required */
       if (sym->nRegs == 1 &&

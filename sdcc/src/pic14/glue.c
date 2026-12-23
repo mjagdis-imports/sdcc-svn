@@ -147,17 +147,21 @@ emitPseudoStack (struct dbuf_s *oBuf, struct dbuf_s *oBufExt)
         }                       // for i
       dbuf_printf (oBuf, "\n");
 
-      // 16f84 has no SHAREBANK (in linkerscript) but memory aliased in two
-      // banks, sigh...
-      if (1 || !shared)
+      /*
+       * Experimental PIC14 pseudo-stack allocation.
+       *
+       * For non-shared RAM, test whether an ordinary
+       * absolute UDATA section prevents overlap.
+       *
+       * Preserve existing behavior for shared RAM.
+       */
+      if (!shared)
         {
-          // for single banked devices: use normal, "banked" RAM
-          dbuf_printf (oBuf, "sharebank udata_ovr 0x%04X\n", low);
+          dbuf_printf (oBuf, "pic14_stack udata 0x%04X\n", low);
         }
       else
         {
-          // for devices with at least two banks, require a sharebank section
-          dbuf_printf (oBuf, "sharebank udata_shr\n");
+          dbuf_printf (oBuf, "sharebank udata_ovr 0x%04X\n", low);
         }
       if (!pic->isEnhancedCore)
         {
@@ -965,7 +969,7 @@ static void
 pic14_printLabel (struct dbuf_s *oBuf, const char *name, int size, int ptype)
 {
   DBG_MSG ("printLabel name '%s' size %d ptype %d", name, size, ptype);
-  wassertl (size >= 1 && size <= 4, "Unexpected size in printLabel");
+  wassertl (size >= 1 && size <= 8, "Unexpected size in printLabel");
   int tag = 0;
 
   if (size > 2)
@@ -986,6 +990,8 @@ pic14_printLabel (struct dbuf_s *oBuf, const char *name, int size, int ptype)
 
   if (in_code)
     {
+      int i;
+
       if (size == 1)
         dbuf_printf (oBuf, "\tretlw %s\n", name);
       else
@@ -994,11 +1000,13 @@ pic14_printLabel (struct dbuf_s *oBuf, const char *name, int size, int ptype)
         dbuf_printf (oBuf, "\tretlw high(%s)\n", name);
       if (size > 2)
         dbuf_printf (oBuf, "\tretlw 0x%02x\n", tag);
-      if (size > 3)
+      for (i = 3; i < size; i++)
         dbuf_printf (oBuf, "\tretlw 0\n");
     }
   else
     {
+      int i;
+
       dbuf_printf (oBuf, "\tdb\t");
       if (size == 1)
         dbuf_printf (oBuf, "%s", name);
@@ -1008,7 +1016,7 @@ pic14_printLabel (struct dbuf_s *oBuf, const char *name, int size, int ptype)
         dbuf_printf (oBuf, ", high(%s)", name);
       if (size > 2)
         dbuf_printf (oBuf, ", 0x%02x", tag);
-      if (size > 3)
+      for (i = 3; i < size; i++)
         dbuf_printf (oBuf, ", 0");
       dbuf_printf (oBuf, "\n");
     }
@@ -1034,6 +1042,9 @@ pic14_printTypeLabel (symbol *sym, sym_link *type, value *val, struct dbuf_s *oB
       break;
     case 4:
       pic14_printLabel (oBuf, val->name, 4, PTR_TYPE (SPEC_OCLS (val->sym->etype)));
+      break;
+    case 8:
+      pic14_printLabel (oBuf, val->name, 8, PTR_TYPE (SPEC_OCLS (val->sym->etype)));
       break;
     default:
       wassertl (0, "Attempting to initialize integer of non-handled size.");
@@ -1142,7 +1153,7 @@ pic14_printValue (struct dbuf_s *oBuf, sym_link *type, value *val)
   int tag = 0;
   char buf[100] = "";
 
-  wassertl (size >= 1 && size <= 4, "Unexpected size in printValue");
+  wassertl (size >= 1 && size <= 8, "Unexpected size in printValue");
 
   if (val)
     {
@@ -1176,6 +1187,12 @@ pic14_printValue (struct dbuf_s *oBuf, sym_link *type, value *val)
               else
                 SNPRINTF (buf, sizeof (buf), "\t; % ld", (long) ulVal);
               break;
+            case 8:
+              if (IS_UNSIGNED (val->type))
+                SNPRINTF (buf, sizeof (buf), "\t; %llu", ullFromVal (val));
+              else
+                SNPRINTF (buf, sizeof (buf), "\t; %lld", (long long) ullFromVal (val));
+              break;
             }
         }
     }
@@ -1208,30 +1225,29 @@ pic14_printValue (struct dbuf_s *oBuf, sym_link *type, value *val)
 
   if (in_code)
     {
-      dbuf_printf (oBuf, "\tretlw 0x%02x%s\n", val ? byteOfVal (val, 0) : 0, buf);
-      if (size > 1)
-        dbuf_printf (oBuf, "\tretlw 0x%02x\n", byteOfVal (val, 1));
-      if (size > 2)
-        if (size == 3)
-          dbuf_printf (oBuf, "\tretlw 0x%02x\n", tag);
-        else
-          dbuf_printf (oBuf, "\tretlw 0x%02x\n", byteOfVal (val, 2));
-      if (size > 3)
-        dbuf_printf (oBuf, "\tretlw 0x%02x\n", byteOfVal (val, 3));
+      int i;
+
+      for (i = 0; i < size; i++)
+        {
+          if (size == 3 && i == 2)
+            dbuf_printf (oBuf, "\tretlw 0x%02x%s\n", tag, i == 0 ? buf : "");
+          else
+            dbuf_printf (oBuf, "\tretlw 0x%02x%s\n", val ? byteOfVal (val, i) : 0, i == 0 ? buf : "");
+        }
     }
   else
     {
+      int i;
+
       dbuf_printf (oBuf, "\tdb\t");
       dbuf_printf (oBuf, "0x%02x", val ? byteOfVal (val, 0) : 0);
-      if (size > 1)
-        dbuf_printf (oBuf, ", 0x%02x", byteOfVal (val, 1));
-      if (size > 2)
-        if (size == 3)
-          dbuf_printf (oBuf, ", 0x%02x", tag);
-        else
-          dbuf_printf (oBuf, ", 0x%02x", byteOfVal (val, 2));
-      if (size > 3)
-        dbuf_printf (oBuf, ", 0x%02x", byteOfVal (val, 3));
+      for (i = 1; i < size; i++)
+        {
+          if (size == 3 && i == 2)
+            dbuf_printf (oBuf, ", 0x%02x", tag);
+          else
+            dbuf_printf (oBuf, ", 0x%02x", byteOfVal (val, i));
+        }
       dbuf_printf (oBuf, "%s\n", buf);
     }
 }
@@ -1251,6 +1267,7 @@ pic14_printTypeLiteral (symbol *sym, sym_link *type, value *val, struct dbuf_s *
     case 1:
     case 2:
     case 4:
+    case 8:
       pic14_printValue (oBuf, type, val);
       break;
     default:
