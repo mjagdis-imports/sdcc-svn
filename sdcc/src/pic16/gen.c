@@ -495,7 +495,11 @@ aopForSym (iCode * ic, operand * op, bool result)
 
 
       DEBUGpic16_emitcode ("; +++ ", "%s:%d\top = %s", __FILE__, __LINE__, pic16_decodeOp (ic->op));
-      if ((ic->op == '=' /*|| ic->op == CAST */ ) && IC_RESULT (ic) && AOP (IC_RESULT (ic))
+      /* Only for plain assignments: for a pointer set, IC_RESULT is
+         the pointer, and loading the value into its registers would
+         clobber the address before it is copied to FSR0.  Such loads
+         go through the temp-register path below instead. */
+      if ((ic->op == '=' /*|| ic->op == CAST */ ) && !POINTER_SET (ic) && IC_RESULT (ic) && AOP (IC_RESULT (ic))
           && (AOP_TYPE (IC_RESULT (ic)) == AOP_REG))
         {
 //          pic16_DumpAop("aopForSym", AOP( IC_RESULT(ic) ));
@@ -504,10 +508,10 @@ aopForSym (iCode * ic, operand * op, bool result)
             aop->aopu.stk.pop[i] = pcop[i] = pic16_popRegFromIdx (AOP (IC_RESULT (ic))->aopu.aop_reg[i]->rIdx);
           _G.resDirect = 1;     /* notify that result will be loaded directly from aopForSym */
         }
-      else if (1 && ic->op == SEND)
+      else if (1 && (ic->op == SEND || ic->op == IPUSH))
         {
 
-          /* if SEND do the send here */
+          /* if SEND/IPUSH, push the bytes directly below */
           _G.resDirect = 1;
         }
       else
@@ -515,7 +519,7 @@ aopForSym (iCode * ic, operand * op, bool result)
 //                debugf3("symbol `%s' level = %d / %d\n", sym->name, ic->level, ic->seq);
           for (i = 0; i < aop->size; i++)
             {
-              aop->aopu.stk.pop[i] = pcop[i] = pic16_popGetTempRegCond (_G.fregsUsed, _G.sregsAlloc, 0);
+              aop->aopu.stk.pop[i] = pcop[i] = pic16_popGetTempRegCond (_G.fregsUsed, _G.sregsAlloc, 0, ic);
               _G.sregsAlloc = bitVectSetBit (_G.sregsAlloc, PCOR (pcop[i])->r->rIdx);
             }
         }
@@ -550,7 +554,7 @@ aopForSym (iCode * ic, operand * op, bool result)
                 soffs++;
               }                 // if
 
-            if (1 && ic->op == SEND)
+            if (1 && (ic->op == SEND || ic->op == IPUSH))
               {
                 pic16_emitpcode (POC_MOVLW, pic16_popGetLit (soffs + aop->size - i - 1 /*+ _G.stack_lat */ ));
                 pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popCopyReg (pic16_frame_plusw),
@@ -1474,10 +1478,13 @@ pic16_popGetTempReg (int lock)
 /*-----------------------------------------------------------------*/
 /* pic16_popGetTempRegCond - create a new temporary pCodeOp which  */
 /*                           is not part of f, but don't save if   */
-/*                           inside v                              */
+/*                           inside v.  If ic is given, also avoid */
+/*                           registers currently held by the other */
+/*                           operands of ic, whose values are live */
+/*                           across this allocation.               */
 /*-----------------------------------------------------------------*/
 pCodeOp *
-pic16_popGetTempRegCond (bitVect * f, bitVect * v, int lock)
+pic16_popGetTempRegCond (bitVect * f, bitVect * v, int lock, iCode * ic)
 {
   pCodeOp *pcop = NULL;
   symbol *cfunc;
@@ -1506,6 +1513,27 @@ pic16_popGetTempRegCond (bitVect * f, bitVect * v, int lock)
           /* bypass registers that are already allocated for stack access */
           if (!bitVectBitValue (v, i))
             {
+              /* bypass registers held by the other operands of this
+                 iCode: loading a stack symbol into such a register
+                 would clobber a value still needed by the iCode
+                 (e.g. the pointer in genNearPointerSet). */
+              if (ic)
+                {
+                  operand *ops[3];
+                  int k, j;
+                  int clash = 0;
+
+                  ops[0] = IC_LEFT (ic);
+                  ops[1] = IC_RIGHT (ic);
+                  ops[2] = IC_RESULT (ic);
+                  for (k = 0; k < 3 && !clash; k++)
+                    if (ops[k] && ops[k]->aop && AOP_TYPE (ops[k]) == AOP_REG)
+                      for (j = 0; j < AOP_SIZE (ops[k]) && !clash; j++)
+                        if (AOP (ops[k])->aopu.aop_reg[j]->rIdx == i)
+                          clash = 1;
+                  if (clash)
+                    continue;
+                }
 
 //          debugf("getting register rIdx = %d\n", i);
               /* ok, get the operand */
@@ -2839,12 +2867,17 @@ genIpush (iCode * ic)
 
   if (ic->parmPush)
     {
-      pic16_aopOp (IC_LEFT (ic), ic, FALSE);
+      /* On-stack symbols are pushed directly by genCall/genPcall;
+         materializing them here would push them a second time. */
+      if (!(IS_TRUE_SYMOP (IC_LEFT (ic)) && OP_SYMBOL (IC_LEFT (ic))->onStack))
+        {
+          pic16_aopOp (IC_LEFT (ic), ic, FALSE);
+          pic16_freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
+        }
 
       /* send to stack as normal */
       addSet (&_G.sendSet, ic);
 //    addSetHead(&_G.sendSet,ic);
-      pic16_freeAsmop (IC_LEFT (ic), NULL, ic, TRUE);
     }
 
 
@@ -3229,7 +3262,7 @@ genCall (iCode * ic)
 //                pushaop(AOP(IC_LEFT(sic)), size);
                   if (expandTag && size == 2)
                     pic16_emitpcode (POC_MOVLW, pic16_popGetLit (tagbyte));
-                  else
+                  else if (!_G.resDirect)
                     pic16_mov2w (AOP (IC_LEFT (sic)), size);
 
                   if (!_G.resDirect)
@@ -3397,8 +3430,11 @@ genPcall (iCode * ic)
               DEBUGpic16_emitcode ("; ", "%d left %s", __LINE__, pic16_AopType (AOP_TYPE (IC_LEFT (sic))));
               DEBUGpic16_emitcode ("; ", "push %d", pseudoStkPtr - 1);
 
-              pic16_mov2w (AOP (IC_LEFT (sic)), size);
-              pushw ();
+              if (!_G.resDirect)
+                {
+                  pic16_mov2w (AOP (IC_LEFT (sic)), size);
+                  pushw ();
+                }
             }
 
           pic16_freeAsmop (IC_LEFT (sic), NULL, sic, TRUE);

@@ -20,7 +20,11 @@
 	  Fix PIC16 tst_rabbit regression failures.
 	* src/pic16/glue.c:
 	  Fix several PIC16 data initialization regression failures.
- 
+	* src/pic16/gen.c,
+	  src/pic16/gen.h,
+	  src/pic16/main.c:
+	  Fix PIC16 gcc-torture-execute-struct-ret-1 regression failures.
+
 2026-12-22 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCsymt.c (comparisonPointerType): Select a pointer
