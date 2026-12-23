@@ -3,6 +3,8 @@
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4389.c:
 	  Fix bug #4389.
+	* support/regression/MakeList:
+	  Exclude a test for pdk14, where it is just on the edge of running out of memory, and thus fails depending on host machine configuration details (such as library versions).
 
 2026-12-22 Philipp Klaus Krause <philipp@colecovision.eu>
 

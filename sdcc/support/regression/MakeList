@@ -118,6 +118,7 @@ EXCLUDE_pdk14 += \
 	tst_bug-4312 \
 	tst_bug-4314 \
 	tst_bug-4315 \
+	tst_bug-4349 \
 	tst_frexpf \
 	tst_wcsnlen
 
