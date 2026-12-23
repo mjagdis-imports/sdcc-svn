@@ -6,13 +6,13 @@
 
 #include <testfwk.h>
 
-register struct Flags {
-  unsigned char a:1;
-} F;
-
 void
 testBug1372 (void)
 {
+  register struct Flags {
+    unsigned char a:1;
+  } F;
+
   F.a = 1;
   ASSERT (F.a == 1);
 

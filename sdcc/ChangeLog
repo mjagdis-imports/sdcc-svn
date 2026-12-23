@@ -1,15 +1,24 @@
+2026-12-23 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/regression/tests/bug-1372.c: applied patch from zeynelsagcan
+	  to modify the test and move register F from global to local and fix
+	  illegal register on extern
+
 2026-12-23 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c,
 	  support/regression/tests/bug-4389.c:
 	  Fix bug #4389.
 	* support/regression/MakeList:
-	  Exclude a test for pdk14, where it is just on the edge of running out of memory, and thus fails depending on host machine configuration details (such as library versions).
+	  Exclude a test for pdk14, where it is just on the edge of running out
+	  of memory, and thus fails depending on host machine configuration details
+	  (such as library versions).
 
 2026-12-22 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/MakeList:
-	  Disable two more tests for targets, for which they should never have been enabled in the first place, since those targets just don't have enough memory for those tests.
+	  Disable two more tests for targets, for which they should never have been
+	  enabled in the first place, since those targets just don't have enough memory for those tests.
 	* support/regression/tests/bitintshift.c.in:
 	  Fix test fallback for targets where the maxmimum width of _BitInt is less than 48.
 	* device/lib/memrchr.c:
