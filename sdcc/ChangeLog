@@ -1,3 +1,9 @@
+2026-12-23 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c,
+	  support/regression/tests/bug-4389.c:
+	  Fix bug #4389.
+
 2026-12-22 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/MakeList:

@@ -11349,7 +11349,8 @@ genEor (const iCode *ic, iCode *ifx, asmop *result_aop, asmop *left_aop, asmop *
             emit3_o (A_XOR, ASMOP_A, 0, left_aop, offset);
           else
             {
-              cheapMove (ASMOP_A, 0, left_aop, offset, true);
+              bool hl_dead = isRegDead (HL_IDX, ic) && left_aop->regs[L_IDX] <= offset && left_aop->regs[H_IDX] <= offset;
+              genMove_o (ASMOP_A, 0, left_aop, offset, 1, true, hl_dead, false, false, true);
               emit3_o (A_XOR, ASMOP_A, 0, right_aop, offset);
             }
           if (ifx)              /* emit jmp only, if it is actually used * */
@@ -13862,7 +13863,8 @@ genAnd (const iCode *ic, iCode *ifx)
               if (!isRegDead (A_IDX, ic) || left->aop->regs[A_IDX] > offset || right->aop->regs[A_IDX] > offset)
                 UNIMPLEMENTED;
 
-              cheapMove (ASMOP_A, 0, left->aop, offset, true);
+              bool hl_dead = isRegDead (HL_IDX, ic) && left->aop->regs[L_IDX] <= offset && left->aop->regs[H_IDX] <= offset;
+              genMove_o (ASMOP_A, 0, left->aop, offset, 1, true, hl_dead, false, false, true);
               if (isLiteralBit (bytelit) == 0 || isLiteralBit (bytelit) == 7)
                 {
                   emit3 (isLiteralBit (bytelit) == 0 ? A_RRCA : A_RLCA, 0 , 0);
@@ -14257,7 +14259,8 @@ genOr (const iCode * ic, iCode * ifx)
 
           int bytelit = (lit >> (offset * 8)) & 0x0FFull;
 
-          cheapMove (ASMOP_A, 0, left->aop, offset, true);
+          bool hl_dead = isRegDead (HL_IDX, ic) && left->aop->regs[L_IDX] <= offset && left->aop->regs[H_IDX] <= offset;
+          genMove_o (ASMOP_A, 0, left->aop, offset, 1, true, hl_dead, false, false, true);
 
           if (bytelit != 0)
             emit3_o (A_OR, ASMOP_A, 0, right->aop, offset);
