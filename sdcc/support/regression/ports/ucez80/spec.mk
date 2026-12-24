@@ -29,7 +29,7 @@ ifdef CROSSCOMPILING
   SDCCFLAGS += -I$(top_srcdir)
 endif
 
-SDCCFLAGS += -mez80 --less-pedantic
+SDCCFLAGS += -mez80 --less-pedantic --data-loc 0xa000
 LINKFLAGS += ez80.lib
 
 OBJEXT = .rel

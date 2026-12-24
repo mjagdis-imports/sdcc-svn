@@ -1,3 +1,8 @@
+2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/ports/ucez80/spec.mk:
+	  Adjust --data-loc for e80 regression testing, to avoid code / data overlap in regression tests.
+
 2026-12-24 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic14/gen.c,
