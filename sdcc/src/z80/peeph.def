@@ -1710,7 +1710,7 @@ replace restart {
 	; common peephole 120 removed loads by exploiting commutativity of addition.
 	ld	hl, #%1 + %4
 	add	hl, %2
-} if notUsed('bc')
+} if notSame(%1 'hl'), notUsed('bc')
 
 replace restart {
 	or	a, %1

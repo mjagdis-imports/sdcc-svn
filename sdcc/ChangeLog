@@ -2,6 +2,8 @@
 
 	* src/z80/gen.c:
 	  Fix a z80(-related) codegen bug visible in pseudorandomised sm83 regression tests.
+	* src/z80/peeph.def:
+	  Fix a condition in a z80(-related) peephole optimiser rule visible in pseudorandomised regression tests.
 
 2026-12-24 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
