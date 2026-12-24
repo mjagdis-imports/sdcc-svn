@@ -415,6 +415,14 @@ aopForRemat (operand * op)      // x symbol *sym)
   PCOI (aop->aopu.pcop)->_const = IS_PTR_CONST (operandType (op));
   PCOI (aop->aopu.pcop)->index = val;
 
+  /* Preserve the code-space flag.  Const objects may be emitted in
+   * code space (retlw data) on pic14, and rematerialized references
+   * must then use the CODE generic-pointer tag. */
+  if ((sym->aop && sym->aop->code)
+      || IN_CODESPACE (SPEC_OCLS (OP_SYMBOL (IC_LEFT (ic))->etype))
+      || IS_CODE (OP_SYMBOL (IC_LEFT (ic))->etype))
+    aop->code = TRUE;
+
   DEBUGpic14_emitcode (";", "%d: rname %s, val %d, const = %d",
                        __LINE__, OP_SYMBOL (IC_LEFT (ic))->rname, val, IS_PTR_CONST (operandType (op)));
 
@@ -5903,6 +5911,86 @@ inc_fsr (int delta)
 }
 
 /*-----------------------------------------------------------------*/
+/* Near pointers whose low byte is in the SFR mirror range
+ * (0x00-0x0F) cannot be accessed via FSR/INDF: INDF itself is
+ * mirrored at 0x00 and FSR at 0x04, so an indirect access to
+ * e.g. 0x0100 reads/writes INDF (a no-op) and an access to
+ * 0x0104 clobbers FSR.  For compile-time constant pointers in
+ * that range, use direct banked file-register access instead.
+ * Returns TRUE and stores the 16-bit address in *addr when op
+ * is a constant pointer into the mirror range.
+ *-----------------------------------------------------------------*/
+static bool
+pic14_isConstMirrorPtr (operand * op, unsigned * addr)
+{
+  if (pic->isEnhancedCore)
+    return FALSE;
+
+  if (AOP_TYPE (op) == AOP_LIT)
+    {
+      *addr = (unsigned) ullFromVal (AOP (op)->aopu.aop_lit) & 0xFFFF;
+    }
+  else if (AOP_TYPE (op) == AOP_PCODE && AOP (op)->aopu.pcop->type == PO_LITERAL)
+    {
+      *addr = (unsigned) PCOL (AOP (op)->aopu.pcop)->lit & 0xFFFF;
+    }
+  else
+    return FALSE;
+
+  return ((*addr & 0xFF) < 0x10);
+}
+
+/* pCodeOp for a direct (non-INDF) access to an absolute address. */
+static pCodeOp *
+popGetAbsAddr (unsigned int addr)
+{
+  char buf[16];
+
+  SNPRINTF (buf, sizeof (buf), "0x%X", addr);
+  return popGetImmd (buf, 0, 0, 0);
+}
+
+/* Bit operand for a direct (non-INDF) access to an absolute address. */
+static pCodeOp *
+popGetAbsBit (unsigned int addr, int bit)
+{
+  char buf[16];
+
+  SNPRINTF (buf, sizeof (buf), "0x%X", addr);
+  return newpCodeOpBit (buf, bit, 0);
+}
+
+/* Call __gptrget1 for a near pointer held in registers (non-
+ * enhanced cores only): pointer bytes go to STK01/STK00, the
+ * data tag goes to W.  Result in W.  The library helper handles
+ * the SFR-mirror range (low byte < 0x10) that FSR/INDF cannot. */
+static void
+pic14_emitGptrByteGet (operand * ptr)
+{
+  mov2w_op (ptr, 0);
+  emitpcode (POC_MOVWF, popRegFromIdx (Gstack_base_addr - 1)); /* STK01 = low */
+  mov2w_op (ptr, 1);
+  emitpcode (POC_MOVWF, popRegFromIdx (Gstack_base_addr));     /* STK00 = high */
+  emitpcode (POC_MOVLW, popGetLit (GPTRTAG_DATA));
+  call_libraryfunc ("__gptrget1");
+}
+
+/* Call __gptrput1 for a near pointer held in registers (non-
+ * enhanced cores only): value in W at entry, pointer bytes to
+ * STK01/STK00, data tag to W. */
+static void
+pic14_emitGptrByteSet (operand * ptr)
+{
+  emitpcode (POC_MOVWF, popRegFromIdx (Gstack_base_addr - 2)); /* STK02 = value */
+  mov2w_op (ptr, 0);
+  emitpcode (POC_MOVWF, popRegFromIdx (Gstack_base_addr - 1)); /* STK01 = low */
+  mov2w_op (ptr, 1);
+  emitpcode (POC_MOVWF, popRegFromIdx (Gstack_base_addr));     /* STK00 = high */
+  emitpcode (POC_MOVLW, popGetLit (GPTRTAG_DATA));
+  call_libraryfunc ("__gptrput1");
+}
+
+/*-----------------------------------------------------------------*/
 /* emitPtrByteGet - emits code to get a byte into WREG from an     */
 /*                  arbitrary pointer (__code, __data, generic)    */
 /*-----------------------------------------------------------------*/
@@ -5914,9 +6002,20 @@ emitPtrByteGet (operand * src, int p_type, bool alreadyAddressed)
     {
     case POINTER:
     case FPOINTER:
-      if (!alreadyAddressed)
-        setup_fsr (src);
-      emitpcode (POC_MOVFW, popCopyReg (pc_indf));
+      {
+        unsigned addr;
+
+        if (!alreadyAddressed && pic14_isConstMirrorPtr (src, &addr))
+          emitpcode (POC_MOVFW, popGetAbsAddr (addr));
+        else if (!alreadyAddressed && AOP_TYPE (src) == AOP_REG && !pic->isEnhancedCore)
+          pic14_emitGptrByteGet (src);
+        else
+          {
+            if (!alreadyAddressed)
+              setup_fsr (src);
+            emitpcode (POC_MOVFW, popCopyReg (pc_indf));
+          }
+      }
       break;
 
     case CPOINTER:
@@ -5957,9 +6056,23 @@ emitPtrByteSet (operand * dst, int p_type, bool alreadyAddressed)
     {
     case POINTER:
     case FPOINTER:
-      if (!alreadyAddressed)
-        setup_fsr (dst);
-      emitpcode (POC_MOVWF, popCopyReg (pc_indf));
+      {
+        unsigned addr;
+
+        if (!alreadyAddressed && pic14_isConstMirrorPtr (dst, &addr))
+          emitpcode (POC_MOVWF, popGetAbsAddr (addr));
+        else if (AOP_TYPE (dst) == AOP_REG && !pic->isEnhancedCore)
+          /* __gptrput1 reloads the pointer from the operand, so this
+           * is safe even when alreadyAddressed (the preceding get
+           * used __gptrget1 and did not set up FSR). */
+          pic14_emitGptrByteSet (dst);
+        else
+          {
+            if (!alreadyAddressed)
+              setup_fsr (dst);
+            emitpcode (POC_MOVWF, popCopyReg (pc_indf));
+          }
+      }
       break;
 
     case CPOINTER:
@@ -6148,19 +6261,43 @@ emitPtrGet (operand * result, operand * left, int ptype, int blen, int bstr)
         case POINTER:
         case FPOINTER:
             assert (AOP_SIZE (left) == 2);
-            setup_fsr (left);
-            while (size--)
-              {
-                emitpcode (POC_MOVFW, popCopyReg (pc_indf));
-                if (!size && blen)
+            {
+              unsigned addr;
+              bool mirror = pic14_isConstMirrorPtr (left, &addr);
+
+              if (!mirror && size == 1 && AOP_TYPE (left) == AOP_REG
+                  && !pic->isEnhancedCore)
+                {
+                  /* Single byte through a register pointer: use
+                   * __gptrget1 (mirror-aware), then apply the
+                   * partial-byte mask as in the loop below. */
+                  pic14_emitGptrByteGet (left);
+                  if (blen)
                     emitpcode (POC_ANDLW, popGetLit (mask));
-                movwf (AOP (result), offset);
-                if (size)
-                  {
-                    inc_fsr (1);
-                    offset++;
-                  }
-              }
+                  movwf (AOP (result), offset);
+                }
+              else
+                {
+                  if (!mirror)
+                    setup_fsr (left);
+                  while (size--)
+                    {
+                      if (mirror)
+                        emitpcode (POC_MOVFW, popGetAbsAddr (addr + offset));
+                      else
+                        emitpcode (POC_MOVFW, popCopyReg (pc_indf));
+                      if (!size && blen)
+                          emitpcode (POC_ANDLW, popGetLit (mask));
+                      movwf (AOP (result), offset);
+                      if (size)
+                        {
+                          if (!mirror)
+                            inc_fsr (1);
+                          offset++;
+                        }
+                    }
+                }
+            }
             goto manage_signs;
 
         case GPOINTER:
@@ -6250,16 +6387,43 @@ genUnpackBits (operand * result, operand * left, int ptype, iCode * ifx)
           resolvedIfx rIfx;
 
           resolveIfx (&rIfx, ifx);
-          if (ptype == -1)      /* direct */
-            pcop = newpCodeOpBit (aopGet (AOP (left), 0, FALSE, FALSE), bstr, 0);
-          else
-            {
-              setup_fsr (left);
-              pcop = newpCodeOpBit (pc_indf->pcop.name, bstr, 0);
-            }
-          emitpcode ((rIfx.condition) ? POC_BTFSC : POC_BTFSS, pcop);
-          emitpcode (POC_GOTO, popGetLabel (rIfx.lbl->key));
-          ifx->generated = TRUE;
+          {
+            unsigned dummy_addr;
+            bool mirror_reg = (ptype != -1) && AOP_TYPE (left) == AOP_REG
+                              && !pic->isEnhancedCore
+                              && !pic14_isConstMirrorPtr (left, &dummy_addr);
+            if (mirror_reg || ptype == CPOINTER || ptype == GPOINTER)
+              {
+                pCodeOp *temp = popGetTempReg ();
+
+                emitPtrByteGet (left, ptype, FALSE);
+                emitpcode (POC_MOVWF, temp);
+                emitpcode ((rIfx.condition) ? POC_BTFSC : POC_BTFSS,
+                           popCopyGPR2Bit (temp, bstr));
+                emitpcode (POC_GOTO, popGetLabel (rIfx.lbl->key));
+                popReleaseTempReg (temp);
+              }
+            else
+              {
+                if (ptype == -1)      /* direct */
+                  pcop = newpCodeOpBit (aopGet (AOP (left), 0, FALSE, FALSE), bstr, 0);
+                else
+                  {
+                    unsigned addr;
+
+                    if (pic14_isConstMirrorPtr (left, &addr))
+                      pcop = popGetAbsBit (addr, bstr);
+                    else
+                      {
+                        setup_fsr (left);
+                        pcop = newpCodeOpBit (pc_indf->pcop.name, bstr, 0);
+                      }
+                  }
+                emitpcode ((rIfx.condition) ? POC_BTFSC : POC_BTFSS, pcop);
+                emitpcode (POC_GOTO, popGetLabel (rIfx.lbl->key));
+              }
+            ifx->generated = TRUE;
+          }
         }
       else
         {
@@ -6308,11 +6472,15 @@ genUnpackBits (operand * result, operand * left, int ptype, iCode * ifx)
           /* move sign-/zero extended bit to result */
           if (haveResult)
             {
-              if (SPEC_USIGN (OP_SYM_ETYPE (left)))
+              /* _Bool bitfields are unsigned: a set bit reads as 1,
+               * not as -1 (0xff). */
+              bool isUnsigned = SPEC_USIGN (OP_SYM_ETYPE (left))
+                                || IS_BOOLEAN (OP_SYM_ETYPE (left));
+              if (isUnsigned)
                 emitpcode (POC_INCF, popGet (AOP (result), 0));
               else
                 emitpcode (POC_DECF, popGet (AOP (result), 0));
-              pic14AddSign (result, 1, !SPEC_USIGN (OP_SYM_ETYPE (left)));
+              pic14AddSign (result, 1, !isUnsigned);
             } // if
         }
     }
@@ -6375,6 +6543,8 @@ genNearPointerGet (operand * left, operand * result, iCode * ic)
   sym_link *rtype = operandType (result);
   sym_link *retype = getSpec (rtype);   /* bitfield type information */
   int direct = 0;
+  int ptype;
+  bool codePtr;
 
   FENTRY;
   DEBUGpic14_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
@@ -6382,11 +6552,18 @@ genNearPointerGet (operand * left, operand * result, iCode * ic)
 
   pic14AopOp (left, ic, false);
 
+  /* Const objects emitted with RETLW live in code space even though
+   * pic14 has no code-space memmap.  Do not turn their addresses into
+   * FSR/INDF accesses (which would read RAM instead). */
+  codePtr = IS_CODEPTR (ltype)
+            || (AOP_TYPE (left) == AOP_PCODE && AOP (left)->code)
+            || (IS_SYMOP (left) && IS_CODE (OP_SYM_ETYPE (left)));
+
   /* if left is rematerialisable and
      result is not bit variable type and
      the left is pointer to data space i.e
      lower 128 bytes of space */
-  if (AOP_TYPE (left) == AOP_PCODE &&   //AOP_TYPE(left) == AOP_IMMD &&
+  if (!codePtr && AOP_TYPE (left) == AOP_PCODE &&   //AOP_TYPE(left) == AOP_IMMD &&
       !IS_BITVAR (retype) && PIC_IS_DATA_PTR (ltype))
     {
       genDataPointerGet (left, result, ic);
@@ -6397,18 +6574,20 @@ genNearPointerGet (operand * left, operand * result, iCode * ic)
   pic14AopOp (result, ic, false);
 
   /* Check if can access directly instead of via a pointer */
-  if ((AOP_TYPE (left) == AOP_PCODE) && (AOP (left)->aopu.pcop->type == PO_IMMEDIATE))
+  if (!codePtr && (AOP_TYPE (left) == AOP_PCODE)
+      && (AOP (left)->aopu.pcop->type == PO_IMMEDIATE))
     {
       direct = 1;
     }
 
+  ptype = direct ? -1 : codePtr ? CPOINTER : POINTER;
   if (IS_BITFIELD (getSpec (operandType (result))))
     {
-      genUnpackBits (result, left, direct ? -1 : POINTER, ifxForOp (IC_RESULT (ic), ic));
+      genUnpackBits (result, left, ptype, ifxForOp (IC_RESULT (ic), ic));
     }
   else
     {
-      emitPtrGet (result, left, direct ? -1 : POINTER, 0, 0);
+      emitPtrGet (result, left, ptype, 0, 0);
     }
 
   /* done */
@@ -6727,40 +6906,87 @@ emitPtrPut (operand * right, operand * result, int ptype, int blen, int bstr)
 
         case POINTER:
         case FPOINTER:
-            setup_fsr (result);
-            while (size--)
-              {
-                if (size || !blen)
-                  {
-                    if (AOP_TYPE (right) == AOP_LIT)
-                      emitpcode (POC_MOVLW, popGet (AOP (right), offset));
-                    else
-                      emitpcode (POC_MOVFW, popGet (AOP (right), offset));
-                    emitpcode (POC_MOVWF, popCopyReg (pc_indf));
-                    if (size)
-                      {
-                        inc_fsr (1);
-                        offset++;
-                      }
-                  }
-                else
-                  {
-                    emitpcode (POC_MOVFW, popCopyReg (pc_indf));
-                    if (AOP_TYPE (right) == AOP_LIT)
-                      {
-                        if ((litval | mask) != 0x00ff)
+            {
+              unsigned addr;
+              bool mirror = pic14_isConstMirrorPtr (result, &addr);
+
+              if (!mirror && size == 1 && AOP_TYPE (result) == AOP_REG
+                  && !pic->isEnhancedCore)
+                {
+                  /* Single byte through a register pointer: use
+                   * the mirror-aware byte accessors. */
+                  if (blen)
+                    {
+                      /* Partial byte: read-modify-write. */
+                      pic14_emitGptrByteGet (result);
+                      if (AOP_TYPE (right) == AOP_LIT)
+                        {
+                          if ((litval | mask) != 0x00ff)
+                            emitpcode (POC_ANDLW, popGetLit (mask));
+                          if (litval != 0x00)
+                            emitpcode (POC_IORLW, popGetLit (litval));
+                        }
+                      else
+                        {
                           emitpcode (POC_ANDLW, popGetLit (mask));
-                        if (litval != 0x00)
-                          emitpcode (POC_IORLW, popGetLit (litval));
-                      }
-                    else
-                      {
-                        emitpcode (POC_ANDLW, popGetLit (mask));
-                        emitpcode (POC_IORFW, temp);
-                      }
-                    emitpcode (POC_MOVWF, popCopyReg (pc_indf));
-                  }
-              }
+                          emitpcode (POC_IORFW, temp);
+                        }
+                    }
+                  else if (AOP_TYPE (right) == AOP_LIT)
+                    emitpcode (POC_MOVLW, popGet (AOP (right), offset));
+                  else
+                    emitpcode (POC_MOVFW, popGet (AOP (right), offset));
+                  pic14_emitGptrByteSet (result);
+                }
+              else
+                {
+                  if (!mirror)
+                    setup_fsr (result);
+                  while (size--)
+                    {
+                      if (size || !blen)
+                        {
+                          if (AOP_TYPE (right) == AOP_LIT)
+                            emitpcode (POC_MOVLW, popGet (AOP (right), offset));
+                          else
+                            emitpcode (POC_MOVFW, popGet (AOP (right), offset));
+                          if (mirror)
+                            emitpcode (POC_MOVWF, popGetAbsAddr (addr + offset));
+                          else
+                            emitpcode (POC_MOVWF, popCopyReg (pc_indf));
+                          if (size)
+                            {
+                              if (!mirror)
+                                inc_fsr (1);
+                              offset++;
+                            }
+                        }
+                      else
+                        {
+                          if (mirror)
+                            emitpcode (POC_MOVFW, popGetAbsAddr (addr + offset));
+                          else
+                            emitpcode (POC_MOVFW, popCopyReg (pc_indf));
+                          if (AOP_TYPE (right) == AOP_LIT)
+                            {
+                              if ((litval | mask) != 0x00ff)
+                                emitpcode (POC_ANDLW, popGetLit (mask));
+                              if (litval != 0x00)
+                                emitpcode (POC_IORLW, popGetLit (litval));
+                            }
+                          else
+                            {
+                              emitpcode (POC_ANDLW, popGetLit (mask));
+                              emitpcode (POC_IORFW, temp);
+                            }
+                          if (mirror)
+                            emitpcode (POC_MOVWF, popGetAbsAddr (addr + offset));
+                          else
+                            emitpcode (POC_MOVWF, popCopyReg (pc_indf));
+                        }
+                    }
+                }
+            }
             if (lbl)
                 emitpLabel (lbl->key);
             break;
@@ -6814,8 +7040,26 @@ genPackBits (sym_link * etype, operand * result, operand * right, int p_type)
 
                 case POINTER:
                 case FPOINTER:
-                  setup_fsr (result);
-                  emitpcode (lit ? POC_BSF : POC_BCF, newpCodeOpBit (PCOP (pc_indf)->name, bstr, 0));
+                  {
+                    unsigned addr;
+
+                    if (pic14_isConstMirrorPtr (result, &addr))
+                      emitpcode (lit ? POC_BSF : POC_BCF, popGetAbsBit (addr, bstr));
+                    else if (AOP_TYPE (result) == AOP_REG && !pic->isEnhancedCore)
+                      {
+                        pic14_emitGptrByteGet (result);
+                        if (lit)
+                          emitpcode (POC_IORLW, newpCodeOpLit (1UL << bstr));
+                        else
+                          emitpcode (POC_ANDLW, newpCodeOpLit ((~(1UL << bstr)) & 0x0ff));
+                        pic14_emitGptrByteSet (result);
+                      }
+                    else
+                      {
+                        setup_fsr (result);
+                        emitpcode (lit ? POC_BSF : POC_BCF, newpCodeOpBit (PCOP (pc_indf)->name, bstr, 0));
+                      }
+                  }
                   break;
 
                 case CPOINTER:
@@ -7265,8 +7509,11 @@ genAddrOf (iCode * ic)
 
   if (IS_SYMOP (result) && IS_GENPTR (OP_SYM_TYPE (result)))
     {
-      /* provide correct tag */
-      int isCode = IN_CODESPACE (SPEC_OCLS (getSpec (OP_SYM_TYPE (left))));
+      /* provide correct tag; pic14 has no code-space memmap, so also
+       * recognize symbols with S_CODE storage class (const data
+       * emitted as retlw in code space) */
+      int isCode = IN_CODESPACE (SPEC_OCLS (getSpec (OP_SYM_TYPE (left))))
+                   || IS_CODE (OP_SYM_ETYPE (left));
       emitpcode (POC_MOVLW, popGetLit (isCode ? GPTRTAG_CODE : GPTRTAG_DATA));
       movwf (AOP (result), 2);
     }

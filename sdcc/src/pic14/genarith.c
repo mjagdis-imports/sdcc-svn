@@ -814,8 +814,24 @@ void pic14GenPlus (iCode *ic)
                 }
                 
         } else {
-                DEBUGpic14_emitcode ("; ***","%s  %d",__FUNCTION__,__LINE__);    
-                
+                DEBUGpic14_emitcode ("; ***","%s  %d",__FUNCTION__,__LINE__);
+
+                /* The sign-extension handling below (for a narrower
+                 * right operand) tests bit 7 of the right operand's
+                 * low byte.  The first-byte addition may overwrite
+                 * that byte when the result shares registers with
+                 * the right operand, so save it first. */
+                {
+                  int extSize = isGptr ? ((GPTRSIZE - 1) - AOP_SIZE(IC_RIGHT(ic)))
+                                       : (AOP_SIZE(IC_LEFT(ic)) - AOP_SIZE(IC_RIGHT(ic)));
+                  if (extSize > 0 && !SPEC_USIGN(getSpec(operandType(IC_RIGHT(ic)))))
+                    {
+                      signTemp = popGetTempReg();
+                      emitpcode(POC_MOVFW, popGet(AOP(IC_RIGHT(ic)), 0));
+                      emitpcode(POC_MOVWF, signTemp);
+                    }
+                }
+
                 /* The sign-extension handling below (for a narrower
                  * right operand) tests bit 7 of the right operand's
                  * low byte.  The first-byte addition may overwrite
@@ -1000,7 +1016,7 @@ void pic14GenPlus (iCode *ic)
                 if (signTemp)
                   emitpcode(POC_BTFSS, popCopyGPR2Bit(signTemp, 7));
                 else
-                emitpcode(POC_BTFSS, newpCodeOpBit(aopGet(AOP(IC_RIGHT(ic)),offset-1,FALSE,FALSE),7,0));
+                  emitpcode(POC_BTFSS, newpCodeOpBit(aopGet(AOP(IC_RIGHT(ic)),offset-1,FALSE,FALSE),7,0));
                 emitpcode(POC_GOTO, popGetLabel(lbl_nosign->key));
                 tmp = size;
                 while (size--)

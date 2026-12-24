@@ -1432,7 +1432,11 @@ pic14_printIvalBitFields (symbol **sym, initList **ilist, struct dbuf_s *oBuf)
               werror (W_LIT_OVERFLOW);
             }
 
-          ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
+          /* a bool bit-field is 1 for each value other than 0 */
+          if (SPEC_NOUN (lsym->etype) == V_BBITFIELD)
+            ival |= (floatFromVal (val) ? 1ul : 0ul) << bit_start;
+          else
+            ival |= (ulFromVal (val) & ((1ul << bit_length) - 1ul)) << bit_start;
           DBG_MSG ("(bitfield member) %s value 0x%02lx (%d bits, starting at %d) new value 0x%02lx",
                    lsym->name, ulFromVal (val), bit_length, bit_start, ival);
           lilist = lilist ? lilist->next : NULL;

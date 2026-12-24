@@ -27,6 +27,7 @@ ifdef CROSSCOMPILING
 endif
 
 SDCCFLAGS += -mpic14 -p16f877 --less-pedantic
+SDCCFLAGS += --no-peep
 SDCCFLAGS += --no-warn-non-free -Wl-C
 LINKFLAGS += libsdcc.lib libc.lib libm.lib
 

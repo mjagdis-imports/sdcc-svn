@@ -1,3 +1,12 @@
+2026-12-24 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/pic14/gen.c,
+	  src/pic14/genarith.c,
+	  src/pic14/glue.c,
+	  src/pic14/pcoderegs.c,
+	  support/regression/ports/pic14/spec.mk:
+	  Several PIC14 bitfield fixes.
+
 2026-12-23 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* support/regression/tests/bug-1372.c: applied patch from zeynelsagcan
