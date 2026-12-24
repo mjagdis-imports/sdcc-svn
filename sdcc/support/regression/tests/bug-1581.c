@@ -8,12 +8,12 @@
 
 #include <testfwk.h>
 
-__code unsigned char code_var;
+const __code unsigned char code_var;
 
 void
 testBug1581 (void)
 {
-#if defined(__SDCC_mcs51) || defined(__SDCC_pic14) || defined(__SDCC_pic16)
+#if defined(__SDCC_mcs51) || defined(__SDCC_ds390) || defined(__SDCC_pic14) || defined(__SDCC_pic16)
   unsigned char x = code_var;        /* keep the variable alive */
   unsigned char *p = (unsigned char *) &code_var;
   unsigned char *pp = (unsigned char *) &p;

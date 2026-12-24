@@ -169,6 +169,7 @@ EXCLUDE_uc6502-stack-auto += \
 	tst_structreturn-large
 
 EXCLUDE_ARCH_mos6502 += \
+	tst_bug-1372 \
 	tst_bug-3129
 
 EXCLUDE_ARCH_mcs51 += \

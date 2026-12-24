@@ -1,7 +1,15 @@
+2026-12-24 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* support/regression/MakeList: disabled bug-1372.c for MOS, see bug #4394
+	* support/regression/tests/bug-1581.c: fixed warning, enabled for ds390
+	* support/regression/tests/bug-1727.c: use __data from testfwk.h,
+	  disabled test for small __data spaces,
+	  suppress expected warnings
+
 2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/ports/ucez80/spec.mk:
-	  Adjust --data-loc for e80 regression testing, to avoid code / data overlap in regression tests.
+	  Adjust --data-loc for ez80 regression testing, to avoid code / data overlap in regression tests.
 
 2026-12-24 Gabriele Gorla <gorlik@yahoo.com>
 
