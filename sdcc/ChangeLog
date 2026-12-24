@@ -1,3 +1,8 @@
+2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix a z80(-related) codegen bug visible in pseudorandomised sm83 regression tests.
+
 2026-12-24 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCmem.h (defaultAutoLocalOClass): Declare.

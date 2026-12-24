@@ -6118,8 +6118,6 @@ genMove_o (asmop *result, int roffset, asmop *source, int soffset, int size, boo
       else if (source->type == AOP_STL)
         {
           int abso = source->aopu.aop_stk + _G.stack.offset + (source->aopu.aop_stk > 0 ? _G.stack.param_offset : 0);
-          if (!hl_dead && (result->regs[L_IDX] > roffset || result->regs[H_IDX] > roffset))
-            UNIMPLEMENTED;
           if (!hl_dead)
             _push (PAIR_HL);
           if (i + soffset > 1)
@@ -6142,7 +6140,12 @@ genMove_o (asmop *result, int roffset, asmop *source, int soffset, int size, boo
           genMove_o (result, roffset + i, ASMOP_HL, soffset + i, size, a_dead, true, de_dead_global, iy_dead, f_dead);
           if (!hl_dead)
             {
-              _pop (PAIR_HL);
+              if (result->regs[L_IDX] >= roffset && result->regs[L_IDX] <= roffset + 1)
+                poppairwithsavedreg (PAIR_HL, L_IDX, -1);
+              else if (result->regs[H_IDX] >= roffset && result->regs[H_IDX] <= roffset + 1)
+                poppairwithsavedreg (PAIR_HL, H_IDX, -1);
+              else
+                _pop (PAIR_HL);
               spillPair (PAIR_HL);
             }
           i += 2;
