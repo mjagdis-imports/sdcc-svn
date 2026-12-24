@@ -1,3 +1,8 @@
+2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix a z80(-related) codegen issue visible in pseudorandomised z180 regression tests.
+
 2026-12-24 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* support/regression/MakeList: disabled bug-1372.c for MOS, see bug #4394
