@@ -4891,6 +4891,19 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
+      ast *object = tree->left;
+      /* Mark the backing symbol, not the node that sequences its init. */
+      if (IS_AST_OP (object) && object->opval.op == COMPLIT_EVAL)
+        object = object->right;
+
+      memmap *space = LETYPE (tree) ? SPEC_OCLS (LETYPE (tree)) : NULL;
+      /* A literal in a declaration initialiser can be decorated before
+         its backing object has been attached to the block. */
+      if (!space && LETYPE (tree) && currFunc && IS_AST_SYM_VALUE (object) &&
+          AST_SYMBOL (object)->iscomplit && IS_AUTO (AST_SYMBOL (object)) &&
+          (SPEC_SCLS (LETYPE (tree)) == S_FIXED || SPEC_SCLS (LETYPE (tree)) == S_AUTO))
+        space = defaultAutoLocalOClass ();
+
       p = newLink (DECLARATOR);
 
       if (!LETYPE (tree))
@@ -4911,9 +4924,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
             DCL_TYPE (p) = IPOINTER;
           else if (SPEC_SCLS (LETYPE (tree)) == S_EEPROM)
             DCL_TYPE (p) = EEPPOINTER;
-          else if (SPEC_OCLS (LETYPE (tree)))
+          else if (space)
             {
-              DCL_TYPE (p) = PTR_TYPE (SPEC_OCLS (LETYPE (tree)));
+              DCL_TYPE (p) = PTR_TYPE (space);
               DCL_TYPE_IMPLICITINTRINSIC (p) = true;
             }
           else
@@ -4922,11 +4935,6 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
               DCL_TYPE_IMPLICITINTRINSIC (p) = true;
             }
         }
-
-      ast *object = tree->left;
-      /* Mark the backing symbol, not the node that sequences its init. */
-      if (IS_AST_OP (object) && object->opval.op == COMPLIT_EVAL)
-        object = object->right;
 
       if (IS_AST_SYM_VALUE (object))
         {

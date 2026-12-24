@@ -116,6 +116,7 @@ memmap *allocMap (char, char, char, char, char, char, unsigned, const char *, ch
 void initMem (void);
 bool defaultOClass (struct symbol *);
 void allocGlobal (struct symbol *);
+memmap *defaultAutoLocalOClass (void);
 void allocLocal (struct symbol *);
 void allocParms (struct value *, struct sym_link *ftype);
 void deallocParms (struct value *);

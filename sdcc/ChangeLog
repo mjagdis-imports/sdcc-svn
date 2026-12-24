@@ -1,3 +1,16 @@
+2026-12-24 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCmem.h (defaultAutoLocalOClass): Declare.
+	* src/SDCCmem.c (defaultAutoLocalOClass): Select the default address
+	  space of an automatic object without allocating it.
+	* src/SDCCmem.c (allocLocal): Use the shared default address-space
+	  selection for automatic objects.
+	* src/SDCCast.c (decorateType): Determine the pointer space when
+	  taking the address of an automatic compound literal before its
+	  backing object is allocated (bug #4349).
+	* support/regression/tests/bug-4349.c (testExplicitArrayPointerLiteral):
+	  Check explicit __pdata and __xdata pointer-to-array initialisers.
+
 2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
