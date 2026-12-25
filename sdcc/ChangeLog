@@ -2,6 +2,8 @@
 
 	* device/lib/ports.mk:
 	  Fix r6k-small library name for install.
+	* src/z80/peeph.def:
+	  Fix a condition in a z80(-related) peephole optimiser rule visible in pseudorandomised regression tests.
 
 2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
 
