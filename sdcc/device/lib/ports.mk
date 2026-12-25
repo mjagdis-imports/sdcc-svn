@@ -22,7 +22,7 @@ RELPORTS = \
   r3ka-small \
   r4k-small \
   r5k-small \
-  r6ksmall \
+  r6k-small \
   r800 \
   s08 \
   sm83 \

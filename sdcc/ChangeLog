@@ -1,3 +1,8 @@
+2026-12-25 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/ports.mk:
+	  Fix r6k-small library name for install.
+
 2026-12-24 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
