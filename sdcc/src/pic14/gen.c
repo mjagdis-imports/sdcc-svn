@@ -343,8 +343,16 @@ aopForSym (iCode * ic, symbol * sym, bool result)
 
   if (IS_ARRAY (sym->type))
     {
+      /* The __va_start placeholder of a variadic function: the caller
+       * copies the variadic argument bytes to __va_arg_area (see
+       * genCall), so its address is the buffer base.  The symbol has
+       * no rname of its own (it is allocated on the internal stack,
+       * which pic14 does not implement). */
+      if (!strcmp (sym->name, "__va_start"))
+        strncpyz (sym->rname, "__va_arg_area", sizeof (sym->rname));
+
       sym->aop = aop = newAsmop (AOP_PCODE);
-      aop->aopu.pcop = popGetImmd (sym->rname, 0, 0, 1);
+      aop->aopu.pcop = popGetImmd (sym->rname, 0, 0, !strcmp (sym->name, "__va_start") ? 0 : 1);
       PCOI (aop->aopu.pcop)->_const = IN_CODESPACE (space);
       PCOI (aop->aopu.pcop)->_function = FALSE;
       PCOI (aop->aopu.pcop)->index = 0;
@@ -1950,8 +1958,17 @@ genIpush (iCode * ic)
 {
   FENTRY;
 
-  DEBUGpic14_emitcode ("; ***", "%s  %d - WARNING no code generated", __FUNCTION__, __LINE__);
+  DEBUGpic14_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
+
+  /* Parameter pushes (in particular all arguments of variadic calls)
+   * are packed into the pseudo-stack by genCall, exactly like SEND
+   * iCodes.  The frontend emits them in reverse argument order,
+   * which is the order genCall expects for reentrant callees. */
+  if (ic->parmPush)
+    addSet (&_G.sendSet, ic);
+
 #if 0
+  DEBUGpic14_emitcode ("; ***", "%s  %d - WARNING no code generated", __FUNCTION__, __LINE__);
   int size, offset = 0;
   char *l;
 
@@ -2136,6 +2153,34 @@ genCall (iCode * ic)
       int pseudoStkPtr = -1;
       int firstTimeThruLoop = 1;
 
+      /* Variadic callees: the pseudo-stack layout produced by the
+       * packing loop below (memory ascending: last argument first)
+       * cannot be walked by an ascending va_list with a callee-known
+       * base.  The caller therefore additionally copies the variadic
+       * argument bytes, in forward order, to the shared
+       * __va_arg_area buffer; va_start() in the callee points into
+       * that buffer (see aopForSym).  The buffer size must match the
+       * res in device/lib/pic14/{regular,enhanced}/_vaargarea.s. */
+#define PIC14_VA_AREA_SIZE 16
+      sym_link *ftype2 = dtype;
+      int *argSizes = NULL;
+      int nArgs = 0, namedBytes = 0, namedCount = 0, totalBytes = 0;
+      bool isVararg = false;
+
+      if (IS_FUNCPTR (ftype2) && ftype2->next)
+        ftype2 = ftype2->next;
+      if (IS_FUNC (ftype2) && FUNC_HASVARARGS (ftype2))
+        {
+          value *v;
+
+          isVararg = true;
+          for (v = FUNC_ARGS (ftype2); v; v = v->next)
+            {
+              namedBytes += getSize (v->type);
+              namedCount++;
+            }
+        }
+
       /* The parameter-packing loop below expects the SEND iCodes in
        * reverse parameter order (last parameter first, so that the
        * first parameter's most significant byte ends up in W and the
@@ -2147,13 +2192,25 @@ genCall (iCode * ic)
         _G.sendSet = reverseSet (_G.sendSet);
 
       /* First figure how many parameters are getting passed */
+      if (isVararg)
+        {
+          for (sic = setFirstItem (_G.sendSet); sic; sic = setNextItem (_G.sendSet))
+            nArgs++;
+          argSizes = Safe_alloc (nArgs * sizeof (int));
+        }
+
+      nArgs = 0;
       for (sic = setFirstItem (_G.sendSet); sic; sic = setNextItem (_G.sendSet))
         {
 
           pic14AopOp (sic->left, sic, false);
           pseudoStkPtr += AOP_SIZE (IC_LEFT (sic));
+          if (argSizes)
+            argSizes[nArgs] = AOP_SIZE (IC_LEFT (sic));
+          nArgs++;
           pic14FreeAsmop (sic->left, NULL, sic, false);
         }
+      totalBytes = pseudoStkPtr + 1;
 
       for (sic = setFirstItem (_G.sendSet); sic; sic = setNextItem (_G.sendSet))
         {
@@ -2182,6 +2239,76 @@ genCall (iCode * ic)
             }
           pic14FreeAsmop (sic->left, NULL, sic, true);
         }
+
+      if (isVararg)
+        {
+          int varBytes = totalBytes - namedBytes;
+          int nVar = nArgs - namedCount;
+
+          if (varBytes > PIC14_VA_AREA_SIZE)
+            {
+              werror (E_STACK_OUT, "Register");
+              exit (1);
+            }
+
+          if (varBytes > 0 && nVar > 0)
+            {
+              asmop *vaArea = newAsmop (AOP_PCODE);
+              pCodeOp *savedW = NULL;
+              int j, prefix = 0;
+
+              vaArea->aopu.pcop = popGetImmd ("__va_arg_area", 0, 0, 0);
+              vaArea->size = PIC14_VA_AREA_SIZE;
+
+              if (namedBytes > 0)
+                {
+                  /* W holds the MSB of the first named parameter and
+                   * is consumed by RECEIVE in the callee: preserve it
+                   * across the copy loop. */
+                  savedW = popGetTempReg ();
+                  emitpcode (POC_MOVWF, savedW);
+                }
+              else
+                {
+                  /* No named parameters: W holds the MSB of the first
+                   * variadic argument, which is at buffer offset
+                   * (size of first variadic argument - 1).  Store it
+                   * before the copy loop clobbers W. */
+                  emitpcode (POC_MOVWF, popGet (vaArea, argSizes[nVar - 1] - 1));
+                }
+
+              /* The send set is in reverse argument order; the first
+               * nVar entries are the variadic arguments, last one
+               * first.  Byte t of the j-th variadic argument
+               * (forward order, prefix = sum of preceding sizes)
+               * sits in STK[namedBytes + prefix + size_j - 2 - t]
+               * after the packing loop. */
+              for (j = nVar; j >= 1; j--)
+                {
+                  int sj = argSizes[j - 1];
+                  int t;
+
+                  for (t = 0; t < sj; t++)
+                    {
+                      int srcIdx = namedBytes + prefix + sj - 2 - t;
+
+                      if (srcIdx < 0)
+                        continue;   /* already stored from W above */
+
+                      emitpcode (POC_MOVFW, popRegFromIdx (Gstack_base_addr - srcIdx));
+                      emitpcode (POC_MOVWF, popGet (vaArea, prefix + t));
+                    }
+                  prefix += sj;
+                }
+
+              if (savedW)
+                {
+                  emitpcode (POC_MOVFW, savedW);
+                  popReleaseTempReg (savedW);
+                }
+            }
+        }
+
       _G.sendSet = NULL;
     }
   /* make the call */
@@ -6242,7 +6369,11 @@ emitPtrGet (operand * result, operand * left, int ptype, int blen, int bstr)
         return;
       }
 
-    assert (size > 0 && size <= 4);
+    /* Reads through near/far pointers and direct accesses below loop
+     * byte by byte over FSR/INDF (or direct registers), so they work
+     * for any size (e.g. va_arg(ap, long long)).  Generic/code pointer
+     * reads go through __gptrget1..4 and are limited above. */
+    assert (size > 0 && (size <= 4 || (!blen && (ptype == POINTER || ptype == FPOINTER || ptype == -1))));
 
     switch (ptype)
       {

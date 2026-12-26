@@ -129,6 +129,12 @@ emitPseudoStack (struct dbuf_s *oBuf, struct dbuf_s *oBufExt)
    *      required by larger devices but only up to STK03 might
    *      be defined using smaller devices. */
   shared = pic14_getSharedStack (&low, &high, &size);
+
+  /* Variadic argument buffer, defined in the library
+   * (_vaargarea.s): referenced by genCall for variadic calls and by
+   * va_start() (__va_start) in variadic callees. */
+  dbuf_printf (oBufExt, "\textern __va_arg_area\n");
+
   DBG_MSG ("emitPseudoStack shared %d low %d high %d size %d library %s enhanced %s",
            shared, low, high, size, pic14_options.isLibrarySource ? "yes" : "no", pic->isEnhancedCore ? "yes" : "no");
   if (!pic14_options.isLibrarySource)
