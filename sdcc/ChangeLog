@@ -4,6 +4,9 @@
 	  src/pic14/glue.c,
 	  src/pic14/main.c:
 	  Fix PIC14 va_args
+	* src/mos6502/gen.c,
+	  src/mos6502/subport.h:
+	  Fix bug #4394.
 
 2026-12-25 Philipp Klaus Krause <philipp@colecovision.eu>
 

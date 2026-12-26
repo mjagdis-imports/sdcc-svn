@@ -7549,7 +7549,7 @@ genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * 
   unsigned bstr;                /* bitfield starting bit within byte */
   unsigned long long int litval;/* source literal value (if AOP_LIT) */
   unsigned char mask;           /* bitmask within current byte */
-  bool needpulla;
+  bool needpulla = false;
   int litOffset = 0;
   char *rematOffset = NULL;
 
@@ -7567,34 +7567,50 @@ genPackBitsImmed (operand * result, operand * left, sym_link * etype, operand * 
   m6502_freeAsmop (result, NULL);
   derefaop->size = size;
 
-  /* if the bitfield is a single bit in the direct page */
-  if (blen == 1 && derefaop->type == AOP_DIR)
+  /* if the bitfield is a single bit */
+  if (blen == 1)
     {
+      needpulla = pushRegIfSurv (m6502_reg_a);
+
       if (AOP_TYPE (right) == AOP_LIT)
 	{
-	  litval = ullFromVal (AOP (right)->aopu.aop_lit);
-	  // FIXME: unimplemented
-	  m6502_unimplemented("genPackBitsImmed 1");
-	  //m6502_emitOp ((litval & 1) ? "bset" : "bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
+          litval = ullFromVal (AOP (right)->aopu.aop_lit);
+          // FIXME: additional optimization for some 65C02 (e.g. WDC) to use rmb/smb
+	  //m6502_emitOp ((litval & 1) ? "smb" : "rmb", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
+          if (HAS_TRB_TSB && ( derefaop->type == AOP_DIR || derefaop->type == AOP_EXT ))
+	    {
+              m6502_loadRegFromConst(m6502_reg_a, 1<<bstr);
+              m6502_emitOp((litval & 1) ? "tsb" : "trb", "%s", aopAdrStr (derefaop, 0, false));
+            }
+          else
+            {
+              m6502_loadRegFromAop (m6502_reg_a, derefaop, 0);
+              if (litval)
+                m6502_emitOp ("ora", IMMDFMT, 1<<bstr);
+              else
+                m6502_emitOp ("and", IMMDFMT, ~(1<<bstr));
+
+              m6502_dirtyReg (m6502_reg_a);
+              m6502_storeRegToAop (m6502_reg_a, derefaop, 0);
+            }
 	}
       else
 	{
-	  symbol *tlbl1 = m6502_safeNewiTempLabel (NULL);
-	  symbol *tlbl2 = m6502_safeNewiTempLabel (NULL);
+	  symbol *skiplbl = m6502_safeNewiTempLabel (NULL);
 
-	  // FIXME: unimplemented
-	  m6502_unimplemented("genPackBitsImmed 2");
-	  needpulla = pushRegIfSurv (m6502_reg_a);
 	  m6502_loadRegFromAop (m6502_reg_a, AOP (right), 0);
 	  m6502_emitOp ("lsr", "a");
-	  m6502_emitBranch ("bcs", tlbl1, BR_DEFAULT);
-	  m6502_emitOp ("bclr", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
-	  m6502_emitBranch ("bra", tlbl2, 1);
-	  m6502_safeEmitLabel (tlbl1);
-	  m6502_emitOp ("bset", "#%d,%s", bstr, aopAdrStr (derefaop, 0, false));
-	  m6502_safeEmitLabel (tlbl2);
-	  pullOrFreeReg (m6502_reg_a, needpulla);
+	  m6502_loadRegFromAop (m6502_reg_a, derefaop, 0);
+	  m6502_emitOp ("ora", IMMDFMT, 1<<bstr);
+	  m6502_emitBranch ("bcs", skiplbl, BR_DEFAULT);
+	  m6502_emitOp ("and", IMMDFMT, ~(1<<bstr));
+	  m6502_safeEmitLabel (skiplbl);
+
+	  m6502_dirtyReg (m6502_reg_a);
+	  m6502_storeRegToAop (m6502_reg_a, derefaop, 0);
 	}
+
+      pullOrFreeReg (m6502_reg_a, needpulla);
       goto release;
     }
 
