@@ -1,3 +1,8 @@
+2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCralloc.hpp:
+	  Fix bug #4422, via patch by IvanTheGeek.
+
 2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCcflow.c,
