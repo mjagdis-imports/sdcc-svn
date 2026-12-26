@@ -1979,8 +1979,11 @@ pic14_printIvalPtr (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s 
       printFromToType (val->type, type);
     }
 
-  /* if val is literal */
-  if (IS_LITERAL (val->etype))
+  /* Named literals carry the string's symbol name, not a numeric
+     target pointer in CVAL.  Retain the string when emitting its label. */
+  if (IS_LITERAL (val->etype) && val->name[0])
+    pic14_printIvalCharPtr (sym, type, val, oBuf);
+  else if (IS_LITERAL (val->etype))
     pic14_printPtrLiteral (sym, type, val, oBuf);
   else
     pic14_printPtrLabel (sym, type, val, oBuf);
