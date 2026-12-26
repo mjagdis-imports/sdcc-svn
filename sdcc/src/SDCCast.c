@@ -5888,7 +5888,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
-      if (IS_PTR (RTYPE (tree)) && IS_FLOAT (LTYPE (tree)))
+      /* Array and function operands may still have their unconverted types. */
+      if ((IS_PTR (RTYPE (tree)) || IS_ARRAY (RTYPE (tree)) || IS_FUNC (RTYPE (tree))) &&
+          IS_FLOAT (LTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_CAST_PTR_TO_FLOAT);
           goto errorTreeReturn;

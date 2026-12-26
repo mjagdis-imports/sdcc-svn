@@ -1,3 +1,10 @@
+
+2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/SDCCast.c (decorateType): Diagnose casts of array and function
+	  operands to floating types before pointer conversion (bug #4088).
+	* support/valdiag/tests/bug-4088.c: Extend diagnostic tests.
+
 2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/SDCCglue.c (printIvalPtr),
