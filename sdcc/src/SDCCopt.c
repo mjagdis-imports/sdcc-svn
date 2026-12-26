@@ -3096,7 +3096,7 @@ optimizeCastCast (eBBlock **ebbs, int count)
                       if (!SPEC_USIGN (type1) && (mask >> (bitsForType (type1))))
                         continue;
 
-                      uic->right = operandFromValue (valCastLiteral (type1, operandLitValue (uic->right), operandLitValue (uic->right)), false);
+                      uic->right = operandFromValue (valCastLiteral (type1, operandLitValue (uic->right), operandLitValueUll (uic->right)), false);
                     }
                   else if (uic->op == CAST) /* Otherwise this use must be a second cast */
                     {

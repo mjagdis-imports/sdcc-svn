@@ -1,3 +1,9 @@
+2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix a ifx codegen visible in pseudorandomised regression tests.
+	* support/regression/tests/bug-4406.c:
+	  Fix bug #4406.
 
 2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
 

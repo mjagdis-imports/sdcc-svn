@@ -13300,6 +13300,7 @@ gencjneshort (operand *left, operand *right, symbol *lbl, const iCode *ic)
            right->aop->type == AOP_STK ||
            right->aop->type == AOP_EXSTK ||
            right->aop->type == AOP_IMMD ||
+           right->aop->type == AOP_STL ||
            AOP_IS_PAIRPTR (right, PAIR_HL) || AOP_IS_PAIRPTR (right, PAIR_IX) || AOP_IS_PAIRPTR (right, PAIR_IY))
     {
       while (size--)
