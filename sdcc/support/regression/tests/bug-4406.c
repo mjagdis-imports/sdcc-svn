@@ -1,5 +1,5 @@
 /* bug-4406.c
-   Bug in an optimisation of & with 64-bit constants. The 64-bit constant would go through double potentetilly, loosing precision.
+   Bug in an optimisation of & with 64-bit constants. The 64-bit constant would go through double, potentially losing precision.
  */
 
 #include <testfwk.h>

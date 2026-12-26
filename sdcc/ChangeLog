@@ -1,3 +1,8 @@
+2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/regression/tests/bug-4406.c:
+	  Correct spelling and punctuation in a comment.
+
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
