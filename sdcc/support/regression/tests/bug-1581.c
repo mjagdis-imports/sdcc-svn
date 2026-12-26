@@ -17,6 +17,6 @@ testBug1581 (void)
   unsigned char x = code_var;        /* keep the variable alive */
   unsigned char *p = (unsigned char *) &code_var;
   unsigned char *pp = (unsigned char *) &p;
-  ASSERT (pp[2] == 0x80);
+  ASSERT (pp[sizeof (p) - 1] == 0x80);
 #endif
 }

@@ -2,6 +2,8 @@
 
 	* src/SDCCralloc.hpp:
 	  Fix bug #4422, via patch by IvanTheGeek.
+	* support/regression/tests/bug-1581.c:
+	  Fix bug #4425, via patch by IvanTheGeek.
 
 2026-12-26 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
