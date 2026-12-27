@@ -26,6 +26,8 @@
 	* src/pic16/ralloc.c,
 	  support/regression/tests/bug-4427.c:
 	  Fix bug #4427. Patch by zeynelsagcan.
+	* support/regression/tests/bug-4427.c:
+	  Disable test for non PIC16.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
