@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #if defined(__SDCC_pic16)
-#define ADDR 0x0200
+#define ADDR 0x0400
 #elif defined(__SDCC_pic14)
 #define ADDR 0x0100
 #elif defined(__SDCC_stm8)
