@@ -1,3 +1,10 @@
+2026-12-27 Gabriele Gorla <gorlik@yahoo.com>
+
+	* support/regression/tests/bug-1745.c,
+	  support/regression/tests/bug-1746.c,
+	  support/regression/tests/bug-3793.c:
+	  Add regression tests for bug #1745, #1746 and #3793.
+
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/SDCCralloc.hpp:
