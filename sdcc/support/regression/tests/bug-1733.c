@@ -8,7 +8,11 @@
 
 #include <testfwk.h>
 
-//#if defined(__SDCC_pic16)
+#if defined(__SDCC_pic16)
+#define DSPEC __data
+#else
+#define DSPEC
+#endif
 
 typedef struct
 {
@@ -18,7 +22,7 @@ typedef struct
 
 typedef struct
 {
-  __data element_t *head;
+  DSPEC element_t *head;
 } queue_t;
 
 static queue_t ready_queue;
@@ -52,4 +56,3 @@ testBug (void)
   ASSERT (elem.other == 0x22);
 }
 
-//#endif

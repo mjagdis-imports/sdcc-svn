@@ -12,8 +12,6 @@
 
 #include <testfwk.h>
 
-#if defined(__SDCC_pic16)
-
 typedef unsigned char u8;
 typedef unsigned int u16;
 typedef unsigned long u32;
@@ -100,13 +98,10 @@ f_vol (u8 x, u8 y)
     }
   return (u32) v0 ^ ((u32) v1 << 2) ^ ((u32) v2 << 3) ^ ((u32) v3 << 5);
 }
-#endif
 
 void
 testBug (void)
 {
-#if defined(__SDCC_pic16)
-
   /* v1 stays 5 in all these calls (v3 < 300), so the result is
      5 ^ (5<<2) ^ (5<<3) ^ (v3<<5) */
   ASSERT (f_and (5, 77) == 0x999);
@@ -117,7 +112,6 @@ testBug (void)
   ASSERT (f_xor ((u8) 0x1234, 5) == 0x99);
   ASSERT (f_vol (5, 77) == 0x999);
   ASSERT (f_vol ((u8) 0x1234, 5) == 0x99);
-#endif
 }
 
 

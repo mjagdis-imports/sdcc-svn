@@ -3,6 +3,10 @@
 	* src/pic16/gen.c,
 	  support/regression/tests/bug-1733.c:
 	  Fix bug #1733.
+	* support/regression/MakeList,
+	  support/regression/tests/bug-1733.c,
+	  support/regression/tests/bug-4427.c:
+	  Disable tests for broken targets.
 
 2026-12-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
