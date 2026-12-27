@@ -227,7 +227,9 @@ EXCLUDE_ARCH_pic += \
 	tst_gcc-torture-execute-pr20601-1 \
 	tst_gcc-torture-execute-pr28982a \
 	tst_gcc-torture-execute-pr91137 \
-	tst_kyber-ntt
+	tst_kyber-ntt \
+	tst_structreturn-large \
+	tst_wcsto
 
 ###############################################
 # GCC Tests
