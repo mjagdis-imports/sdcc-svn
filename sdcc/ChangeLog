@@ -6,6 +6,8 @@
 	  Fix a issue in interaction of register allocation with sm83 codegen for comparisons visible in pseudorandomised regression testing.
 	* src/z80/gen.c:
 	  Fix an issue affecting z80-related ports visible in pseudorandomised regression testing.
+	* support/regression/tests/bug-4349.c:
+	  Disable a bit more of this test for pdk15-stack-auto to give some ROM size safety margin for testing with slightly less optimisation.
 
 2026-12-27 Gabriele Gorla <gorlik@yahoo.com>
 

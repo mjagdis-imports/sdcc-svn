@@ -182,7 +182,7 @@ testLiteralUse (void)
 void
 testRepeatedLiteral (void)
 {
-#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) // Lack of ROM.
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
   int count = 0;
   int *p, *first = 0;
 
