@@ -13527,16 +13527,29 @@ genCmpEq (iCode *ic, iCode *ifx)
           else
             {
               bool inv = aopInReg (right->aop, i, A_IDX);
-              if (started)
+              if (!started)
                 {
-                  if (!isRegDead (C_IDX, ic) || left->aop->regs[C_IDX] >= i || right->aop->regs[C_IDX] >= i)
-                    UNIMPLEMENTED;
-                  emit3 (A_LD, ASMOP_C, ASMOP_A);
+                  cheapMove (ASMOP_A, 0, inv ? right->aop : left->aop, i, true);
+                  emit3_o (A_SUB, ASMOP_A, 0, inv ? left->aop : right->aop, i);
                 }
-              cheapMove (ASMOP_A, 0, inv ? right->aop : left->aop, i, true);
-              emit3_o (A_SUB, ASMOP_A, 0, inv ? left->aop : right->aop, i);
-              if (started)
-                emit3 (A_OR, ASMOP_A, ASMOP_C);
+              else
+                {
+                  asmop *eaop = ASMOP_A;
+                  if (isRegDead (C_IDX, ic) && left->aop->regs[C_IDX] < i && right->aop->regs[C_IDX] < i)
+                    eaop = ASMOP_C;
+                  else if (isRegDead (B_IDX, ic) && left->aop->regs[B_IDX] < i && right->aop->regs[B_IDX] < i)
+                    eaop = ASMOP_B;
+                  else if (isRegDead (E_IDX, ic) && left->aop->regs[E_IDX] < i && right->aop->regs[E_IDX] < i)
+                    eaop = ASMOP_E;
+                  else if (isRegDead (D_IDX, ic) && left->aop->regs[D_IDX] < i && right->aop->regs[D_IDX] < i)
+                    eaop = ASMOP_D;
+                  else
+                    UNIMPLEMENTED;
+                  emit3 (A_LD, eaop, ASMOP_A);
+                  cheapMove (ASMOP_A, 0, inv ? right->aop : left->aop, i, true);
+                  emit3_o (A_SUB, ASMOP_A, 0, inv ? left->aop : right->aop, i);
+                  emit3 (A_OR, ASMOP_A, eaop);
+                }
               started = true;
             }
         }
