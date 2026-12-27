@@ -14,6 +14,9 @@
 	  Fix test for PIC16.
 	* device/lib/pic14/printfl.c:
 	  Prepare PIC14 printf_small for merge.
+	* src/pic16/device.c,
+	  src/pic16/glue.c:
+	  Fix __at for PIC16.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
