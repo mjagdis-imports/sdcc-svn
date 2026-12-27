@@ -3336,16 +3336,16 @@ genCall (iCode * ic)
       pic16_aopOp (IC_RESULT (ic), ic, FALSE);
       _G.accInUse--;
 
-      /* Must not assign an 8-bit result to a 16-bit variable;
-       * this would use (used...) the uninitialized PRODL! */
-      /* FIXME: Need a proper way to obtain size of function result type,
-       * OP_SYM_ETYPE does not work: it dereferences pointer types! */
-      assignResultValue (IC_RESULT (ic), getSize (OP_SYM_TYPE (IC_LEFT (ic))->next), 1);
+          /* Must not assign an 8-bit result to a 16-bit variable;
+           * this would use (used...) the uninitialized PRODL! */
+          /* FIXME: Need a proper way to obtain size of function result type,
+           * OP_SYM_ETYPE does not work: it dereferences pointer types! */
+          assignResultValue (IC_RESULT (ic), getSize (OP_SYM_TYPE (IC_LEFT (ic))->next), 1);
 
-      DEBUGpic16_emitcode ("; ", "%d left %s", __LINE__, pic16_AopType (AOP_TYPE (IC_RESULT (ic))));
+          DEBUGpic16_emitcode ("; ", "%d left %s", __LINE__, pic16_AopType (AOP_TYPE (IC_RESULT (ic))));
 
-      pic16_freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
-    }
+          pic16_freeAsmop (IC_RESULT (ic), NULL, ic, TRUE);
+        }
     }
 
   if (!stackParms && ic->parmBytes)
@@ -9759,6 +9759,29 @@ genUnpackBits (operand * result, operand * left, char *rname, int ptype)
 }
 
 
+/* pic16_rematIsStaticAddress - true when the rematerialization chain
+   of op is a static address: &sym with constant +/- offsets only.
+   A chain passing through a GET_VALUE_AT_ADDRESS (e.g. a pointer
+   variable whose value is loaded from memory) is not static: the
+   pcode then points at the pointer variable, not at the pointee. */
+static bool
+pic16_rematIsStaticAddress (operand * op)
+{
+  iCode *ic;
+
+  if (!IS_SYMOP (op) || !OP_SYMBOL (op)->remat)
+    return FALSE;
+
+  ic = OP_SYMBOL (op)->rematiCode;
+  while (ic && (ic->op == '+' || ic->op == '-'))
+    {
+      if (!IS_SYMOP (IC_LEFT (ic)))
+        return FALSE;
+      ic = OP_SYMBOL (IC_LEFT (ic))->rematiCode;
+    }
+  return ic && ic->op == ADDRESS_OF && IS_TRUE_SYMOP (IC_LEFT (ic));
+}
+
 static void
 genDataPointerGet (operand * left, operand * result, iCode * ic)
 {
@@ -9841,12 +9864,29 @@ genNearPointerGet (operand * left, operand * result, iCode * ic)
    * the left is pointer to data space i.e
    * lower 128 bytes of space */
 
+  bool fsr0_setup = FALSE;
+
   if (AOP_TYPE (left) == AOP_PCODE && !IS_BITFIELD (retype) && DCL_TYPE (ltype) == POINTER)
     {
-
-      genDataPointerGet (left, result, ic);
-      pic16_freeAsmop (left, NULL, ic, TRUE);
-      return;
+      if (pic16_rematIsStaticAddress (left))
+        {
+          genDataPointerGet (left, result, ic);
+          pic16_freeAsmop (left, NULL, ic, TRUE);
+          return;
+        }
+      /* The remat chain passes through a memory load (e.g. the
+         pointer is stored in a variable): the pcode points at the
+         pointer variable, not at the pointee.  Load FSR0 from the
+         pointer variable's storage and fall through to the normal
+         dereference below (bug #1733).  Bitfield pointees are
+         handled by genUnpackBits() below, unchanged. */
+      if (!IS_BITFIELD (letype))
+        {
+          pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popGet (AOP (left), 0), pic16_popCopyReg (&pic16_pc_fsr0l)));
+          if (AOP_SIZE (left) > 1)
+            pic16_emitpcode (POC_MOVFF, pic16_popGet2p (pic16_popGet (AOP (left), 1), pic16_popCopyReg (&pic16_pc_fsr0h)));
+          fsr0_setup = TRUE;
+        }
     }
 
   DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
@@ -9902,7 +9942,8 @@ genNearPointerGet (operand * left, operand * result, iCode * ic)
 
       DEBUGpic16_emitcode ("; ***", "%s  %d", __FUNCTION__, __LINE__);
 
-      pic16_loadFSR0 (left, 0);
+      if (!fsr0_setup)
+        pic16_loadFSR0 (left, 0);
 
       while (size--)
         {
