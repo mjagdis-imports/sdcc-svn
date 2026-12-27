@@ -12,6 +12,8 @@
 	  Disable more PIC16 tests that require custom link script.
 	* support/regression/tests/bug-2568.c:
 	  Fix test for PIC16.
+	* device/lib/pic14/printfl.c:
+	  Prepare PIC14 printf_small for merge.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
