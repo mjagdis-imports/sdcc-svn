@@ -16007,7 +16007,7 @@ end:
 
   // A zero shift count skips over the loop body, which establishes the iy
   // position of the shift operand, so the cached iy position cannot be trusted.
-  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+  if (count_may_be_zero && (shiftop->type == AOP_EXSTK || shiftop->type == AOP_IY) && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
     spillPair (PAIR_IY);
 
   sym_link *resulttype = operandType (IC_RESULT (ic));
@@ -16522,7 +16522,7 @@ end:
 
   // A zero shift count skips over the loop body, which establishes the iy
   // position of the shift operand, so the cached iy position cannot be trusted.
-  if (count_may_be_zero && shiftop->type == AOP_EXSTK && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
+  if (count_may_be_zero && (shiftop->type == AOP_EXSTK || shiftop->type == AOP_IY) && !IY_RESERVED && !IS_SM83 && !IS_TLCS870)
     spillPair (PAIR_IY);
 
   genMove_o (result->aop, 0, shiftop, 0, result->aop->size, isRegDead (A_IDX, ic), isPairDead (PAIR_HL, ic), isPairDead (PAIR_DE, ic), true, true);
