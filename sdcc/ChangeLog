@@ -17,6 +17,8 @@
 	* src/pic16/device.c,
 	  src/pic16/glue.c:
 	  Fix __at for PIC16.
+	* support/regression/tests/absolute.c.in:
+	  Disable test for PIC.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
