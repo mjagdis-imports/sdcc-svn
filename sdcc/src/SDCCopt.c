@@ -2779,7 +2779,12 @@ optimizeOpWidth (eBBlock ** ebbs, int count)
               else
                 {
                   nextresulttype = operandType (IC_RESULT (uic));
-                  if (!IS_INTEGRAL (nextresulttype) && !(IS_PTR (nextresulttype) && NEARPTRSIZE == 2))
+                  /* A cast to a pointer may only be treated as a cast to
+                     unsigned int if the pointer itself is 2 bytes: generic
+                     and code pointers can be larger (e.g. 3 bytes with a
+                     tag byte on PIC16, where NEARPTRSIZE is still 2), and
+                     narrowing those loses the tag byte. */
+                  if (!IS_INTEGRAL (nextresulttype) && !(IS_PTR (nextresulttype) && getSize (nextresulttype) == 2))
                      continue;
 
                   if (IS_PTR (nextresulttype))

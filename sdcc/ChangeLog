@@ -7,6 +7,10 @@
 	  support/regression/tests/bug-1733.c,
 	  support/regression/tests/bug-4427.c:
 	  Disable tests for broken targets.
+	* src/SDCCast.c,
+	  src/SDCCcse.c,
+	  src/SDCCopt.c:
+	  Make PIC16 regression clean.
 
 2026-12-27 Philipp Klaus Krause <philipp@colecovision.eu>
 

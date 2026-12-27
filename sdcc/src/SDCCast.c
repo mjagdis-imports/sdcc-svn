@@ -1107,9 +1107,23 @@ processParms (ast * func, value * defParm, ast ** actParm, int *parmNumber,     
 
       if (IS_PTR (ftype) && !IS_GENPTR (ftype))
         {
-          newType = newAst_LINK (copyLinkChain (ftype));
-          DCL_TYPE (newType->opval.lnk) = port->unqualified_pointer;
-          resultType = RESULT_TYPE_GPTR;
+          /* On PIC16, an explicitly cast specific pointer argument keeps
+             its own representation: promoting it to a generic pointer
+             would desynchronise va_arg strides when its size differs
+             from a generic pointer (e.g. __xdata *), and would corrupt
+             the value with a tag byte when its size matches (e.g. __code
+             *, which va_arg retrieves as a plain __code pointer and so
+             never strips) (bug2783061).  Integer promotion above is
+             unaffected. */
+          if (!(TARGET_IS_PIC16 && options.std_sdcc &&
+                (IS_CAST_OP (*actParm) ||
+                 AST_VALUES (*actParm, cast.removedCast) ||
+                 (IS_AST_LIT_VALUE (*actParm) && AST_VALUES (*actParm, cast.literalFromCast)))))
+            {
+              newType = newAst_LINK (copyLinkChain (ftype));
+              DCL_TYPE (newType->opval.lnk) = port->unqualified_pointer;
+              resultType = RESULT_TYPE_GPTR;
+            }
         }
 
       if (IS_ARRAY (ftype))
@@ -4366,8 +4380,12 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
   if (!tree)
     return tree;
 
-  /* if already has type then do nothing */
-  if (tree->decorated)
+  /* if already has type then do nothing.  _Generic is the
+     exception: its resolution returns a different node (the
+     selected association) without decorating the GENERIC node
+     itself, so a second decoration of the same node must
+     re-resolve it instead of returning it unresolved. */
+  if (tree->decorated && !(tree->type == EX_OP && tree->opval.op == GENERIC))
     return tree;
 
   tree->decorated = 1;
