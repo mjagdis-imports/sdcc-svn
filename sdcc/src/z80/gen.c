@@ -6616,7 +6616,7 @@ adjustStack (int n, bool af_free, bool bc_free, bool de_free, bool hl_free, bool
 /** Put Acc into a register set
  */
 static void
-outAcc (operand * result)
+outAcc (operand *result)
 {
   int size = result->aop->size;
   if (size)

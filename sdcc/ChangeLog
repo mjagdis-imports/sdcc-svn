@@ -2,6 +2,8 @@
 
 	* src/z80/gen.c:
 	  Fix a shift codegen issue visible in pseudorandomised regression tests (also bug #4395).
+	* src/z80/ralloc2.cc:
+	  Fix a issue in interaction of register allocation with sm83 codegen for comparisons visible in randomised regression testing.
 
 2026-12-27 Gabriele Gorla <gorlik@yahoo.com>
 
