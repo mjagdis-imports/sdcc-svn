@@ -4,6 +4,8 @@
 	  support/regression/tests/bug-1746.c,
 	  support/regression/tests/bug-3793.c:
 	  Add regression tests for bug #1745, #1746 and #3793.
+	* support/regression/MakeList:
+	  Disable PIC16 tests that require custom link script.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 

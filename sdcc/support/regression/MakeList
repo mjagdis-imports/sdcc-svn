@@ -182,6 +182,53 @@ EXCLUDE_ARCH_pic += \
 	tst_dhrystone \
 	tst_sieve
 
+# Programs that do not fit in PIC16 memory with the default
+# linker script (udata section relocation failures at link time)
+# These require a custom linker script to merge DATABANKs
+EXCLUDE_ARCH_pic += \
+	gcrypt-serpent \
+	gte_loop-ivopts-2 \
+	gte_pr58277-2 \
+	gte_shiftdi-2 \
+	loop \
+	serpent \
+	stack-restore \
+	tst_blake2s \
+	tst_bug-2181 \
+	tst_bug-2357 \
+	tst_bug-2625 \
+	tst_bug-2732 \
+	tst_bug-3097 \
+	tst_bug-3129 \
+	tst_bug-3166 \
+	tst_bug3502965 \
+	tst_dhrystone \
+	tst_dilithium-ntt \
+	tst_gcc-torture-execute-20020402-2 \
+	tst_gcc-torture-execute-20030209-1 \
+	tst_gcc-torture-execute-20030916-1 \
+	tst_gcc-torture-execute-20031012-1 \
+	tst_gcc-torture-execute-20050826-1 \
+	tst_gcc-torture-execute-20060412-1 \
+	tst_gcc-torture-execute-20060905-1 \
+	tst_gcc-torture-execute-20071030-1 \
+	tst_gcc-torture-execute-20080424-1 \
+	tst_gcc-torture-execute-20100430-1 \
+	tst_gcc-torture-execute-930614-2 \
+	tst_gcc-torture-execute-980506-3 \
+	tst_gcc-torture-execute-980707-1 \
+	tst_gcc-torture-execute-990513-1 \
+	tst_gcc-torture-execute-cmpdi-1 \
+	tst_gcc-torture-execute-cmpsf-1 \
+	tst_gcc-torture-execute-loop-11 \
+	tst_gcc-torture-execute-loop-3c \
+	tst_gcc-torture-execute-mode-dependent-address \
+	tst_gcc-torture-execute-p18298 \
+	tst_gcc-torture-execute-pr20601-1 \
+	tst_gcc-torture-execute-pr28982a \
+	tst_gcc-torture-execute-pr91137 \
+	tst_kyber-ntt
+
 ###############################################
 # GCC Tests
 
@@ -672,3 +719,4 @@ EXCLUDE_s08-stack-auto += ${EXCLUDE_ARCH_hc08}
 EXCLUDE_pic14 += ${EXCLUDE_ARCH_pic} ${EXCLUDE_pdk14}
 EXCLUDE_pic16 += ${EXCLUDE_ARCH_pic}
 ###################################################
+
