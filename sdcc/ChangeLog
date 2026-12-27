@@ -23,6 +23,9 @@
 	  sdas/linksrc/lkmain.c,
 	  src/ds390/main.c:
 	  Fix bug #4424. Patch by IvanTheGeek.
+	* src/pic16/ralloc.c,
+	  support/regression/tests/bug-4427.c:
+	  Fix bug #4427. Patch by zeynelsagcan.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
