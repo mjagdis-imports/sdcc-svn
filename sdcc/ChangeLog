@@ -19,6 +19,10 @@
 	  Fix __at for PIC16.
 	* support/regression/tests/absolute.c.in:
 	  Disable test for PIC.
+	* doc/sdccman.lyx,
+	  sdas/linksrc/lkmain.c,
+	  src/ds390/main.c:
+	  Fix bug #4424. Patch by IvanTheGeek.
 
 2026-12-26 Philipp Klaus Krause <philipp@colecovision.eu>
 
