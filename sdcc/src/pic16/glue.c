@@ -245,7 +245,14 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                                                 sym->implicit = 1;              // mark as implicit
 #endif
                                         if(!sym->ival) {
-                                                reg = pic16_allocDirReg (operandFromSymbol (sym, false));
+/* bug-1241: aggregate globals (arrays) must get storage emitted even when unreferenced */
+                                                reg = (IS_AGGREGATE (sym->type) ? pic16_allocRegByName (sym->rname, getSize (sym->type), NULL) : pic16_allocDirReg (operandFromSymbol (sym, false)));
+/* bug-1241: honor absolute address for aggregate globals so storage is emitted at the declared location */
+                                                if (reg && SPEC_ABSA (sym->etype))
+                                                  {
+                                                    reg->address = SPEC_ADDR (sym->etype);
+                                                    reg->isFixed = 1;
+                                                  }
                                                 if(reg) {
                                                         if(checkAddReg(&pic16_fix_udata, reg)) {
                                                                 /* and add to globals list if not exist */
@@ -257,7 +264,9 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
                                 }
                         }
                 } else {
-                        if(!sym->used && (sym->level == 0)) {
+                        /* bug-2756: a defined global whose references were
+                         * eliminated by the optimizer */
+                        if((sym->level == 0) && (!sym->used || !pic16_dirregWithName(sym->rname))) {
                           reg_info *reg;
 
                                 /* symbol not used, just declared probably, but its in
@@ -379,6 +388,28 @@ pic16emitRegularMap (memmap * map, bool addPublics, bool arFlag)
 /*-----------------------------------------------------------------*/
 /* pic16_initPointer - pointer initialization code massaging       */
 /*-----------------------------------------------------------------*/
+/* Resolve a PTR_OP member access (left->field) to the address of the
+   member.  The decorator leaves several equivalent forms for the
+   same constant address: a bare array symbol (arr->f == arr[0].f),
+   pointer arithmetic (arr + n)->f, an address-of (&arr[n]->f), and
+   a dereferenced address (&*arr->f).  Strip '&' and a '*' applied
+   to a bare array symbol, then let valForStructElem resolve the
+   remaining symbol / subscript / arithmetic node.  Returns NULL if
+   the form is not a constant address. */
+static value *
+pic16_valForStructMember (ast * left, ast * field)
+{
+  ast *t = left;
+
+  while (IS_AST_OP (t) &&
+         (t->opval.op == '&' ||
+          (t->opval.op == '*' && IS_AST_SYM_VALUE (t->left) &&
+           IS_ARRAY (t->left->ftype))))
+    t = t->left;
+
+  return valForStructElem (t, field);
+}
+
 static value *
 pic16_initPointer (initList * ilist, sym_link *toType)
 {
@@ -464,7 +495,22 @@ pic16_initPointer (initList * ilist, sym_link *toType)
 
     /* if address of indexed array */
     if (IS_AST_OP (expr->left) && expr->left->opval.op == '[')
-      return valForArray (expr->left);
+      {
+        value *v = valForArray (expr->left);
+        /* valForArray() builds the value from the name only; propagate
+           the base symbol so that a string literal used as
+           &("X"[0]) is recognised as a string literal by
+           pic16_printIvalPtr() and its data gets emitted. */
+        if (v)
+          {
+            ast *base = expr->left;
+            while (IS_AST_OP (base) && base->opval.op == '[')
+              base = base->left;
+            if (IS_AST_SYM_VALUE (base) && base->opval.val->sym->isstrlit)
+              v->sym = base->opval.val->sym;
+          }
+        return v;
+      }
 
     /* if address of structure element then
        case 1. a.b ; */
@@ -474,14 +520,22 @@ pic16_initPointer (initList * ilist, sym_link *toType)
                                expr->left->right);
     }
 
-    /* case 2. (&a)->b ;
+    /* case 2. a->b / (a+n)->b / (&a[n])->b / (&a)->b ;
        (&some_struct)->element */
-    if (IS_AST_OP (expr->left) &&
-        expr->left->opval.op == PTR_OP &&
-        IS_ADDRESS_OF_OP (expr->left->left)) {
-      return valForStructElem (expr->left->left->left,
+    if (IS_AST_OP (expr->left) && expr->left->opval.op == PTR_OP) {
+      value *v = pic16_valForStructMember (expr->left->left,
                                expr->left->right);
+      if (v)
+        return v;
     }
+  }
+  /* case 2b. expr itself is a PTR_OP member access used as a
+     pointer initialiser (array member decay, e.g. arr->ct or
+     (&arr[n])->ct where ct is an array). */
+  if (IS_AST_OP (expr) && expr->opval.op == PTR_OP) {
+    value *v = pic16_valForStructMember (expr->left, expr->right);
+    if (v)
+      return v;
   }
   /* case 3. (((char *) &a) +/- constant) */
   if (IS_AST_OP (expr) &&
@@ -556,6 +610,17 @@ pic16_printPointerType (const char *name, char ptype, void *p)
 }
 
 /*-----------------------------------------------------------------*/
+/* pic16_ptrTypeOfVal- Determine the pointer kind of an initializer value. */
+/*-----------------------------------------------------------------*/
+static unsigned int
+pic16_ptrTypeOfVal (value * val)
+{
+  if (val && val->type && IS_PTR (val->type))
+    return DCL_TYPE (val->type);
+  return PTR_TYPE (SPEC_OCLS (val->etype));
+}
+
+/*-----------------------------------------------------------------*/
 /* printGPointerType - generates ival for generic pointer type     */
 /*-----------------------------------------------------------------*/
 static void
@@ -572,7 +637,7 @@ pic16_printGPointerType (const char *iname, const unsigned int itype,
     case FUNCTION: /* fall through */
     case GPOINTER:
       /* GPTRs pointing to __data space should be reported as POINTERs */
-      SNPRINTF(buf, sizeof(buf), "UPPER(%s)", iname);
+      SNPRINTF(buf, sizeof(buf), "0x%02x", GPTR_TAG_CODE);
       pic16_emitDS (buf, ptype, p);
       break;
 
@@ -624,9 +689,47 @@ pic16_printIvalType (symbol *sym, sym_link * type, initList * ilist, char ptype,
     werror (W_EXCESS_INITIALIZERS, "scalar", sym->name, sym->lineDef);
   }
 
-  if (!(val = list2val (ilist, TRUE))) {
-    // assuming a warning has been thrown
-    val = constCharVal (0);
+  if (!(val = list2val (ilist, FALSE))) {
+    /* list2val() cannot evaluate an address-of expression, e.g.
+       unsigned int gi = (unsigned int) &gv;  Fall back to
+       pic16_initPointer(), which resolves &sym (with or without an
+       intervening cast) to a named value.  Data-space addresses fit
+       in 16 bits, so emit LOW(name), HIGH(name), 0x00, ...; gpasm
+       cannot express (name >> 16) in a DB operand, and code-space
+       addresses may need byte 2, so leave those to the error path. */
+    val = pic16_initPointer (ilist, type);
+    if (val && strlen (val->name) > 0 && !(val->etype && IS_LITERAL (val->etype)) &&
+        (!val->type || !IS_PTR (val->type) || !val->type->next ||
+         SPEC_SCLS (getSpec (val->type->next)) != S_CODE))
+      {
+        char buf[256];
+
+        for (i = 0; i < (int)getSize (type); i++)
+          {
+            if (i == 0)
+              {
+                SNPRINTF (buf, sizeof (buf), "LOW(%s)", val->name);
+                pic16_emitDS (buf, ptype, p);
+              }
+            else if (i == 1)
+              {
+                SNPRINTF (buf, sizeof (buf), "HIGH(%s)", val->name);
+                pic16_emitDS (buf, ptype, p);
+              }
+            else
+              pic16_emitDB (0, ptype, p);
+          }
+        return;
+      }
+    if (!val)
+      {
+        if (ilist)
+          werrorfl (ilist->filename, ilist->lineno, E_CONST_EXPECTED);
+        else
+          werror (E_CONST_EXPECTED);
+
+        val = constCharVal (0);
+      }
   }
 
   /* list2val() skips an outermost cast in the initializer; re-apply it
@@ -1161,7 +1264,8 @@ pic16_printIvalCharPtr (symbol * sym, sym_link * type, value * val, char ptype, 
       else if (size == 3)
         {
           int type;
-          type = PTR_TYPE (SPEC_OCLS (val->etype));
+
+          type = pic16_ptrTypeOfVal (val);
           if (val->sym && val->sym->isstrlit) {
             // this is a literal string
             type = CPOINTER;
@@ -1315,7 +1419,8 @@ pic16_printIvalPtr (symbol * sym, sym_link * type, initList * ilist, char ptype,
   else if (size == 3)
     {
       int itype = 0;
-      itype = PTR_TYPE (SPEC_OCLS (val->etype));
+
+      itype = pic16_ptrTypeOfVal (val);
       pic16_printGPointerType (val->name, itype, ptype, p);
     }
   else
@@ -1341,8 +1446,11 @@ pic16_printIval (symbol * sym, sym_link * type, initList * ilist, char ptype, vo
 #endif
 
   /* Handle designated initializers; members promoted out of an anonymous
-     union take no initializer of their own (pic16_printIvalStruct) */
-  if (ilist)
+     union take no initializer of their own (pic16_printIvalStruct).
+     Only INIT_DEEP lists need reordering; a bare INIT_NODE (e.g. a
+     constexpr struct copy-initialiser, `constexpr struct s B = A;`)
+     is handled by pic16_printIvalStruct(). */
+  if (ilist && ilist->type == INIT_DEEP)
     ilist = reorderIlistIval (type, ilist);
 
   /* If this is a hole, substitute an appropriate initializer. */
@@ -1680,12 +1788,22 @@ void pic16_emitIDRegs (FILE *of)
 static void
 pic16emitMaps ()
 {
+  namedspacemap *nm;
+
   /* no special considerations for the following
      data, idata & bit & xdata */
   pic16emitRegularMap (data, TRUE, TRUE);
+  for (nm = namedspacemaps; nm; nm = nm->next)
+    if (nm->is_const)
+      pic16emitStaticSeg (nm->map);
+    else
+      pic16emitRegularMap (nm->map, TRUE, TRUE);
   pic16emitRegularMap (idata, TRUE, TRUE);
+  pic16emitRegularMap (d_abs, TRUE, TRUE);
+  pic16emitRegularMap (i_abs, TRUE, TRUE);
   pic16emitRegularMap (bit, TRUE, FALSE);
   pic16emitRegularMap (xdata, TRUE, TRUE);
+  pic16emitRegularMap (x_abs, TRUE, TRUE);
   pic16emitRegularMap (sfr, FALSE, FALSE);
   pic16emitRegularMap (sfrbit, FALSE, FALSE);
   pic16emitRegularMap (code, TRUE, FALSE);

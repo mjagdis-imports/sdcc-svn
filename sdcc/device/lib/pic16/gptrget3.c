@@ -46,26 +46,13 @@ void _gptrget3(void) __naked
 {
   __asm
     /* decode generic pointer MSB (in PCLATH) bits 6 and 7:
-     * 00 -> code
+     * 00 -> data
      * 01 -> EEPROM
-     * 10 -> data
-     * 11 -> data
+     * 10 -> code
+     * 11 -> code
      */
     btfss	_PCLATH, 7, 0
     bra		_lab_01_
-    
-    /* data pointer  */
-    movf	_POSTINC0, W
-    movff	_POSTINC0, _PRODL
-    movff	_POSTINC0, _PRODH
-    
-    return
-    
-
-_lab_01_:
-    /* code or eeprom */
-    btfsc	_PCLATH, 6, 0
-    goto        ___eeprom_gptrget3
     
     /* code pointer */
 
@@ -83,5 +70,18 @@ _lab_01_:
     
     return 
   
+_lab_01_:
+    /* data or eeprom */
+    btfsc	_PCLATH, 6, 0
+    goto        ___eeprom_gptrget3
+    
+    /* data pointer  */
+    movf	_POSTINC0, W
+    movff	_POSTINC0, _PRODL
+    movff	_POSTINC0, _PRODH
+    
+    return
+    
+
   __endasm;
 }

@@ -1846,6 +1846,15 @@ printIvalPtr (symbol *sym, sym_link *type, initList *ilist, struct dbuf_s *oBuf)
       printFromToType (val->type, type);
     }
 
+  /* Named literals, such as strings and __func__, carry a symbol name
+     and a host pointer in their numeric CVAL.  Emit the symbol reference
+     and retain the referenced string even for non-character pointers. */
+  if (IS_LITERAL (val->etype) && val->name[0])
+    {
+      printIvalCharPtr (sym, type, val, oBuf);
+      return;
+    }
+
   const bool use_ret = TARGET_PDK_LIKE && !TARGET_IS_PDK16;
 
   /* if val is literal */

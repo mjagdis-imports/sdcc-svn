@@ -5,7 +5,9 @@
 #include <testfwk.h>
 
 #ifdef __SDCC_pic16
-# define ADDRESS(x) (0x02 ## x)
+/* 0x04xx, not 0x02xx: the pic16 regression harness places its stack
+   at 0x0200, and gplink rejects two absolute sections at one address. */
+# define ADDRESS(x) (0x04 ## x)
 #elif defined(__SDCC_pic14)
 # define ADDRESS(x) (0x01A0 + 0x ## x)
 #elif defined(__SDCC_stm8)

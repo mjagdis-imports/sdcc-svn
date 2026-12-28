@@ -58,6 +58,8 @@ enum
 
 };
 
+#define PIC14_MAX_ASMOP_REGS 8
+
 /* type asmop : a homogenised type for
    all the different spaces an operand can be
    in */
@@ -82,12 +84,12 @@ typedef struct asmop
   union
   {
     value *aop_lit;     /* if literal */
-    reg_info *aop_reg[4];   /* array of registers */
+    reg_info *aop_reg[PIC14_MAX_ASMOP_REGS];   /* array of registers */
     char *aop_dir;      /* if direct  */
     reg_info *aop_ptr;      /* either -> to r0 or r1 */
     char *aop_immd;     /* if immediate others are implied */
     int aop_stk;        /* stack offset when AOP_STK */
-    char *aop_str[4];   /* just a string array containing the location */
+    char *aop_str[PIC14_MAX_ASMOP_REGS];   /* just a string array containing the location */
     pCodeOp *pcop;
   }
   aopu;
@@ -153,6 +155,7 @@ pCodeOp *popGetAddr (asmop *aop, int offset, int index);
 pCodeOp *popGetExternal (const char *str, int isReg);
 pCodeOp *popGetLabel(unsigned int key);
 pCodeOp *popGetLit(unsigned int lit);
+pCodeOp *popGetTempReg (void);
 
 
 void aopPut (asmop *aop, const char *s, int offset);

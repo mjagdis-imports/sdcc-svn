@@ -1107,9 +1107,23 @@ processParms (ast * func, value * defParm, ast ** actParm, int *parmNumber,     
 
       if (IS_PTR (ftype) && !IS_GENPTR (ftype))
         {
-          newType = newAst_LINK (copyLinkChain (ftype));
-          DCL_TYPE (newType->opval.lnk) = port->unqualified_pointer;
-          resultType = RESULT_TYPE_GPTR;
+          /* On PIC16, an explicitly cast specific pointer argument keeps
+             its own representation: promoting it to a generic pointer
+             would desynchronise va_arg strides when its size differs
+             from a generic pointer (e.g. __xdata *), and would corrupt
+             the value with a tag byte when its size matches (e.g. __code
+             *, which va_arg retrieves as a plain __code pointer and so
+             never strips) (bug2783061).  Integer promotion above is
+             unaffected. */
+          if (!(TARGET_IS_PIC16 && options.std_sdcc &&
+                (IS_CAST_OP (*actParm) ||
+                 AST_VALUES (*actParm, cast.removedCast) ||
+                 (IS_AST_LIT_VALUE (*actParm) && AST_VALUES (*actParm, cast.literalFromCast)))))
+            {
+              newType = newAst_LINK (copyLinkChain (ftype));
+              DCL_TYPE (newType->opval.lnk) = port->unqualified_pointer;
+              resultType = RESULT_TYPE_GPTR;
+            }
         }
 
       if (IS_ARRAY (ftype))
@@ -4368,8 +4382,12 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
   if (!tree)
     return tree;
 
-  /* if already has type then do nothing */
-  if (tree->decorated)
+  /* if already has type then do nothing.  _Generic is the
+     exception: its resolution returns a different node (the
+     selected association) without decorating the GENERIC node
+     itself, so a second decoration of the same node must
+     re-resolve it instead of returning it unresolved. */
+  if (tree->decorated && !(tree->type == EX_OP && tree->opval.op == GENERIC))
     return tree;
 
   tree->decorated = 1;
@@ -4880,7 +4898,8 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
-      if (LETYPE (tree) && SPEC_SCLS (tree->left->etype) == S_REGISTER)
+      if (LETYPE (tree) && SPEC_SCLS (tree->left->etype) == S_REGISTER
+          && tree->addressOrigin != ADDRESS_DOT)
         {
           werrorfl (tree->filename, tree->lineno, E_ILLEGAL_ADDR, "address of register variable");
           goto errorTreeReturn;
@@ -4891,6 +4910,19 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           werrorfl (tree->filename, tree->lineno, E_ILLEGAL_ADDR, "address of literal");
           goto errorTreeReturn;
         }
+
+      ast *object = tree->left;
+      /* Mark the backing symbol, not the node that sequences its init. */
+      if (IS_AST_OP (object) && object->opval.op == COMPLIT_EVAL)
+        object = object->right;
+
+      memmap *space = LETYPE (tree) ? SPEC_OCLS (LETYPE (tree)) : NULL;
+      /* A literal in a declaration initialiser can be decorated before
+         its backing object has been attached to the block. */
+      if (!space && LETYPE (tree) && currFunc && IS_AST_SYM_VALUE (object) &&
+          AST_SYMBOL (object)->iscomplit && IS_AUTO (AST_SYMBOL (object)) &&
+          (SPEC_SCLS (LETYPE (tree)) == S_FIXED || SPEC_SCLS (LETYPE (tree)) == S_AUTO))
+        space = defaultAutoLocalOClass ();
 
       p = newLink (DECLARATOR);
 
@@ -4912,9 +4944,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
             DCL_TYPE (p) = IPOINTER;
           else if (SPEC_SCLS (LETYPE (tree)) == S_EEPROM)
             DCL_TYPE (p) = EEPPOINTER;
-          else if (SPEC_OCLS (LETYPE (tree)))
+          else if (space)
             {
-              DCL_TYPE (p) = PTR_TYPE (SPEC_OCLS (LETYPE (tree)));
+              DCL_TYPE (p) = PTR_TYPE (space);
               DCL_TYPE_IMPLICITINTRINSIC (p) = true;
             }
           else
@@ -4923,11 +4955,6 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
               DCL_TYPE_IMPLICITINTRINSIC (p) = true;
             }
         }
-
-      ast *object = tree->left;
-      /* Mark the backing symbol, not the node that sequences its init. */
-      if (IS_AST_OP (object) && object->opval.op == COMPLIT_EVAL)
-        object = object->right;
 
       if (IS_AST_SYM_VALUE (object))
         {
@@ -5881,7 +5908,9 @@ decorateType (ast *tree, RESULT_TYPE resultType, bool reduceTypeAllowed)
           goto errorTreeReturn;
         }
 
-      if (IS_PTR (RTYPE (tree)) && IS_FLOAT (LTYPE (tree)))
+      /* Array and function operands may still have their unconverted types. */
+      if ((IS_PTR (RTYPE (tree)) || IS_ARRAY (RTYPE (tree)) || IS_FUNC (RTYPE (tree))) &&
+          IS_FLOAT (LTYPE (tree)))
         {
           werrorfl (tree->filename, tree->lineno, E_CAST_PTR_TO_FLOAT);
           goto errorTreeReturn;

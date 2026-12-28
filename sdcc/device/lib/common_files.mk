@@ -174,6 +174,7 @@ COMMON_LIBC = \
   memcmp \
   memcpy \
   memmove \
+  memrchr \
   memset \
   memset_explicit \
   printf_large \

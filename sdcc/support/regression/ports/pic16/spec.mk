@@ -28,8 +28,7 @@ endif
 
 SDCCFLAGS += -mpic16 -p18f4620 --less-pedantic
 SDCCFLAGS += --no-peep
-SDCCFLAGS += --no-warn-non-free
-# -Wl-q
+SDCCFLAGS += --no-warn-non-free -Wl-q
 LINKFLAGS += libsdcc.lib libc.lib libm.lib
 
 OBJEXT = .o

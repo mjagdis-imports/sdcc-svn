@@ -809,6 +809,9 @@ static bool HLinst_ok(const assignment &a, unsigned short int i, const G_t &G, c
   if(IS_SM83 && ic->op == '+' && getSize(operandType(result)) > 1 && input_in_HL && operand_on_stack(result, a, i, G))
     return(false);
 
+  if(IS_SM83 && (ic->op == '>' || ic->op == '<') && operand_on_stack(result, a, i, G) && !result_only_HL) // sm83 codegen writes to stack using ldhl sp, #n, not checking for live hl.
+    return(false);
+
   // HL overwritten by result.
   if(result_only_HL && !POINTER_SET(ic) &&
       (ic->op == GET_VALUE_AT_ADDRESS ||

@@ -672,6 +672,13 @@ DEFSETFUNC (ifAnyUnrestrictedGetPointer)
       ptype = operandType (IC_LEFT (cdp->diCode));
       if (!IS_PTR_RESTRICT (ptype))
         {
+	  /* bug-2752: the operand of a POINTER_GET/POINTER_SET may not be
+	   * a pointer type (e.g. after a cast through uintptr_t in an
+	   * inlined __reentrant function). DCL_TYPE() asserts DECLARATOR,
+	   * so guard against SPECIFIER/other types: we cannot meaningfully
+	   * compare a non-pointer type, so treat as non-matching. */
+	  if (!IS_DECL (ptype))
+	    return 0;
 	  if (DCL_TYPE (ptype) == decl || IS_GENPTR (ptype) ||
 	    DCL_TYPE (ptype) == IPOINTER && decl == POINTER ||  // __near is a subspace of __idata (at least for mcs51)
 	    DCL_TYPE (ptype) == FPOINTER && decl == PPOINTER || // __pdata is a subspace of __far (at least for mcs51)
@@ -696,6 +703,9 @@ DEFSETFUNC (ifAnyUnrestrictedSetPointer)
       ptype = operandType (IC_RESULT (cdp->diCode));
       if (!IS_PTR_RESTRICT (ptype))
         {
+	  /* bug-2752: same guard as ifAnyUnrestrictedGetPointer */
+	  if (!IS_DECL (ptype))
+	    return 0;
 	  if (DCL_TYPE (ptype) == decl || IS_GENPTR (ptype) ||
 	    DCL_TYPE (ptype) == IPOINTER && decl == POINTER ||  // __near is a subspace of __idata (at least for mcs51)
 	    DCL_TYPE (ptype) == FPOINTER && decl == PPOINTER || // __pdata is a subspace of __far (at least for mcs51)
