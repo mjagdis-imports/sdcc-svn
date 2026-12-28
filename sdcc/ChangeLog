@@ -9,6 +9,8 @@
 	  Fix bugs #4447, #4446.
 	* src/z80/gen.c:
 	  Fix a false-positive warning about ld r, r.
+	* src/f8/gen.c:
+	  Fix a codegen issue visible in pseudorandomised f8(l) regression tests.
 
 2026-12-28 Gabriele Gorla <gorlik@yahoo.com>
 
