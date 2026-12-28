@@ -20550,22 +20550,34 @@ genBuiltInStrchr (const iCode *ic, int nParams, operand **pparams)
   if ((pair == PAIR_HL || pair == PAIR_DE && !direct_c) && !isPairDead (PAIR_HL, ic))
     {
       _push (PAIR_HL);
-      saved_HL = TRUE;
+      saved_HL = true;
     }
   if (pair == PAIR_BC && !isPairDead (PAIR_BC, ic))
     {
       _push (PAIR_BC);
-      saved_BC = TRUE;
+      saved_BC = true;
     }
   if ((pair == PAIR_DE || !direct_c) && !isPairDead (PAIR_DE, ic))
     {
       _push (PAIR_DE);
-      saved_DE = TRUE;
+      saved_DE = true;
     }
 
   if (!direct_c)
-    cheapMove (aop_c, 0, c->aop, 0, true);
-  fetchPair (pair, s->aop);
+    {
+      if (s->aop->regs[aop_c->aopu.aop_reg[0]->rIdx] < 0)
+        {
+          cheapMove (aop_c, 0, c->aop, 0, true);
+          fetchPair (pair, s->aop);
+        }
+      else
+        {
+          fetchPair (pair, s->aop);
+          cheapMove (aop_c, 0, c->aop, 0, true);
+        }
+    }
+  else
+    fetchPair (pair, s->aop);
 
   if (!isRegDead (A_IDX, ic))
     UNIMPLEMENTED;

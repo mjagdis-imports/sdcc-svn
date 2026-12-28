@@ -1,3 +1,8 @@
+2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/z80/gen.c:
+	  Fix a z80 codegen issue for built-in strchr visible in pseudorandomised regression tests.
+
 2026-12-28 Gabriele Gorla <gorlik@yahoo.com>
 
 	* .version,
@@ -5,7 +10,7 @@
 	  support/regression/tests/bug-4421.c:
 	  Fix bug #4421.
 
-2026-12-27 Philipp Klaus Krause <philipp@colecovision.eu>
+2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
 	  Fix out-of-tree manual builds broken by the recent race condition fix (bug #4329). Patch by IvanTheGeek.
