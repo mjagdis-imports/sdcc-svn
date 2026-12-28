@@ -1,3 +1,8 @@
+2026-12-27 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* doc/Makefile.in:
+	  Fix out-of-tree manual builds broken by the recent race condition fix (bug #4329). Patch by IvanTheGeek.
+
 2026-12-27 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/pic16/gen.c,
