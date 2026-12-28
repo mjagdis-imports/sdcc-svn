@@ -1797,7 +1797,7 @@ static void _ds400_generateRomDataArea(FILE *fp, bool isMain)
 
 static void _ds400_linkRomDataArea(FILE *fp)
 {
-  fprintf(fp, "-b ROMSEG = 0x0068\n");
+  fprintf(fp, "-a ROMSEG = 0x0068\n");
 }
 
 PORT ds400_port =

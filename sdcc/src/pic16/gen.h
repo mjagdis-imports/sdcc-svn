@@ -27,11 +27,15 @@
 #ifndef SDCCGENPIC16_H
 #define SDCCGENPIC16_H
 
-/* If you change these, you also have to update the library files
+/* Tag convention follows pic14: DATA = 0x00, CODE = 0x80
+ * If you change these, you also have to update the library files
  * device/lib/pic16/libsdcc/gptr{get,put}{1,2,3,4}.c */
-#define GPTR_TAG_DATA   0x80
+#define GPTR_TAG_DATA   0x00
 #define GPTR_TAG_EEPROM 0x40
-#define GPTR_TAG_CODE   0x00    /* must be 0 because of UPPER(sym)==0 */
+#define GPTR_TAG_CODE   0x80
+
+/* 21-bit code pointer */
+#define GPTR_ADDR_MASK  0x1fffff
 
 struct pCodeOp;
 
@@ -181,7 +185,7 @@ pCodeOp *pic16_popGetLit2(int lit, pCodeOp *arg2);
 pCodeOp *popGetWithString(char *str);
 pCodeOp *pic16_popGet (asmop *aop, int offset);//, bool bit16, bool dname);
 pCodeOp *pic16_popGetTempReg(int lock);
-pCodeOp *pic16_popGetTempRegCond(bitVect *, bitVect *, int lock);
+pCodeOp *pic16_popGetTempRegCond(bitVect *, bitVect *, int lock, iCode *);
 void pic16_popReleaseTempReg(pCodeOp *pcop, int lock);
 
 pCodeOp *pic16_popCombine2(pCodeOpReg *src, pCodeOpReg *dst, int noalloc);

@@ -127,7 +127,12 @@ struct i_assignment_t
 
 typedef std::vector<var_t> varset_t; // Faster than std::set,  std::tr1::unordered_set and stx::btree_set here.
 
+// boost::container::flat_map is broken in the same boost versions as flat_multimap, see operand_map_t below: operator[] takes a missing key for a hit and writes past the map's block.
+#if BOOST_VERSION / 100000 == 1 && BOOST_VERSION / 100 % 1000 >= 83 && BOOST_VERSION / 100 % 1000 <= 85
+typedef std::map<int, float> icosts_t;
+#else
 typedef boost::container::flat_map<int, float> icosts_t; // Faster than std::map and stx::btree_map here.
+#endif
 
 typedef std::vector<var_t> cfg_alive_t; // Faster than stx::btree_set here.
 typedef boost::container::flat_set<var_t> cfg_dying_t; // Faster than stx::btree_set and std::set here.

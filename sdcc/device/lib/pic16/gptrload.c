@@ -63,26 +63,31 @@ void _gptrload(void) __naked
 {
   __asm
     /* decode generic pointer MSB (in PCLATH) bits 6 and 7:
-     * 00 -> code (unimplemented)
+     * 00 -> data
      * 01 -> EEPROM
-     * 10 -> data
-     * 11 -> data
+     * 10 -> code (unimplemented)
+     * 11 -> code
      */
     btfss   _PCLATH, 7
     bra     _lab_01_
-    /* data */
-    movff _TBLPTRH, _FSR0H
-    movff _TBLPTRL, _FSR0L
+
+    /* code */
+    /* TBLPTRU = PCLATH & 0x1f: strip the tag bits (PCLATH is 0x80 for
+     * __code under the pic14-style tag convention, see src/pic16/gen.h),
+     * keep address bits 16-20 (top byte of the 21-bit address mask). */
+    movf _PCLATH, W
+    andlw 0x1f
+    movwf _TBLPTRU
+
     return
 
 _lab_01_:
-    /* code or eeprom */
+    /* data or eeprom */
     btfsc   _PCLATH, 6
     goto    ___eeprom_gptrload
-
-    /* code */
-    movff _PCLATH, _TBLPTRU
-
+    /* data */
+    movff _TBLPTRH, _FSR0H
+    movff _TBLPTRL, _FSR0L
     return
 
   __endasm;

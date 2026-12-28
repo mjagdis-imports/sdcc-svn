@@ -66,6 +66,24 @@ addSuccessor (eBBlock * thisBlock, eBBlock * succ)
 }
 
 /*-----------------------------------------------------------------*/
+/* addReachableSuccessor - add the fallthrough successor of the     */
+/* block at position i, that is the next block after it that has a  */
+/* path from the entry.  Blocks marked noPath are unreachable and   */
+/* must not be used as successors.                                  */
+/*-----------------------------------------------------------------*/
+static void
+addReachableSuccessor (ebbIndex * ebbi, int i)
+{
+  eBBlock ** ebbs = ebbi->bbOrder;
+  int j = i + 1;
+
+  while (ebbs[j] && ebbs[j]->noPath)
+    j++;
+
+  addSuccessor (ebbs[i], ebbs[j]);
+}
+
+/*-----------------------------------------------------------------*/
 /* eBBPredecessors - find the predecessors for each block          */
 /*-----------------------------------------------------------------*/
 static void
@@ -138,12 +156,7 @@ eBBSuccessors (ebbIndex * ebbi)
 		  ebbs[i]->ech->op != RETURN &&
 		  ebbs[i]->ech->op != JUMPTABLE)
 		{
-		  int j = i + 1;
-
-		  while (ebbs[j] && ebbs[j]->noPath)
-		    j++;
-
-		  addSuccessor (ebbs[i], ebbs[j]);	/* add it */
+		  addReachableSuccessor (ebbi, i);	/* add it */
 		}
 	      else
 		{
@@ -154,7 +167,7 @@ eBBSuccessors (ebbIndex * ebbi)
 	    }			/* no instructions in the block */
 	  /* could happen for dummy blocks */
 	  else
-	    addSuccessor (ebbs[i], ebbs[i + 1]);
+	    addReachableSuccessor (ebbi, i);
 	}
 
       /* go thru all the instructions: if we find a */

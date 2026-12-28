@@ -12,10 +12,8 @@ void testDiv(void)
 #if !defined(SDCC_PDK) && !(defined(__SDCC_mcs51) && defined(__SDCC_MODEL_SMALL))// Lack of memory
 	ASSERT (ldiv(4223, 23).quot == 4223l / 23);
 	ASSERT (ldiv(4223, 23).rem == 4223l % 23);
-#if !(defined(SDCC_MOS) && defined(__SDCC_STACK_AUTO)) // no support for struct return with size > 8
 	ASSERT (lldiv(4223, 23).quot == 4223ll / 23);
 	ASSERT (lldiv(4223, 23).rem == 4223ll % 23);
-#endif
 #endif
 }
 
