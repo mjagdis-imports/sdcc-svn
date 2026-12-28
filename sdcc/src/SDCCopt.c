@@ -3223,10 +3223,9 @@ optimizeFinalCast (ebbIndex *ebbi)
   // Folding pointer access casts triggers a bug in the mcs51 and ds390 backends.
   // Some regression tests fail, including gcc-torture-execute-pr38236;
   // looking into that one for -mmcs51 --model-small , register allocation
-  // puts the result of a 16-bit read from e generic pointer into dptr,
+  // puts the result of a 16-bit read from a generic pointer into dptr,
   // which codegen can't handle (it generated code where dpl is overwritten by
   // the lower byte of the result, then used as pointer once more).
-  // This also used to trigger a pic16 bug resulting in invalid asm code being generated.
   const bool foldPointerCasts = !TARGET_MCS51_LIKE;
 
   for (int i = 0; i < ebbi->count; i++)
@@ -3291,9 +3290,14 @@ optimizeFinalCast (ebbIndex *ebbi)
              /* The access must retain the volatility specified by the cast. */
              if (isVolatile (type1->next) != isVolatile (type2->next))
                continue;
+
+             // If nothing uses the value, only the cast tells how much a volatile read accesses. Folding also hides the read from killDeadCode ().
+             // Maybe there would be a better way to handle this, potentially elsewhere, but for now we need this to avoid breaking volatile reads with unused result.
+             if (uic->op == GET_VALUE_AT_ADDRESS && isVolatile (type2->next) && bitVectIsZero (OP_USES (uic->result)))
+               continue;
             }
 
-          // Introducinvg the duplicate smbol in the commented-out parts below would fix the type.
+          // Introducing the duplicate smbol in the commented-out parts below would fix the type.
           // But the current backends won't propagate the rematerialization flag in their register allocators correctly if there are multiple symbols for the same iTemp.
           if (isOperandEqual (ic->result, uic->left))
             {

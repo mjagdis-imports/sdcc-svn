@@ -2,6 +2,8 @@
 
 	* src/z80/gen.c:
 	  Fix a z80 codegen issue for built-in strchr visible in pseudorandomised regression tests.
+	* src/SDCCopt.c:
+	  Fix bug #4401, via patch by zeynelsagcan.
 
 2026-12-28 Gabriele Gorla <gorlik@yahoo.com>
 
