@@ -4191,8 +4191,21 @@ rewriteStructAssignment (ast *tree)
   ast *newTree;
   if (hasSEFcalls (dest))
     {
-      /* memcpy returns the dest pointer -> dereference it */
-      newTree = newNode ('*', call, NULL);
+      /* memcpy returns the dest pointer -> dereference it. It is a void
+         pointer: give the result the unqualified type of the assignment. */
+      call = decorateType (call, RESULT_TYPE_NONE, true);
+      sym_link *type = copyLinkChain (call->ftype);
+      wassert (IS_PTR (type));
+      type->next = copyLinkChain (LTYPE (tree));
+      removeQualifiers (type->next);
+      SPEC_SCLS (type->next) = 0;
+      SPEC_EXTR (type->next) = 0;
+      SPEC_STAT (type->next) = 0;
+      SPEC_ABSA (type->next) = 0;
+      ast *cast = newNode (CAST, newAst_LINK (type), call);
+      copyAstLoc (cast->left, tree);
+      copyAstLoc (cast, tree);
+      newTree = newNode ('*', cast, NULL);
     }
   else
     {
