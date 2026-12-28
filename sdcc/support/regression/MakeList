@@ -501,17 +501,6 @@ EXCLUDE_ARCH_z80 += \
 EXCLUDE_ARCH_pic += \
 	gte_memcpy-1
 
-#compiler crash
-EXCLUDE_ARCH_mos6502 += \
-	tst_bug-4427
-
-EXCLUDE_ARCH_hc08 += \
-	tst_bug-4427
-
-# assertion failure
-EXCLUDE_ARCH_f8 += \
-	tst_bug-4427
-
 # misc Failure
 EXCLUDE_pdk15-stack-auto += \
 	gte_pr33669

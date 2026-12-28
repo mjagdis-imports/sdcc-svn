@@ -4166,7 +4166,7 @@ eBBlockFromiCode (iCode *ic)
     computeControlFlow (ebbi);
     loops = createLoopRegions (ebbi);
     computeDataFlow (ebbi);
-    killDeadCode (ebbi, true); // iCodeLabelOptimize() above might result in dead code, when both branches of an ifx go to the same destination.
+    change += killDeadCode (ebbi, true); // iCodeLabelOptimize() above might result in dead code, when both branches of an ifx go to the same destination. Iterate until all dead code is removed (could happen in case of complex jump conditions).
   }
   while (change);
 
