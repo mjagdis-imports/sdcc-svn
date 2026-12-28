@@ -1,5 +1,10 @@
 2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
 
+	* historygraphs/*-size.svg:
+	  Update size graphs.
+
+2026-12-19 Philipp Klaus Krause <philipp@colecovision.eu>
+
 	* historygraphs/*.svg:
 	  Update graphs.
 
