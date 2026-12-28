@@ -8304,6 +8304,8 @@ shiftR2Left2Result (operand * left, int offl, operand * result, int offr, int sh
               pic16_emitpcode (POC_MOVFW, pic16_popGet (AOP (result), offl + i));
               pic16_emitpcode (POC_MOVWF, pic16_popGet (AOP (result), offr + i));
             }
+          /* the bytes are at offr now, the ones at offl may be overwritten */
+          offl = offr;
         }
       else                      // just treat as different later on
         {
@@ -8320,7 +8322,7 @@ shiftR2Left2Result (operand * left, int offl, operand * result, int offr, int sh
     case 3:
       /* obtain sign from left operand */
       if (sign)
-        pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offr + MSB16));
+        pic16_emitpcode (POC_RLCFW, pic16_popGet (AOP (left), offl + MSB16));
       else
         emitCLRC;
 
@@ -8828,7 +8830,7 @@ pic16_genLeftShiftLiteral (operand * left, operand * right, operand * result, iC
 
   else if (shCount >= (size * 8))
     while (size--)
-      pic16_aopPut (AOP (result), zero, size);
+      pic16_emitpcode (POC_CLRF, pic16_popGet (AOP (result), size));
   else
     {
       switch (size)

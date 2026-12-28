@@ -1,3 +1,10 @@
+2026-12-28 Gabriele Gorla <gorlik@yahoo.com>
+
+	* .version,
+	  src/pic16/gen.c,
+	  support/regression/tests/bug-4421.c:
+	  Fix bug #4421.
+
 2026-12-27 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* doc/Makefile.in:
