@@ -13545,7 +13545,8 @@ genCmpEq (iCode *ic, iCode *ifx)
                     eaop = ASMOP_D;
                   else
                     UNIMPLEMENTED;
-                  emit3 (A_LD, eaop, ASMOP_A);
+                  if (!aopInReg (eaop, 0, A_IDX)) // Can't be in a outside of dry run, but gate it anyway to avoid false-positive warnings on ld r,r.
+                    emit3 (A_LD, eaop, ASMOP_A);
                   cheapMove (ASMOP_A, 0, inv ? right->aop : left->aop, i, true);
                   emit3_o (A_SUB, ASMOP_A, 0, inv ? left->aop : right->aop, i);
                   emit3 (A_OR, ASMOP_A, eaop);
