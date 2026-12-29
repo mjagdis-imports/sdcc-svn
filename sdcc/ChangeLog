@@ -1,5 +1,15 @@
 2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* support/regression/tests/bug-4354.c (R): Make b a pointer to
+	  represent the address of the marker on all targets.
+	  (apply): Accept the corresponding pointer parameter.
+	  (passField): Rename from test to distinguish the helper from
+	  regression test entry points, and pass b as a pointer.
+	  (testBug4354): Initialise b without a pointer-to-integer cast
+	  and call the renamed helper.
+
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/hc08/gen.c (AccRol): Use the stack helpers to discard the
 	  temporary byte after rotating right, so a pull into H invalidates
 	  any cached stack address in HX (bug #4452).
