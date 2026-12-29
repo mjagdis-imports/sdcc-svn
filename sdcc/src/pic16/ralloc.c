@@ -3042,13 +3042,14 @@ packRegsForAssign (iCode * ic, eBBlock * ebp)
   for (dic = ic->prev; dic; dic = dic->prev)
     {
 
-      /* if there is a function call and this is
-         a parameter & not my parameter then don't pack it */
-      if ((dic->op == CALL || dic->op == PCALL) &&
-          (OP_SYMBOL (IC_RESULT (ic))->_isparm &&
-           !OP_SYMBOL (IC_RESULT (ic))->ismyparm))
+      /* if there is a function call then don't pack it:
+         the call may write the destination (e.g. a global
+         reset by the callee), and packing would move the
+         write before the call (bug #2487).  The parameter
+         case below is subsumed by this. */
+      if (dic->op == CALL || dic->op == PCALL)
         {
-          debugLog ("  %d - \n", __LINE__);
+          debugLog ("  %d - intervening call\n", __LINE__);
           dic = NULL;
           break;
         }

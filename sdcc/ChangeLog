@@ -13,6 +13,9 @@
 	  Fix bug #4327.
 	* src/pic16/gen.c:
 	  Fix bug #1627.
+	* src/pic16/ralloc.c,
+	  support/regression/tests/bug-2487.c:
+	  Fix bug #2478.
 
 2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
