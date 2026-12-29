@@ -57,7 +57,6 @@
 
 typedef uint_fast8_t uint_t;
 
-#if !defined(__SDCC_f8) // Bug #3907.
 #ifndef LACK_OF_MEMORY
 /**
  * Copyright (C) 2010-2025 Oryx Embedded SARL. All rights reserved.
@@ -649,11 +648,9 @@ const struct test
       },
     };
 #endif
-#endif
 
 void testSerpent (void)
 {
-#if !defined(__SDCC_f8) // Bug #3907.
 #ifndef LACK_OF_MEMORY
   SerpentContext context;
   unsigned int i;
@@ -675,7 +672,6 @@ void testSerpent (void)
 #endif
 #endif
     }
-#endif
 #endif
 }
 

@@ -4,7 +4,7 @@
 
 #include <testfwk.h>
 
-#if defined(__SDCC_pic14)
+#if defined(__SDCC_pic14) || defined(__SDCC_pic16)
 __xdata char __at(0x01A0) bar;
 #else
 __xdata char __at(0x1234) bar;

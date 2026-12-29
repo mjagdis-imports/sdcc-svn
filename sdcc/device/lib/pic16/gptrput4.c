@@ -49,13 +49,21 @@ void _gptrput4(void) __naked
 {
   __asm
     /* decode generic pointer MSB (in PCLATH) bits 6 and 7:
-     * 00 -> code (unimplemented)
+     * 00 -> data
      * 01 -> EEPROM
-     * 10 -> data
-     * 11 -> data
+     * 10 -> code (unimplemented)
+     * 11 -> code
      */
     btfss	_PCLATH, 7
     bra		_lab_01_
+
+    /* code pointer, cannot write code pointers */
+    return
+    
+_lab_01_:
+    /* data or eeprom */
+    btfsc	_PCLATH, 6
+    goto        ___eeprom_gptrput4
     
     /* data pointer  */
     movwf	_POSTINC0
@@ -66,13 +74,5 @@ void _gptrput4(void) __naked
     return
     
 
-_lab_01_:
-    /* code or eeprom */
-    btfsc	_PCLATH, 6
-    goto        ___eeprom_gptrput4
-
-    /* code pointer, cannot write code pointers */
-    return
-    
   __endasm;
 }

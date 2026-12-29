@@ -182,7 +182,7 @@ testLiteralUse (void)
 void
 testRepeatedLiteral (void)
 {
-#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) // Lack of ROM.
+#if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !(defined(__SDCC_pdk15) && defined(__SDCC_STACK_AUTO)) // Lack of ROM.
   int count = 0;
   int *p, *first = 0;
 
@@ -230,5 +230,23 @@ testArrayAndInlineLiterals (void)
   ASSERT (inlineLiteral (0, 100) == 0 && calls == 0);
   calls = 0;
   ASSERT (inlineLiteral (1, 200) == 201 && calls == 1);
+#endif
+}
+
+void
+testExplicitArrayPointerLiteral (void)
+{
+#if defined (__SDCC_mcs51) && !defined (__SDCC_STACK_AUTO) && \
+    (defined (__SDCC_MODEL_LARGE) || defined (__SDCC_MODEL_MEDIUM))
+  calls = 0;
+  {
+    /* The pointer type must be known before lowering the initialiser. */
+#if defined (__SDCC_MODEL_LARGE)
+    int __xdata (*p)[2] = &(int[]){17, nextValue ()};
+#else
+    int __pdata (*p)[2] = &(int[]){17, nextValue ()};
+#endif
+    ASSERT ((*p)[0] == 17 && (*p)[1] == 1 && calls == 1);
+  }
 #endif
 }

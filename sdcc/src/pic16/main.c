@@ -190,6 +190,25 @@ _pic16_regparm (sym_link * l, bool reentrant)
   if (IS_STRUCT (l))
     return 0;
 
+  /* In a reentrant function that also has struct parameters, the
+     struct parameters get contiguous stack slots from allocParms(),
+     which skips register parameters, while genCall() pushes the
+     register-parameter SENDs interleaved with them on the stack.
+     The callee's register-parameter slots are allocated as locals
+     at the frame base and would overlap the struct slots, and any
+     following struct parameter would be read at the wrong offset
+     (gcc-torture-execute-struct-ret-1).  Pass such scalar parameters
+     on the stack as well so that caller and callee agree on the
+     layout. */
+  if (reentrant)
+    {
+      value *args;
+
+      for (args = FUNC_ARGS (regParmFuncType); args; args = args->next)
+        if (IS_STRUCT (args->type))
+          return 0;
+    }
+
   /* force all parameters via SEND/RECEIVE */
   if(0 /*pic16_options.ip_stack*/) {
     /* for this processor it is simple
@@ -1317,14 +1336,14 @@ PORT pic16_port =
     3,      /* banked func ptr */
     1,      /* bit */
     4,      /* float */
-    0,      /* _BitInt (in bits) */
+    64,     /* _BitInt (in bits) */
   },
     /* generic pointer tags */
   {
     0x00,   /* far */
-    0x80,   /* near */
+    0x00,   /* near */
     0x00,   /* xstack */
-    0x00    /* code */
+    0x80    /* code */
   },
   {
     "XSEG    (XDATA)",      // xstack

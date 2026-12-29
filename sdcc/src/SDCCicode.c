@@ -1371,18 +1371,16 @@ getBuiltinParms (iCode *fic, int *pcount, operand **parms)
 operand *
 operandOperation (operand * left, operand * right, int op, sym_link * type)
 {
-  sym_link *let, *ret = NULL;
   operand *retval = (operand *) 0;
 
   assert (isOperandLiteral (left));
-  let = getSpec (operandType (left));
   if (right)
     {
       assert (isOperandLiteral (right));
-      ret = getSpec (operandType (right));
     }
 
-  /* FIXME: most of these are not long long safe yet */
+  /* FIXME: ROT is not long long safe yet: it folds at the 32-bit
+     width. */
   switch (op)
     {
     case '+':
@@ -1452,57 +1450,19 @@ operandOperation (operand * left, operand * right, int op, sym_link * type)
         retval = operandFromValue (valCastLiteral (type, operandLitValue (left) * operandLitValue (right), operandLitValueUll (left) * operandLitValueUll (right)), false);
       break;
     case '/':
-      if (!IS_FLOAT (operandType (right)) && (TYPE_TARGET_ULONG) double2ul (operandLitValue (right)) == 0 && operandLitValueUll (right) == 0)
-        {
-          werror (E_DIVIDE_BY_ZERO);
-          retval = right;
-          break;
-        }
-      if (IS_UNSIGNED (type))
-        {
-          SPEC_USIGN (let) = 1;
-          SPEC_USIGN (ret) = 1;
-          if (IS_LONGLONG (type))
-            retval = operandFromValue (valCastLiteral (type,
-                                                       0.0,
-                                                       operandLitValueUll (left) /
-                                                       operandLitValueUll (right)), false);
-          else
-            retval = operandFromValue (valCastLiteral (type,
-                                                       (TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) /
-                                                       (TYPE_TARGET_ULONG) double2ul (operandLitValue (right)),
-                                                       (TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) /
-                                                       (TYPE_TARGET_ULONG) double2ul (operandLitValue (right))), false);
-        }
-      else
-        {
-          if (IS_FLOAT (operandType (right))) // Avoid division by 0 for right operand close to 0.
-            retval = operandFromValue (valCastLiteral (type, operandLitValue (left) / operandLitValue (right), operandLitValue (left) / operandLitValue (right)), false);
-          else
-            retval = operandFromValue (valCastLiteral (type, operandLitValue (left) / operandLitValue (right), operandLitValueUll (left) / operandLitValueUll (right)), false);
-        }
-      break;
     case '%':
-      if ((TYPE_TARGET_ULONG) double2ul (operandLitValue (right)) == 0 && operandLitValueUll (right) == 0)
-        {
-          werror (E_DIVIDE_BY_ZERO);
-          retval = right;
-        }
-      else
-        {
-          if (IS_UNSIGNED (type))
-            {
-              if (IS_LONGLONG (type))
-                retval = operandFromValue (valCastLiteral (type,
-                                                       0.0,
-                                                       operandLitValueUll (left) %
-                                                       operandLitValueUll (right)), false);
-              else
-                retval = operandFromLit ((TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) % (TYPE_TARGET_ULONG) double2ul (operandLitValue (right)));
-            }
-          else
-            retval = operandFromLit ((TYPE_TARGET_LONG) operandLitValue (left) % (TYPE_TARGET_LONG) operandLitValue (right));
-        }
+      /* Fold at the full operand width; valDiv/valMod handle all
+         widths and signedness.  For a zero divisor they emit the
+         diagnostic and return the right value unchanged, in which
+         case keep the old result operand. */
+      {
+        value *res = (op == '/')
+          ? valDiv (OP_VALUE (left), OP_VALUE (right), false)
+          : valMod (OP_VALUE (left), OP_VALUE (right), false);
+        retval = (res == OP_VALUE (right))
+          ? right
+          : operandFromValue (valRecastLitVal (type, res), false);
+      }
       break;
     case LEFT_OP:
       /* The number of left shifts is always unsigned. Signed doesn't make
@@ -1556,16 +1516,13 @@ operandOperation (operand * left, operand * right, int op, sym_link * type)
       }
       break;
     case GETABIT:
-      retval = operandFromLit (((TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) >>
-                                (TYPE_TARGET_ULONG) double2ul (operandLitValue (right))) & 1);
+      retval = operandFromLit ((operandLitValueUll (left) >> operandLitValueUll (right)) & 1);
       break;
     case GETBYTE:
-      retval = operandFromLit (((TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) >>
-                                (TYPE_TARGET_ULONG) double2ul (operandLitValue (right)) & 0xFF));
+      retval = operandFromLit ((operandLitValueUll (left) >> operandLitValueUll (right)) & 0xFF);
       break;
     case GETWORD:
-      retval = operandFromLit (((TYPE_TARGET_ULONG) double2ul (operandLitValue (left)) >>
-                                (TYPE_TARGET_ULONG) double2ul (operandLitValue (right)) & 0xFFFF));
+      retval = operandFromLit ((operandLitValueUll (left) >> operandLitValueUll (right)) & 0xFFFF);
       break;
 
     case UNARYMINUS:
@@ -2338,6 +2295,7 @@ geniCodeDivision (operand *left, operand *right, RESULT_TYPE resultType, bool pt
     {
       operand *tmp;
       symbol *label = newiTempLabel (NULL);
+      TYPE_TARGET_ULONGLONG ubias = (1ull << p2) - 1;
 
       tmp = newiTempOperand (ltype, 0);
       geniCodeAssign (tmp, left, 0, 0);
@@ -2345,7 +2303,7 @@ geniCodeDivision (operand *left, operand *right, RESULT_TYPE resultType, bool pt
       ic = newiCodeCondition (geniCodeLogic (tmp, operandFromLit (0), '<', 0), 0, label);
       ADDTOCHAIN (ic);
 
-      geniCodeAssign (tmp, geniCodeAdd (tmp, operandFromLit ((1 << p2) - 1), 0, 0), 0, 0);
+      geniCodeAssign (tmp, geniCodeAdd (tmp, operandFromValue (valCastLiteral (ltype, (double) ubias, ubias), false), 0, 0), 0, 0);
       geniCodeLabel (label);
       return (geniCodeCast (resType, geniCodeRightShift (tmp, operandFromLit (p2)), true));
     }

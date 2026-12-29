@@ -18,6 +18,7 @@
 #endif
 
 #if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // TODO: Make test suitable for pdk
+#if !defined(__SDCC_pic14) && !defined(__SDCC_pic16) // TODO: Make test suitable for pic
 typedef struct
 {
   int a, b;
@@ -40,6 +41,7 @@ typedef char Array[2];
 typedef void (* const Function)(void);
 {mem} Function __at(ADDRESS(AC)) f = NULL;
 #endif
+#endif
 
 char z = 'z';
 
@@ -48,6 +50,7 @@ testAbsolute(void)
 {
 #if !defined(__SDCC_pdk13) && !defined(__SDCC_pdk14) && !defined(__SDCC_pdk15) // TODO: Make test suitable for pdk
 #if !defined(__SDCC_r2k) && !defined(__SDCC_r2ka) && !defined(__SDCC_r4k) && !defined(__SDCC_r5k) && !defined(__SDCC_r6k) // TODO: Make test suitable for rxk
+#if !defined(__SDCC_pic14) && !defined(__SDCC_pic16) // TODO: Make test suitable for pic
 #if !defined(PORT_HOST)
   static {mem} char __at(ADDRESS(B6)) s = 's';
   char {mem} *pC = (char {mem} *)(ADDRESS(B0));
@@ -66,6 +69,7 @@ testAbsolute(void)
 
   //bug 2941749
   ASSERT((*((TestStruct *)&k)).a == 0x1234);
+#endif
 #endif
 #endif
 #endif

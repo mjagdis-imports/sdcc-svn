@@ -3095,14 +3095,14 @@ genEor (const iCode *ic, asmop *result_aop, asmop *left_aop, asmop *right_aop)
           continue;
         }
 
-      right_stacked = stack_aop (right_aop, i, &right_offset);
-
       if (result_in_a)
         {
           push (ASMOP_A, 0, 1);
           pushed_a = true;
           result_in_a = false;
         }
+
+      right_stacked = stack_aop (right_aop, i, &right_offset);
 
       cheapMove (ASMOP_A, 0, left_aop, i, false);
 
@@ -3675,31 +3675,32 @@ genIpush (const iCode * ic)
           offset++;
           size--;
         }
-      // a is not free. Try to use xl instead.
-      else if ((!regDead (A_IDX, ic) || IC_LEFT (ic)->aop->regs[A_IDX] > offset) && (regDead (XL_IDX, ic) && IC_LEFT (ic)->aop->regs[XL_IDX] <= offset || aopInReg (IC_LEFT (ic)->aop, offset, XL_IDX)))
+      else if (regDead (A_IDX, ic) && ic->left->aop->regs[A_IDX] <= offset)
         {
-          genMove_o (ASMOP_X, 0, IC_LEFT (ic)->aop, offset, 1, FALSE, FALSE, FALSE);
-          push (ASMOP_X, 0, 2);
-          adjustStack (1, FALSE, FALSE, FALSE);
+          cheapMove (ASMOP_A, 0, ic->left->aop, offset, false);
+          push (ASMOP_A, 0, 1);
           offset++;
           size--;
         }
-      // Neither a nor xl is free. Allocator guarantees that yl is free then; use it.
-      else if (!regDead (A_IDX, ic) || IC_LEFT (ic)->aop->regs[A_IDX] > offset)
+      else if (aopInReg (ic->left->aop, offset, XL_IDX) || aopInReg (ic->left->aop, offset, YL_IDX))
         {
-          genMove_o (ASMOP_Y, 0, IC_LEFT (ic)->aop, offset, 1, FALSE, FALSE, FALSE);
-          push (ASMOP_Y, 0, 2);
-          adjustStack (1, FALSE, FALSE, FALSE);
+          push (aopInReg (ic->left->aop, offset, XL_IDX) ? ASMOP_X : ASMOP_Y, 0, 2);
+          adjustStack (1, false, false, false);
           offset++;
           size--;
         }
       else
         {
-          cheapMove (ASMOP_A, 0, IC_LEFT (ic)->aop, offset, FALSE);
           push (ASMOP_A, 0, 1);
+          push (ASMOP_A, 0, 1);
+          cheapMove (ASMOP_A, 0, ic->left->aop, offset, false);
+          emit2 ("ld", "(2, sp), a");
+          cost (2, 1);
+          pop (ASMOP_A, 0, 1);
           offset++;
           size--;
         }
+      
     }
 
   freeAsmop (IC_LEFT (ic));
@@ -8066,13 +8067,26 @@ genLeftShift (const iCode *ic)
     for (i = 0; i < left->aop->size; i++)
       if (aopOnStack (shiftop, i, 1) && shiftop->aopu.bytes[i].byteu.stk == right->aop->aopu.bytes[0].byteu.stk)
         {
-          cheapMove (ASMOP_A, 0, right->aop, 0, false);
-          premoved_count = true;
-          if (shiftop->regs[A_IDX] >= 0)
+          if (left->aop->regs[A_IDX] >= 0)
             {
               push (ASMOP_A, 0, 1);
+              push (ASMOP_A, 0, 1);
+              cheapMove (ASMOP_A, 0, ic->right->aop, 0, false);
+              emit2 ("ld", "(2, sp), a");
+              cost (2, 1);
+              pop (ASMOP_A, 0, 1);
               pushed_premoved_count = true;
             }
+          else
+            {
+              cheapMove (ASMOP_A, 0, right->aop, 0, false);
+              if (shiftop->regs[A_IDX] >= 0)
+                {
+                  push (ASMOP_A, 0, 1);
+                  pushed_premoved_count = true;
+                }
+            }
+          premoved_count = true;
           break;
         }
 
@@ -8141,14 +8155,16 @@ genLeftShift (const iCode *ic)
             }
         }
     }
-  wassert (!pushed_premoved_count);
 
   tlbl1 = (regalloc_dry_run ? 0 : newiTempLabel (0));
   tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (0));
 
   // Get shift count into a.
   if (premoved_count)
-    ;
+    {
+      if (pushed_premoved_count)
+        pop (ASMOP_A, 0, 1);
+    }
   else if (right->aop->type == AOP_LIT)
     {
       if (!iterations)
@@ -8656,6 +8672,8 @@ genRightShift (const iCode *ic)
   bool sign;
   unsigned int iterations;
   int skip_bytes = 0;
+  bool premoved_count = false;
+  bool pushed_premoved_count = false;
 
   struct asmop shiftop_impl;
   struct asmop *shiftop;
@@ -8703,14 +8721,42 @@ genRightShift (const iCode *ic)
 
   iterations = (right->aop->type == AOP_LIT ? byteOfVal (right->aop->aopu.aop_lit, 0) : 2);
 
+  // Avoid overwriting shift count on stack when moving to shiftop.
+  if (aopOnStack (right->aop, 0, 1) && aopRS (shiftop))
+    for (i = 0; i < left->aop->size; i++)
+      if (aopOnStack (shiftop, i, 1) && shiftop->aopu.bytes[i].byteu.stk == right->aop->aopu.bytes[0].byteu.stk)
+        {
+          if (left->aop->regs[A_IDX] >= 0)
+            {
+              push (ASMOP_A, 0, 1);
+              push (ASMOP_A, 0, 1);
+              cheapMove (ASMOP_A, 0, ic->right->aop, 0, false);
+              emit2 ("ld", "(2, sp), a");
+              cost (2, 1);
+              pop (ASMOP_A, 0, 1);
+              pushed_premoved_count = true;
+            }
+          else
+            {
+              cheapMove (ASMOP_A, 0, right->aop, 0, false);
+              if (shiftop->regs[A_IDX] >= 0)
+                {
+                  push (ASMOP_A, 0, 1);
+                  pushed_premoved_count = true;
+                }
+            }
+          premoved_count = true;
+          break;
+        }
+
   if (right->aop->type == AOP_LIT && !sign)
     {
       skip_bytes = iterations / 16 * 2;
-      genMove_o (shiftop, 0, left->aop, skip_bytes, shiftop->size, right->aop->regs[A_IDX] < 0, regDead (X_IDX, ic) && right->aop->regs[XL_IDX] < 0 && right->aop->regs[XH_IDX] < 0, regDead (Y_IDX, ic) && right->aop->regs[YL_IDX] < 0 && right->aop->regs[YH_IDX] < 0);
+      genMove_o (shiftop, 0, left->aop, skip_bytes, shiftop->size, right->aop->regs[A_IDX] < 0 && !premoved_count, regDead (X_IDX, ic) && right->aop->regs[XL_IDX] < 0 && right->aop->regs[XH_IDX] < 0, regDead (Y_IDX, ic) && right->aop->regs[YL_IDX] < 0 && right->aop->regs[YH_IDX] < 0);
       iterations %= 16;
     }
-  else // TODO: What if shiftop and right operand overlap on stack?
-    genMove (shiftop, left->aop, right->aop->regs[A_IDX] < 0, regDead (X_IDX, ic) && right->aop->regs[XL_IDX] < 0 && right->aop->regs[XH_IDX] < 0, regDead (Y_IDX, ic) && right->aop->regs[YL_IDX] < 0 && right->aop->regs[YH_IDX] < 0);
+  else
+    genMove (shiftop, left->aop, right->aop->regs[A_IDX] < 0 && !premoved_count, regDead (X_IDX, ic) && right->aop->regs[XL_IDX] < 0 && right->aop->regs[XH_IDX] < 0, regDead (Y_IDX, ic) && right->aop->regs[YL_IDX] < 0 && right->aop->regs[YH_IDX] < 0);
 
   size = shiftop->size;
 
@@ -8727,6 +8773,18 @@ genRightShift (const iCode *ic)
         {
           push (ASMOP_A, 0, 1);
           pushed_a = true;
+          if (pushed_premoved_count)
+            {
+              emit2 ("ld", "a, (2, sp)");
+              cost (2, 1);
+              push (ASMOP_A, 0, 1);
+              emit2 ("ld", "a, (2, sp)");
+              emit2 ("ld", "(3, sp), a");
+              cost (4, 2);
+              pop (ASMOP_A, 0, 1);
+              adjustStack (1, false, false, false);
+              pushed_premoved_count = false;
+            }
         }
     }
 
@@ -8734,7 +8792,12 @@ genRightShift (const iCode *ic)
   tlbl2 = (regalloc_dry_run ? 0 : newiTempLabel (0));
 
   // Get shift count into a.
-  if (right->aop->type == AOP_LIT)
+  if (premoved_count)
+    {
+      if (pushed_premoved_count)
+        pop (ASMOP_A, 0, 1);
+    }
+  else if (right->aop->type == AOP_LIT)
     {
       if (!iterations)
         goto postshift;
@@ -8746,7 +8809,7 @@ genRightShift (const iCode *ic)
 
   if (!aopIsNotLitVal (right->aop, 0, 1, 0))
     {
-      if (!aopOnStack (right->aop, 0, 1) && right->aop->type != AOP_DIR)
+      if (!aopOnStack (right->aop, 0, 1) && right->aop->type != AOP_DIR || premoved_count)
         emit3 (A_TNZ, ASMOP_A, 0);
       if (tlbl2)
         emit2 ("jreq", "!tlabel", labelKey2num (tlbl2->key));

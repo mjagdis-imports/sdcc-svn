@@ -1233,7 +1233,6 @@ oclsExpense (struct memmap *oclass)
   return 0;
 }
 
-#if 0 // Not used as of yet
 static const char *
 get_model (void)
 {
@@ -1258,7 +1257,7 @@ get_model (void)
         IS_R3KA ? "r3ka-medium" :
         IS_R4K ? "r4k-medium" :
         IS_R5K ? "r5k-medium" :
-        "r6k-small";
+        "r6k-medium";
       break;
     case MODEL_LARGE:
       return
@@ -1271,7 +1270,6 @@ get_model (void)
       return "unknown";
     }
 }
-#endif
 
 //#define LINKCMD "sdld{port} -nf {dstfilename}"
 /*
@@ -1744,7 +1742,7 @@ PORT r2k_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,
@@ -1880,7 +1878,7 @@ PORT r2ka_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,
@@ -2017,7 +2015,7 @@ PORT r3ka_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,
@@ -2154,7 +2152,7 @@ PORT r4k_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM | MODEL_LARGE,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,
@@ -2291,7 +2289,7 @@ PORT r5k_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM | MODEL_LARGE,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,
@@ -2428,7 +2426,7 @@ PORT r6k_port =
     true,                       // Compiler generates (internal) ivt.
     MODEL_SMALL | MODEL_MEDIUM | MODEL_LARGE,
     MODEL_SMALL,
-    NULL,                       /* model == target */
+    get_model,                  /* model string used as library destination */
   },
   {                             /* Assembler */
     _r2kAsmCmd,

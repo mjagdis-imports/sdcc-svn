@@ -14,6 +14,7 @@
 #include <string.h>
 
 #ifdef __SDCC
+#define FILE b2756_FILE
 
 struct _bstdio_file {int i;};
 typedef struct _bstdio_file FILE;
