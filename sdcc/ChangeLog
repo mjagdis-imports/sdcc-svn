@@ -1,3 +1,8 @@
+2026-12-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c:
+	  Fix handling of return values for builtin functions for tlcs90.
+
 2026-12-29 Gabriele Gorla <gorlik@yahoo.com>
 
 	* src/mos6502/genlshift.c,
