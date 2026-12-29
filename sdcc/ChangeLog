@@ -1,3 +1,9 @@
+2026-12-29 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/mos6502/genlshift.c,
+	  src/mos6502/genrshift.c:
+	  Fix bug #4444.
+
 2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
