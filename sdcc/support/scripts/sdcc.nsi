@@ -959,6 +959,12 @@ ${Section} "SDCC HuC6280 library" SEC44
   File "${DEV_ROOT}\lib\huc6280\*.*"
 ${SectionEnd}
 
+${Section} "SDCC WDC 65C02 stack-auto library" SEC45
+  SectionIn 1 2
+  SetOutPath "$INSTDIR\lib\mos65c02-stack-auto"
+  File "${DEV_ROOT}\lib\mos65c02-stack-auto\*.*"
+${SectionEnd}
+
 ;--------------------------------
 ;Descriptions
 
@@ -1007,6 +1013,7 @@ LangString DESC_SEC41 ${LANG_ENGLISH} "SDCC S08 stack-auto library"
 LangString DESC_SEC42 ${LANG_ENGLISH} "SDCC f8 library"
 LangString DESC_SEC43 ${LANG_ENGLISH} "SDCC f8l library"
 LangString DESC_SEC44 ${LANG_ENGLISH} "SDCC HuC6280 library"
+LangString DESC_SEC45 ${LANG_ENGLISH} "SDCC WDC 65C02 stack-auto library"
 
 ;Assign language strings to sections
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -1056,6 +1063,7 @@ LangString DESC_SEC44 ${LANG_ENGLISH} "SDCC HuC6280 library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC42} $(DESC_SEC42)
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC43} $(DESC_SEC43)
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC44} $(DESC_SEC44)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC45} $(DESC_SEC45)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 ;--------------------------------
 
@@ -1344,6 +1352,9 @@ ${Section} Uninstall SECUNINSTALL
   Delete "$INSTDIR\lib\huc6280\*.rel"
   Delete "$INSTDIR\lib\huc6280\*.lib"
 
+  Delete "$INSTDIR\lib\mos65c02-stack-auto\*.rel"
+  Delete "$INSTDIR\lib\mos65c02-stack-auto\*.lib"
+
   Delete "$INSTDIR\include\asm\z80\*.h"
   Delete "$INSTDIR\include\asm\rab\*.h"
   Delete "$INSTDIR\include\asm\pic16\*.h"
@@ -1518,6 +1529,7 @@ ${Section} Uninstall SECUNINSTALL
   RMDir "$INSTDIR\lib\f8"
   RMDir "$INSTDIR\lib\f8l"
   RMDir "$INSTDIR\lib\huc6280"
+  RMDir "$INSTDIR\lib\mos65c02-stack-auto"
   RMDir "$INSTDIR\lib"
   RMDir "$INSTDIR\non-free\lib"
 
