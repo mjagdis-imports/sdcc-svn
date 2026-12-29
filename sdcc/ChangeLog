@@ -1,5 +1,11 @@
 2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* support/regression/tests/bug-4279.c (testBug): Re-enable the test
+	  and use all 27 reported input pairs to test that the variable
+	  shift count is preserved when the shifted operand is initialised.
+
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* src/hc08/gen.c (shiftCountOverlapsResult): New function to detect
 	  overlap between the least significant byte of a shift count and
 	  the result when operands of different sizes share storage.
