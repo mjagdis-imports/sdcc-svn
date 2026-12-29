@@ -7771,21 +7771,15 @@ AccRol (int shCount)
     case 7:
 ror:
       emitcode ("lsra", "");     /* 1 cycle */
-      emitcode ("psha", "");     /* 2 cycles */
+      pushReg (hc08_reg_a, false);
       emitcode ("clra", "");     /* 1 cycle */
-      emitcode ("rora", "");     /* 1 cycles */
-      emitcode ("ora", "1, s"); /* 1 cycles */
-      regalloc_dry_run_cost += 6;
-      if (hc08_reg_h->isFree && optimize.codeSize)
-        {
-          emitcode ("pulh", "");      /* 1 byte,  3 cycles */
-          regalloc_dry_run_cost++;
-        }
-      else
-        {
-          emitcode ("ais", "#1"); /* 2 bytes, 2 cycles */
-          regalloc_dry_run_cost += 2;
-        }
+      emitcode ("rora", "");     /* 1 cycle */
+      emitcode ("ora", "1, s");  /* 1 cycle */
+      regalloc_dry_run_cost += 5;
+
+      /* Discard the temporary byte, invalidating any cached stack
+         address in HX if H is used to discard it. */
+      pullNull (1);
       break;
     }
   hc08_dirtyReg (hc08_reg_a, false);

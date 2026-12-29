@@ -1,3 +1,11 @@
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/hc08/gen.c (AccRol): Use the stack helpers to discard the
+	  temporary byte after rotating right, so a pull into H invalidates
+	  any cached stack address in HX (bug #4452).
+	* support/regression/tests/bug-4452.c (testBug): Test that rotations
+	  of adjacent automatic bytes update the intended objects.
+
 2026-12-29 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* device/lib/ports.mk,
