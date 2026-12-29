@@ -7,6 +7,10 @@
 	  Revert PIC16 fix for bug #4427 corrected by machine independent code in r17689.
 	* tests/bug-2571.c:
 	  Add regression test for bug #2571.
+	* src/pic14/pcode.c,
+	  src/pic14/ralloc.c,
+	  src/pic14/ralloc.h:
+	  Fix bug #4327.
 
 2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 

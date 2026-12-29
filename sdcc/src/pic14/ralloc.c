@@ -559,7 +559,7 @@ dirregWithName (const char *name)
 /* allocNewDirReg - allocates a new register of given type         */
 /*-----------------------------------------------------------------*/
 reg_info *
-allocNewDirReg (sym_link *symlnk,const char *name)
+allocNewDirReg (sym_link *symlnk,const char *name, int flexLen)
 {
   reg_info *reg;
   int address = 0;
@@ -587,7 +587,9 @@ allocNewDirReg (sym_link *symlnk,const char *name)
                 } else {
                         idx = dynrIdx++;
                 }
-                reg = newReg(REG_GPR, PO_DIR, idx, (char*)name,getSize (symlnk),0 );
+                /* bug-4327: include initialised flexible array members in the
+                 * allocation (flexLen is 0 for every other symbol) */
+                reg = newReg(REG_GPR, PO_DIR, idx, (char*)name,getSize (symlnk) + flexLen,0 );
                 debugLog ("  -- added %s to hash, size = %d\n", (char*)name,reg->size);
 
                 if (SPEC_ABSA (spec) ) {
@@ -696,7 +698,9 @@ allocDirReg (operand *op)
                 if(!IS_CONFIG_ADDRESS(address)) {
                         //fprintf(stderr,"allocating new reg %s\n",name);
 
-                        reg = newReg(REG_GPR, PO_DIR, dynrIdx++, name,getSize (OP_SYMBOL (op)->type),0 );
+                        /* bug-4327: include initialised flexible array members
+                         * in the allocation (flexArrayLength is 0 otherwise) */
+                        reg = newReg(REG_GPR, PO_DIR, dynrIdx++, name,getSize (OP_SYMBOL (op)->type) + OP_SYMBOL(op)->flexArrayLength,0 );
                         debugLog ("  -- added %s to hash, size = %d\n", name,reg->size);
 
                         //hTabAddItem(&dynDirectRegNames, regname2key(name), reg);
@@ -740,7 +744,7 @@ allocDirReg (operand *op)
                         debugLog ("  -- and it is at a fixed address 0x%02x\n",reg->address);
                 }
         } else {
-                allocNewDirReg (OP_SYM_TYPE(op),name);
+                allocNewDirReg (OP_SYM_TYPE(op), name, OP_SYMBOL(op)->flexArrayLength);
         }
 
   return reg;

@@ -99,7 +99,7 @@ reg_info *allocDirReg(operand *op );
 reg_info *allocInternalRegister(int rIdx, const char *name, PIC_OPTYPE po_type, int alias);
 reg_info *allocProcessorRegister(int rIdx, const char *name, short po_type, int alias);
 reg_info *allocRegByName(const char *name, int size );
-reg_info *allocNewDirReg(sym_link *symlnk, const char *name);
+reg_info *allocNewDirReg(sym_link *symlnk, const char *name, int flexLen);
 
 /* Define register address that are constant across PIC family */
 #define IDX_INDF    0
