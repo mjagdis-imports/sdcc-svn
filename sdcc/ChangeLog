@@ -21,6 +21,8 @@
 	* src/pic16/ralloc.c,
 	  support/regression/tests/bug-2487.c:
 	  Fix bug #2478.
+	* src/mos6502/peeph.def:
+	  Add store/load to store/transfer peephole rule.
 
 2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 

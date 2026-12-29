@@ -580,6 +580,24 @@ replace restart {
 	sta %2
 } if notSame(%1 %2 %3 %4 %5 %6 %7 %8), notSame(%2 %3 %4 %5 %6 %7 %8)
 
+replace restart {
+	lda %1
+	sta %2
+	lda %3
+	sta %4
+	lda %5
+	sta %6
+	lda %2
+} by {
+	; Peephole reorder 3
+	lda %3
+	sta %4
+	lda %5
+	sta %6
+	lda %1
+	sta %2
+} if notSame(%1 %2 %3 %4 %5 %6), notSame(%2 %3 %4 %5 %6)
+
 
 ////////////////////////////////////////////////////////
 // Remove unnecessary loads
@@ -656,6 +674,44 @@ replace restart {
 	ldx	%1
 	; Peephole load 7a - replaced ldx/lda with ldx/txa
 	txa
+} if notVolatile(%1)
+
+// The stored register still holds the value, so the reload can be
+// replaced by a transfer; flags are set from the same value.
+replace restart {
+	sty	%1
+	lda	%1
+} by {
+	sty	%1
+	; Peephole load 7b - replaced sty/lda with sty/tya
+	tya
+} if notVolatile(%1)
+
+replace restart {
+	stx	%1
+	lda	%1
+} by {
+	stx	%1
+	; Peephole load 7c - replaced stx/lda with stx/txa
+	txa
+} if notVolatile(%1)
+
+replace restart {
+	sta	%1
+	ldx	%1
+} by {
+	sta	%1
+	; Peephole load 7d - replaced sta/ldx with sta/tax
+	tax
+} if notVolatile(%1)
+
+replace restart {
+	sta	%1
+	ldy	%1
+} by {
+	sta	%1
+	; Peephole load 7e - replaced sta/ldy with sta/tay
+	tay
 } if notVolatile(%1)
 
 ////////////////////////////////////////////////////////
@@ -831,6 +887,18 @@ replace restart {
 } by {
 	; Peephole ORA0 - eliminated unnecessary ora #0x00
 } if notUsed('n' 'z')
+
+// After lda #0, rol a leaves a in {0, 1}, so and #1 changes neither
+// the value nor n/z/c.
+replace restart {
+	lda	#0x00
+	rol	a
+	and	#0x01
+} by {
+	lda	#0x00
+	rol	a
+	; Peephole ROL1 - eliminated redundant and #0x01
+}
 
 ////////////////////////////////////////////////////////
 // Remove unnecessary cmp/cpx/cpy #00
