@@ -1,9 +1,9 @@
 /*-------------------------------------------------------------------------
   device.c - Accommodates subtle variations in PIC16 devices
 
-  Copyright (C) 2000, Scott Dattalo scott@dattalo.com
-  PIC16 port:
-  Copyright (C) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
   This program is free software; you can redistribute it and/or modify it
   under the terms of the GNU General Public License as published by the
@@ -18,7 +18,7 @@
   You should have received a copy of the GNU General Public License
   along with this program; if not, write to the Free Software
   Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
--------------------------------------------------------------------------*/
+  -------------------------------------------------------------------------*/
 
 #include <stdio.h>
 
@@ -239,42 +239,79 @@ pic16_dump_usection (FILE *of, set *section, int fix)
       unsigned int j = 0;
       unsigned int prev_size = 0;
 
-      rprev = NULL;
-      init_addr = (rlist[j]->address & 0x0FFF); // warning(s) emitted below
-      fprintf (of, "\n\nustat_%s_%02d\tudata\t0X%04X\n", moduleName, abs_usection_no++, (init_addr & 0x0FFF));
-
-      for (j = 0; j < i; j++)
+      /* An uninitialized __at symbol may alias an initialized __at
+         symbol at the same address (e.g. `char __at(0x3B7) u;` next to
+         `char __at(0x3B7) x = 'x';`).  The initialized symbol is
+         already emitted as an istat section, so emitting a ustat
+         section with `res` for the alias would make gplink reject
+         the duplicate absolute section.  Emit such aliases as
+         zero-length label-only sections instead. */
+      reg_info **aliased = NULL;
+      unsigned int n_aliased = 0;
+      if (elementsInSet (fix_idataSymSet))
         {
-          r = rlist[j];
-          r1 = NULL;
-          if (j < i - 1)
-            r1 = rlist[j + 1];
-
-          init_addr = (r->address & 0x0FFF);
-          if (init_addr != r->address)
+          unsigned int k = 0;
+          aliased = Safe_calloc (i, sizeof (reg_info *));
+          for (j = 0; j < i; j++)
             {
-              fprintf (stderr, "%s: WARNING: Changed address of pinned variable %s from 0x%x to 0x%x\n",
-                moduleName, r->name, r->address, init_addr);
-            } // if
-
-          if ((rprev && (init_addr != ((rprev->address & 0x0FFF) + prev_size))))
-            fprintf (of, "\n\nustat_%s_%02d\tudata\t0X%04X\n", moduleName, abs_usection_no++, init_addr);
-
-          /* XXX: Does not handle partial overlap correctly. */
-          if (r1 && (init_addr == (r1->address & 0x0FFF)))
-            {
-              prev_size = 0;
-              fprintf (of, "%-15s\n", r->name);
+              symbol *s;
+              int covered = 0;
+              for (s = setFirstItem (fix_idataSymSet); s; s = setNextItem (fix_idataSymSet))
+                if (SPEC_ABSA (s->etype) && rlist[j]->address >= SPEC_ADDR (s->etype)
+                    && rlist[j]->address < SPEC_ADDR (s->etype) + getSize (s->type))
+                  { covered = 1; break; }
+              if (covered)
+                aliased[n_aliased++] = rlist[j];
+              else
+                rlist[k++] = rlist[j];
             }
-          else
-            {
-              prev_size = r->size;
-              fprintf (of, "%-15s\tres\t%d\n", r->name, prev_size);
-              statistics.udsize += prev_size;
-            }
+          i = k;
+        }
 
-          rprev = r;
-        } // for
+      if (i)
+        {
+	  rprev = NULL;
+	  init_addr = (rlist[j]->address & 0x0FFF); // warning(s) emitted below
+	  fprintf (of, "\n\nustat_%s_%02d\tudata\t0X%04X\n", moduleName, abs_usection_no++, (init_addr & 0x0FFF));
+
+	  for (j = 0; j < i; j++)
+	    {
+	      r = rlist[j];
+	      r1 = NULL;
+	      if (j < i - 1)
+		r1 = rlist[j + 1];
+
+	      init_addr = (r->address & 0x0FFF);
+	      if (init_addr != r->address)
+		{
+		  fprintf (stderr, "%s: WARNING: Changed address of pinned variable %s from 0x%x to 0x%x\n",
+			   moduleName, r->name, r->address, init_addr);
+		} // if
+
+	      if ((rprev && (init_addr != ((rprev->address & 0x0FFF) + prev_size))))
+		fprintf (of, "\n\nustat_%s_%02d\tudata\t0X%04X\n", moduleName, abs_usection_no++, init_addr);
+
+	      /* XXX: Does not handle partial overlap correctly. */
+	      if (r1 && (init_addr == (r1->address & 0x0FFF)))
+		{
+		  prev_size = 0;
+		  fprintf (of, "%-15s\n", r->name);
+		}
+	      else
+		{
+		  prev_size = r->size;
+		  fprintf (of, "%-15s\tres\t%d\n", r->name, prev_size);
+		  statistics.udsize += prev_size;
+		}
+
+	      rprev = r;
+	    } // for
+        } // if (i)
+
+      for (j = 0; j < n_aliased; j++)
+        fprintf (of, "\n\nustat_%s_%02d\tudata\t0X%04X\n%-15s\n",
+                 moduleName, abs_usection_no++, (aliased[j]->address & 0x0FFF), aliased[j]->name);
+      Safe_free (aliased);
     } // if
 
   Safe_free (rlist);
@@ -297,7 +334,7 @@ pic16_dump_gsection (FILE *of, set *sections)
         {
 #if 0
           fprintf (stderr, "%s:%d emitting variable %s for section %s (%p)\n",
-              __FILE__, __LINE__, r->name, sname->name, sname);
+		   __FILE__, __LINE__, r->name, sname->name, sname);
 #endif
           fprintf (of, "%s\tres\t%d\n", r->name, r->size);
           statistics.udsize += r->size;
@@ -485,19 +522,19 @@ pic16_dump_int_registers (FILE *of, set *section)
 static PIC16_device *
 find_in_list(const char *name, PIC16_device *head)
 {
-    int i;
+  int i;
 
-    while (head) {
-        for (i = 0; i < 4; i++) {
-            if (0 == STRCASECMP(head->name[i], name)) {
-                return (head);
-            } // if
-        } // for
+  while (head) {
+    for (i = 0; i < 4; i++) {
+      if (0 == STRCASECMP(head->name[i], name)) {
+	return (head);
+      } // if
+    } // for
 
-        head = head->next;
-    } // while
+    head = head->next;
+  } // while
 
-    return (NULL);
+  return (NULL);
 }
 
 /**
@@ -511,28 +548,28 @@ find_in_list(const char *name, PIC16_device *head)
 static void
 pic16_list_devices(PIC16_device *head)
 {
-    int i = 0;
+  int i = 0;
 
+  if (options.verbose) {
+    printf("device        RAM  split       config words\n");
+  } // if
+  while (head) {
+    printf("%-10s  ", head->name[0]);
     if (options.verbose) {
-        printf("device        RAM  split       config words\n");
+      printf("%5d   0x%02x    0x%06x..0x%06x\n",
+	     head->RAMsize,
+	     head->acsSplitOfs,
+	     head->cwInfo.confAddrStart,
+	     head->cwInfo.confAddrEnd);
+    } else {
+      i++;
+      if (0 == (i % 6)) {
+	printf("\n");
+      } // if
     } // if
-    while (head) {
-        printf("%-10s  ", head->name[0]);
-        if (options.verbose) {
-            printf("%5d   0x%02x    0x%06x..0x%06x\n",
-                    head->RAMsize,
-                    head->acsSplitOfs,
-                    head->cwInfo.confAddrStart,
-                    head->cwInfo.confAddrEnd);
-        } else {
-            i++;
-            if (0 == (i % 6)) {
-                printf("\n");
-            } // if
-        } // if
-        head = head->next;
-    } // while
-    printf("\n");
+    head = head->next;
+  } // while
+  printf("\n");
 }
 
 /**
@@ -613,7 +650,7 @@ strip_comment (char *line)
 #define SYNTAX(msg) do {                                \
     fprintf(stderr, "%s:%d: Syntax error: %s\n",        \
             DEVICE_FILE_NAME, lineno, msg);             \
-} while (0)
+  } while (0)
 
 /**
  * Locate and read in the device specification (if required) and
@@ -907,21 +944,21 @@ pic16_find_device(const char *name)
  *-----------------------------------------------------------------*/
 void pic16_init_pic(const char *pic_type)
 {
-    pic16 = pic16_find_device(pic_type);
+  pic16 = pic16_find_device(pic_type);
 
-    if (&default_device == pic16) {
-        if (pic_type) {
-            fprintf(stderr, "'%s' was not found.\n", pic_type);
-        } else {
-            fprintf(stderr, "No processor has been specified (use -pPROCESSOR_NAME)\n");
-        } // if
-
-        if (devices) {
-            fprintf(stderr,"Valid devices are (use --verbose for more details):\n");
-            pic16_list_devices(devices);
-        } // if
-        exit(EXIT_FAILURE);
+  if (&default_device == pic16) {
+    if (pic_type) {
+      fprintf(stderr, "'%s' was not found.\n", pic_type);
+    } else {
+      fprintf(stderr, "No processor has been specified (use -pPROCESSOR_NAME)\n");
     } // if
+
+    if (devices) {
+      fprintf(stderr,"Valid devices are (use --verbose for more details):\n");
+      pic16_list_devices(devices);
+    } // if
+    exit(EXIT_FAILURE);
+  } // if
 }
 
 /*-----------------------------------------------------------------*
@@ -946,25 +983,25 @@ int checkAddReg(set **set, reg_info *reg)
   reg_info *tmp;
 
 
-        if(!reg)return 0;
+  if(!reg)return 0;
 #if DEBUG_CHECK
-        fprintf(stderr, "%s: about to insert REGister: %s ... ", __FUNCTION__, reg->name);
+  fprintf(stderr, "%s: about to insert REGister: %s ... ", __FUNCTION__, reg->name);
 #endif
 
-        for(tmp = setFirstItem(*set); tmp; tmp = setNextItem(*set)) {
-                if(!strcmp(tmp->name, reg->name))break;
-        }
+  for(tmp = setFirstItem(*set); tmp; tmp = setNextItem(*set)) {
+    if(!strcmp(tmp->name, reg->name))break;
+  }
 
-        if(!tmp) {
-                addSet(set, reg);
+  if(!tmp) {
+    addSet(set, reg);
 #if DEBUG_CHECK
-                fprintf(stderr, "added\n");
+    fprintf(stderr, "added\n");
 #endif
-                return 1;
-        }
+    return 1;
+  }
 
 #if DEBUG_CHECK
-        fprintf(stderr, "already added\n");
+  fprintf(stderr, "already added\n");
 #endif
   return 0;
 }
@@ -973,25 +1010,25 @@ int checkAddSym(set **set, symbol *sym)
 {
   symbol *tmp;
 
-        if(!sym)return 0;
+  if(!sym)return 0;
 #if DEBUG_CHECK
-        fprintf(stderr, "%s: about to add SYMbol: %s ... ", __FUNCTION__, sym->name);
+  fprintf(stderr, "%s: about to add SYMbol: %s ... ", __FUNCTION__, sym->name);
 #endif
 
-        for(tmp = setFirstItem( *set ); tmp; tmp = setNextItem(*set)) {
-                if(!strcmp(tmp->name, sym->name))break;
-        }
+  for(tmp = setFirstItem( *set ); tmp; tmp = setNextItem(*set)) {
+    if(!strcmp(tmp->name, sym->name))break;
+  }
 
-        if(!tmp) {
-                addSet(set, sym);
+  if(!tmp) {
+    addSet(set, sym);
 #if DEBUG_CHECK
-                fprintf(stderr, "added\n");
+    fprintf(stderr, "added\n");
 #endif
-                return 1;
-        }
+    return 1;
+  }
 
 #if DEBUG_CHECK
-        fprintf(stderr, "already added\n");
+  fprintf(stderr, "already added\n");
 #endif
 
   return 0;
@@ -1001,25 +1038,25 @@ int checkSym(set *set, symbol *sym)
 {
   symbol *tmp;
 
-        if(!sym)return 0;
+  if(!sym)return 0;
 
 #if DEUG_CHECK
-        fprintf(stderr, "%s: about to search for SYMbol: %s ... ", __FUNCTION__, sym->name);
+  fprintf(stderr, "%s: about to search for SYMbol: %s ... ", __FUNCTION__, sym->name);
 #endif
 
-        for(tmp = setFirstItem( set ); tmp; tmp = setNextItem( set )) {
-                if(!strcmp(tmp->name, sym->name))break;
-        }
+  for(tmp = setFirstItem( set ); tmp; tmp = setNextItem( set )) {
+    if(!strcmp(tmp->name, sym->name))break;
+  }
 
-        if(!tmp) {
+  if(!tmp) {
 #if DEBUG_CHECK
-                fprintf(stderr, "not found\n");
+    fprintf(stderr, "not found\n");
 #endif
-                return 0;
-        }
+    return 0;
+  }
 
 #if DEBUG_CHECK
-        fprintf(stderr, "found\n");
+  fprintf(stderr, "found\n");
 #endif
 
   return 1;
@@ -1035,69 +1072,69 @@ void pic16_groupRegistersInSection(set *regset)
   sectSym *ssym;
   int docontinue=0;
 
-        for(reg=setFirstItem(regset); reg; reg = setNextItem(regset)) {
+  for(reg=setFirstItem(regset); reg; reg = setNextItem(regset)) {
 
 #if 0
-                fprintf(stderr, "%s:%d group registers in section, reg: %s (used: %d, %p)\n",
-                        __FILE__, __LINE__, reg->name, reg->wasUsed, reg);
+    fprintf(stderr, "%s:%d group registers in section, reg: %s (used: %d, %p)\n",
+	    __FILE__, __LINE__, reg->name, reg->wasUsed, reg);
 #endif
-                if((reg->wasUsed
-                        && !(reg->regop && SPEC_EXTR(OP_SYM_ETYPE(reg->regop))))
-                  ) {
+    if((reg->wasUsed
+	&& !(reg->regop && SPEC_EXTR(OP_SYM_ETYPE(reg->regop))))
+       ) {
 
-                        /* avoid grouping registers that have an initial value,
-                         * they will be added later in idataSymSet */
-                        if(reg->regop && (OP_SYMBOL(reg->regop)->ival && !OP_SYMBOL(reg->regop)->level))
-                                continue;
+      /* avoid grouping registers that have an initial value,
+       * they will be added later in idataSymSet */
+      if(reg->regop && (OP_SYMBOL(reg->regop)->ival && !OP_SYMBOL(reg->regop)->level))
+	continue;
 
 #if 0
-                        fprintf(stderr, "%s:%d register %s alias:%d fix:%d ival=%i level=%i code=%i\n",
-                                __FILE__, __LINE__, reg->name, reg->alias, reg->isFixed,
-                                        (reg->regop?(OP_SYMBOL(reg->regop)->ival?1:0):-1),
-                                        (reg->regop?(OP_SYMBOL(reg->regop)->level):-1),
-                                        (reg->regop?(IS_CODE(OP_SYM_ETYPE(reg->regop))):-1) );
+      fprintf(stderr, "%s:%d register %s alias:%d fix:%d ival=%i level=%i code=%i\n",
+	      __FILE__, __LINE__, reg->name, reg->alias, reg->isFixed,
+	      (reg->regop?(OP_SYMBOL(reg->regop)->ival?1:0):-1),
+	      (reg->regop?(OP_SYMBOL(reg->regop)->level):-1),
+	      (reg->regop?(IS_CODE(OP_SYM_ETYPE(reg->regop))):-1) );
 #endif
 
-                        docontinue=0;
-                        for(ssym=setFirstItem(sectSyms);ssym;ssym=setNextItem(sectSyms)) {
-                                if(!strcmp(ssym->name, reg->name)) {
-//                                      fprintf(stderr, "%s:%d section found %s (%p) with var %s\n",
-//                                                      __FILE__, __LINE__, ssym->section->name, ssym->section, ssym->name);
-                                        if(strcmp(ssym->section->name, "access")) {
-                                                addSet(&ssym->section->regsSet, reg);
-                                                docontinue=1;
-                                                break;
-                                        } else {
-                                                docontinue=0;
-                                                reg->accessBank = 1;
-                                                break;
-                                        }
-                                }
-                        }
+      docontinue=0;
+      for(ssym=setFirstItem(sectSyms);ssym;ssym=setNextItem(sectSyms)) {
+	if(!strcmp(ssym->name, reg->name)) {
+	  //                                      fprintf(stderr, "%s:%d section found %s (%p) with var %s\n",
+	  //                                                      __FILE__, __LINE__, ssym->section->name, ssym->section, ssym->name);
+	  if(strcmp(ssym->section->name, "access")) {
+	    addSet(&ssym->section->regsSet, reg);
+	    docontinue=1;
+	    break;
+	  } else {
+	    docontinue=0;
+	    reg->accessBank = 1;
+	    break;
+	  }
+	}
+      }
 
-                        if(docontinue)continue;
+      if(docontinue)continue;
 
-//                      fprintf(stderr, "%s:%d reg: %s\n", __FILE__, __LINE__, reg->name);
+      //                      fprintf(stderr, "%s:%d reg: %s\n", __FILE__, __LINE__, reg->name);
 
-                        if(reg->alias == 0x80) {
-                                checkAddReg(&pic16_equ_data, reg);
-                        } else
-                        if(reg->isFixed) {
-                                checkAddReg(&pic16_fix_udata, reg);
-                        } else
-                        if(!reg->isFixed) {
-                                if(reg->pc_type == PO_GPR_TEMP)
-                                        checkAddReg(&pic16_int_regs, reg);
-                                else {
-                                        if(reg->accessBank) {
-                                                if(reg->alias != 0x40)
-                                                        checkAddReg(&pic16_acs_udata, reg);
-                                        } else
-                                                checkAddReg(&pic16_rel_udata, reg);
-                                }
-                        }
-                }
-        }
+      if(reg->alias == 0x80) {
+	checkAddReg(&pic16_equ_data, reg);
+      } else
+	if(reg->isFixed) {
+	  checkAddReg(&pic16_fix_udata, reg);
+	} else
+	  if(!reg->isFixed) {
+	    if(reg->pc_type == PO_GPR_TEMP)
+	      checkAddReg(&pic16_int_regs, reg);
+	    else {
+	      if(reg->accessBank) {
+		if(reg->alias != 0x40)
+		  checkAddReg(&pic16_acs_udata, reg);
+	      } else
+		checkAddReg(&pic16_rel_udata, reg);
+	    }
+	  }
+    }
+  }
 }
 
 

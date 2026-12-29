@@ -98,10 +98,6 @@ respective sources.
 
 2. The genCmp function should be rewritten from scratch.
 
-3. The internal helper functions for char/int/long/float arithmetic
-now compile and will be placed in the appropriate directory under device/
-
-
 
 2004-Feb-20 Vangelis Rokas
 Major update with many bugfixes.
@@ -170,7 +166,7 @@ PIC's program memory. This may not be the standard, but I think its more
 flexible.
 
 3. Pragmas
-Since SDCC is goind for a release, its better to document pragmas available.
+Since SDCC is going for a release, its better to document pragmas available.
 
 3.1. code
 The 'code' pragma emits a function's code at a specific address in program
@@ -191,14 +187,7 @@ memory will be supported.
 Syntax:
 #pragma maxram [max_address]
 
-
-4. Internal compiler functions
-Internal SDCC functions like, __fsmul, etc... are currently supported by the
-port, but the libraries for the pic16 port are not yet ready. So one cannot
-use long and float variables.
-
-
-5. Special Function Registers (SFRs)
+4. Special Function Registers (SFRs)
 The processor SFRs are not anymore declared in any header file. The user can
 define by himself all the needed SFR's. The code to that is:
 

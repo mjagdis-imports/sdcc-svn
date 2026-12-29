@@ -867,6 +867,18 @@ deallocParms (value *val)
 }
 
 /*-----------------------------------------------------------------*/
+/* defaultAutoLocalOClass - select the default space for an         */
+/* automatic object without allocating it.                         */
+/*-----------------------------------------------------------------*/
+memmap *
+defaultAutoLocalOClass (void)
+{
+  if (options.stackAuto || reentrant)
+    return options.useXstack ? xstack : istack;
+  return port->mem.default_local_map;
+}
+
+/*-----------------------------------------------------------------*/
 /* allocLocal - allocate local variables                           */
 /*-----------------------------------------------------------------*/
 void
@@ -913,16 +925,15 @@ allocLocal (symbol *sym)
   if (options.stackAuto || reentrant)
     {
       sym->onStack = 1;
+      SPEC_OCLS (sym->etype) = defaultAutoLocalOClass ();
       if (options.useXstack)
         {
           /* PENDING: stack direction for xstack */
-          SPEC_OCLS (sym->etype) = xstack;
           SPEC_STAK (sym->etype) = sym->stack = (xstackPtr + 1);
           xstackPtr += getSize (sym->type);
         }
       else
         {
-          SPEC_OCLS (sym->etype) = istack;
           if (port->stack.direction > 0)
             {
               SPEC_STAK (sym->etype) = sym->stack = (stackPtr + 1);
@@ -976,11 +987,11 @@ allocLocal (symbol *sym)
     !(FUNC_ISINLINE (sym->localof->type) && !IS_EXTERN (getSpec (sym->localof->type)) && !IS_STATIC (getSpec (sym->localof->type))))
     {
       SPEC_OCLS (sym->etype) =
-        (options.noOverlay ? port->mem.default_local_map : overlay);
+        (options.noOverlay ? defaultAutoLocalOClass () : overlay);
     }
   else
     {
-      SPEC_OCLS (sym->etype) = port->mem.default_local_map;
+      SPEC_OCLS (sym->etype) = defaultAutoLocalOClass ();
     }
   allocIntoSeg (sym);
 }

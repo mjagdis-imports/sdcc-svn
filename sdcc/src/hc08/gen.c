@@ -7771,21 +7771,15 @@ AccRol (int shCount)
     case 7:
 ror:
       emitcode ("lsra", "");     /* 1 cycle */
-      emitcode ("psha", "");     /* 2 cycles */
+      pushReg (hc08_reg_a, false);
       emitcode ("clra", "");     /* 1 cycle */
-      emitcode ("rora", "");     /* 1 cycles */
-      emitcode ("ora", "1, s"); /* 1 cycles */
-      regalloc_dry_run_cost += 6;
-      if (hc08_reg_h->isFree && optimize.codeSize)
-        {
-          emitcode ("pulh", "");      /* 1 byte,  3 cycles */
-          regalloc_dry_run_cost++;
-        }
-      else
-        {
-          emitcode ("ais", "#1"); /* 2 bytes, 2 cycles */
-          regalloc_dry_run_cost += 2;
-        }
+      emitcode ("rora", "");     /* 1 cycle */
+      emitcode ("ora", "1, s");  /* 1 cycle */
+      regalloc_dry_run_cost += 5;
+
+      /* Discard the temporary byte, invalidating any cached stack
+         address in HX if H is used to discard it. */
+      pullNull (1);
       break;
     }
   hc08_dirtyReg (hc08_reg_a, false);
@@ -8597,6 +8591,30 @@ genLeftShiftLiteral (operand * left, operand * right, operand * result, iCode * 
 }
 
 /*-----------------------------------------------------------------*/
+/* shiftCountOverlapsResult - checks whether the result can       */
+/* overwrite the count byte when differently sized operands reuse  */
+/* a spill slot.                                                   */
+/*-----------------------------------------------------------------*/
+static bool
+shiftCountOverlapsResult (const asmop *count, const asmop *result)
+{
+  if (regalloc_dry_run || count->type != result->type)
+    return false;
+
+  if (count->type == AOP_SOF)
+    {
+      /* Stack objects are big-endian: byte zero is at the highest address. */
+      int countByte = count->aopu.aop_stk + count->size - 1;
+      return countByte >= result->aopu.aop_stk && countByte < result->aopu.aop_stk + result->size;
+    }
+
+  if (count->type == AOP_DIR || count->type == AOP_EXT)
+    return count->size <= result->size && !strcmp (count->aopu.aop_dir, result->aopu.aop_dir);
+
+  return false;
+}
+
+/*-----------------------------------------------------------------*/
 /* genLeftShift - generates code for left shifting                 */
 /*-----------------------------------------------------------------*/
 static void
@@ -8642,7 +8660,8 @@ genLeftShift (iCode *ic)
   aopOp (left, ic, false);
   aopResult = AOP (result);
 
-  if (sameRegs (AOP (right), AOP (result)) || regsInCommon (right, result) || IS_AOP_XA (AOP (result)) || isOperandVolatile (result, false))
+  if (sameRegs (AOP (right), AOP (result)) || regsInCommon (right, result) ||
+      shiftCountOverlapsResult (AOP (right), AOP (result)) || IS_AOP_XA (AOP (result)) || isOperandVolatile (result, false))
     aopResult = forceStackedAop (AOP (result), sameRegs (AOP (left), AOP (result)));
 
   /* now move the left to the result if they are not the
@@ -9072,7 +9091,8 @@ genRightShift (iCode * ic)
   aopOp (left, ic, false);
   aopResult = AOP (result);
 
-  if (sameRegs (AOP (right), AOP (result)) || regsInCommon (right, result) || IS_AOP_XA (AOP (result)) || isOperandVolatile (result, false))
+  if (sameRegs (AOP (right), AOP (result)) || regsInCommon (right, result) ||
+      shiftCountOverlapsResult (AOP (right), AOP (result)) || IS_AOP_XA (AOP (result)) || isOperandVolatile (result, false))
     aopResult = forceStackedAop (AOP (result), sameRegs (AOP (left), AOP (result)));
 
   /* now move the left to the result if they are not the

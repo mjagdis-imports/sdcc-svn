@@ -508,8 +508,16 @@ static int pCodeOptime2pCodes(pCode *pc1, pCode *pc2, pCode *pcfl_used, reg_info
 		
 		pct1 = findPrevInstruction(pc1->prev);
 		if(pct1 && (PCI(pct1)->pcflow == PCI(pc1)->pcflow)) {
-			
-			if ( (PCI(pct1)->op == POC_MOVFW) &&
+
+			/* The transformation below moves the "movf reg1,w" load to
+			 * after pc2 and deletes the original.  Live-range bookkeeping
+			 * is not updated correctly across the moved instructions, so
+			 * later cleanup passes can delete the moved load as well,
+			 * leaving "reg" holding a stale W value (e.g. pointer byte
+			 * copies in function prologues).  Disabled until the
+			 * live-range handling is fixed. */
+#if 0
+			if ((PCI(pct1)->op == POC_MOVFW) &&
 				(PCI(pc2)->op == POC_MOVFW)) {
 				
 				reg1 = getRegFromInstruction(pct1);
@@ -561,6 +569,7 @@ static int pCodeOptime2pCodes(pCode *pc1, pCode *pc2, pCode *pcfl_used, reg_info
 					
 				}
 			}
+#endif
 		}
   }
 

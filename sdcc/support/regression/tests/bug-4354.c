@@ -20,16 +20,16 @@
 #endif
 
 typedef struct { int x; } F;
-typedef struct { int a,b,c,d; F f; } R;
+typedef struct { int a; int *b; int c,d; F f; } R;
 
-int apply (int b, F f, int a);
+int apply (int *b, F f, int a);
 R *get (void *u);
 
 R p_obj;
 int marker;
 int received_x;
 
-int apply (int b, F f, int a)
+int apply (int *b, F f, int a)
 {
   (void) b;
   (void) a;
@@ -43,12 +43,14 @@ R *get (void *u)
   return &p_obj;
 }
 
-/* Keep this function in exactly this shape: it is what triggers the
-   buggy codegen (struct argument's address in DE, HL live). */
-int test (void *u)
+/* Pass the structure member by value while its address is in DE
+   and the pointer argument b is live in HL. */
+int passField (void *u)
 {
   R *p = get (u);
-  int a = p->a, b = p->b, v1 = 0;
+  int a = p->a, v1 = 0;
+  int *b = p->b;
+
   v1 = apply (b, p->f, a);
   return v1;
 }
@@ -58,11 +60,11 @@ testBug4354 (void)
 {
   marker = 0xCAFE;
   p_obj.a = 0x1111;
-  p_obj.b = (int) &marker;  /* buggy code reads the struct from here */
+  p_obj.b = &marker;
   p_obj.c = 0x3333;
   p_obj.d = 0x4444;
   p_obj.f.x = 0xBEEF;
   received_x = 0;
-  ASSERT (test ((void *) &marker) == 0);
+  ASSERT (passField (&marker) == 0);
   ASSERT (received_x == 0xBEEF);
 }

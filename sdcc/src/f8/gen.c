@@ -26,7 +26,7 @@
 /* Use the D macro for basic (unobtrusive) debugging messages */
 #define D(x) do if (options.verboseAsm) { x; } while (0)
 
-#define UNIMPLEMENTED do {wassertl (regalloc_dry_run, "Unimplemented"); cost (150, 150);} while(0)
+#define UNIMPLEMENTED do {wassertl (regalloc_dry_run, "Unimplemented"); cost (350, 350);} while(0)
 
 static bool regalloc_dry_run;
 static unsigned int regalloc_dry_run_cost_bytes;
@@ -7156,6 +7156,7 @@ genPointerGet (const iCode *ic, iCode *ifx)
       bool xl_dead = regDead (XL_IDX, ic) && (result->aop->regs[XL_IDX] < 0 || result->aop->regs[XL_IDX] >= i);
       bool xh_dead = regDead (XH_IDX, ic) && (result->aop->regs[XH_IDX] < 0 || result->aop->regs[XH_IDX] >= i);
       bool x_dead = xl_dead && xh_dead;
+      bool pushed_xl = false;
 
       if (!IS_F8L && i + 4 == size && !use_z && !bit_field &&
         aopInReg (result->aop, i, Y_IDX) && (aopInReg (result->aop, i + 2, X_IDX) || aopInReg (result->aop, i + 2, Z_IDX)))
@@ -7227,7 +7228,10 @@ genPointerGet (const iCode *ic, iCode *ifx)
         }
 
       if (!xl_dead)
-        UNIMPLEMENTED;
+        {
+          push (ASMOP_XL, 0, 1);
+          pushed_xl = true;
+        }
 
       if (!(offset + i - last_oi) && !use_z)
         {
@@ -7251,10 +7255,16 @@ genPointerGet (const iCode *ic, iCode *ifx)
         handle_bitfield_topbyte_in_xl (blen, bstr, !SPEC_USIGN (getSpec (operandType (result))) && !IS_BOOLEAN (getSpec (operandType (result))), regDead (XH_IDX, ic) && result->aop->regs[XH_IDX] < 0);
 
       if (result->aop->type == AOP_DUMMY) // Pointer dereference where the result is ignored, but wasn't optimized out (typically due to use of volatile).
-        continue;
-      if ((!bit_field ? i + 1 < size : blen - 8 > 0) && (aopInReg (result->aop, i, use_z ? ZL_IDX : YL_IDX) || aopInReg (result->aop, i, use_z ? ZH_IDX : YH_IDX)))
-        UNIMPLEMENTED;
-      genMove_o (result->aop, i, ASMOP_XL, 0, 1, true, false, false, false, true);
+        ;
+      else
+        {
+          if ((!bit_field ? i + 1 < size : blen - 8 > 0) && (aopInReg (result->aop, i, use_z ? ZL_IDX : YL_IDX) || aopInReg (result->aop, i, use_z ? ZH_IDX : YH_IDX)))
+            UNIMPLEMENTED;
+          genMove_o (result->aop, i, ASMOP_XL, 0, 1, true, false, false, false, true);
+        }
+
+      if (pushed_xl)
+        pop (ASMOP_XL, 0, 1);
     }
 
   if (!use_z && !regDead (Y_IDX, ic) && last_oi)
@@ -7268,6 +7278,7 @@ extend_bitfield:
       else
         wassertl (0, "Unimplemented multibyte sign extension for bit-field.");
     }
+
 release:
   freeAsmop (right);
   freeAsmop (left);

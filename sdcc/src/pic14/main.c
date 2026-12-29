@@ -125,8 +125,15 @@ _pic14_reset_regparm (struct sym_link *funcType)
 static int
 _pic14_regparm (sym_link * l, bool reentrant)
 {
-  if (IFFUNC_HASVARARGS (regParmFuncType))
-    return 0;
+  /* Named parameters of variadic functions are register parameters
+   * like any others: the caller packs them (together with the
+   * variadic arguments) into the pseudo-stack via genCall, and the
+   * callee receives them with RECEIVE iCodes.  The variadic argument
+   * bytes are copied to __va_arg_area by the caller (see genCall in
+   * gen.c), and va_start() points into that buffer.  Stack parameters
+   * (onStack) are not implemented for pic14, so disabling register
+   * parameters for variadic functions left their named parameters
+   * without any addressable location. */
 
 /* for this processor it is simple
   can pass only the first parameter in a register */
@@ -183,6 +190,16 @@ _pic14_finaliseOptions (void)
       dbuf_printf (&dbuf, "-D__SDCC_PIC14_ENHANCED");
       addSet (&preArgvSet, Safe_strdup (dbuf_detach_c_str (&dbuf)));
     }
+
+  /* Variadic functions are supported: the caller copies variadic
+   * argument bytes to __va_arg_area (see genCall in gen.c), so
+   * va_list remains valid across nested calls.  This enables the
+   * printf-family functions guarded by __SDCC_PIC14_HAS_VARARGS. */
+  {
+    dbuf_set_length (&dbuf, 0);
+    dbuf_printf (&dbuf, "-D__SDCC_PIC14_HAS_VARARGS=1");
+    addSet (&preArgvSet, Safe_strdup (dbuf_detach_c_str (&dbuf)));
+  }
 
   /* Report the actual stack size */
   {

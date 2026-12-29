@@ -31,6 +31,15 @@ _init (void)
   asm_addTree (&asm_asxxxx_mapping);
 }
 
+static const char *
+_get_model (void)
+{
+  if (options.stackAuto)
+    return "s08-stack-auto";
+  else
+    return "s08";
+}
+
 /* Globals */
 PORT s08_port =
 {
@@ -43,7 +52,7 @@ PORT s08_port =
     false,                      /* Emit glue around main */
       MODEL_SMALL | MODEL_LARGE,/* OR of MODEL_* */
       MODEL_LARGE,              /* default model */
-    NULL,                       /* model == target */
+    _get_model,                 /* model string used as library destination */
   },
     {                           /* Assembler */
       hc08_asmCmd,              /* Command to run and arguments */

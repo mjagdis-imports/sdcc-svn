@@ -30,21 +30,22 @@
 #include <string.h>
 
 void *
-memrchr (cont void *s, STD_STRING_TYPE c, size_t count)
+memrchr (const void *s, STD_STRING_TYPE c, size_t count)
 {
   if (!count)
     return NULL;
 
-  s = (char *)s + sizeof (char *) * count;
+  s = (const unsigned char *)s + count - 1;
 
-  while (*(char *)s != c && count)
+  while (*(const unsigned char *)s != (unsigned char)c && count)
     {
-      s = (char *)s - sizeof(char *);
+      s = (const unsigned char *)s - 1;
       --count;
     }
 
   if (count)
-    return s;
+    return (void *)s;
   else
     return NULL;
 }
+
