@@ -1,3 +1,52 @@
+2026-12-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* device/lib/ports.mk,
+	  src/hc08/port_s08.c,
+	  src/z80/main.c,
+	  support/scripts/sdcc.nsi:
+	  make install fix, via patch by IvanTheGeek for bug #4396.
+
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* support/regression/tests/bug-4279.c (testBug): Re-enable the test
+	  and use all 27 reported input pairs to test that the variable
+	  shift count is preserved when the shifted operand is initialised.
+
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/hc08/gen.c (shiftCountOverlapsResult): New function to detect
+	  overlap between the least significant byte of a shift count and
+	  the result when operands of different sizes share storage.
+	  (genLeftShift): Use a temporary stack operand if copying the
+	  left operand to the result would overwrite the shift count.
+	  (genRightShift): Likewise.
+
+2026-12-29 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* src/SDCCopt.c:
+	  Fix handling of return values for builtin functions for tlcs90.
+
+2026-12-29 Gabriele Gorla <gorlik@yahoo.com>
+
+	* src/mos6502/genlshift.c,
+	  src/mos6502/genrshift.c:
+	  Fix bug #4444.
+	* src/pic16/ralloc.c:
+	  Revert PIC16 fix for bug #4427 corrected by machine independent code in r17689.
+	* tests/bug-2571.c:
+	  Add regression test for bug #2571.
+	* src/pic14/pcode.c,
+	  src/pic14/ralloc.c,
+	  src/pic14/ralloc.h:
+	  Fix bug #4327.
+	* src/pic16/gen.c:
+	  Fix bug #1627.
+	* src/pic16/ralloc.c,
+	  support/regression/tests/bug-2487.c:
+	  Fix bug #2478.
+	* src/mos6502/peeph.def:
+	  Add store/load to store/transfer peephole rule.
+
 2026-12-28 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/gen.c:
@@ -15,6 +64,8 @@
 	  Fix bug #4414 via patch by zeynelsagcan.
 	* support/regression/tests/bug-4414.c:
 	  Test for bug #4414.
+	* src/f8/peeph.def:
+	  Fix a missing f8(l) peephole optimiser rule condition visible in pseudorandomised regression tests.
 
 2026-12-28 Gabriele Gorla <gorlik@yahoo.com>
 

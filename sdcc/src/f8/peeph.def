@@ -125,7 +125,7 @@ replace restart {
 } by {
 	%1	%2, %3
 	; peephole 2 removed redundant tst after %1
-} if same(%1 'and' 'or' 'xor'), notVolatile(%2)
+} if same(%1 'and' 'or' 'xor'), notVolatile(%2), notUsed('cf' 'of')
 
 replace restart {
 	ld	%1, xl

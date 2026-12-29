@@ -925,13 +925,22 @@ m6502_genLeftShift (iCode * ic)
 
   bool msb_in_x = (src_x || dst_x) && AOP_TYPE (result) != AOP_DIR;
 
+  /* NB: when the result is an XA/XY pair (dst_x), the dst_x branch below
+     loads the left operand into X/A, destroying any count value held in
+     X.  If the count is in a register that this load clobbers (X), it must
+     be copied into the count register *before* that load. */
   bool early_load_count = (AOP_TYPE(left)==AOP_SOF || AOP_TYPE(right)==AOP_SOF
-                           || IS_AOP_WITH_A(AOP(right)) || m6502_sameRegs(AOP(result), AOP(right)) );
+                           || IS_AOP_WITH_A(AOP(right)) || m6502_sameRegs(AOP(result), AOP(right))
+                           || (dst_x && IS_AOP_WITH_X(AOP(right))) );
 
   int a_loc = ( src_x | dst_x ) ? 0 : size-1;
 
   /* find a count register */
-  if (m6502_reg_x->isDead && IS_AOP_X (AOP (right)) && AOP_TYPE (left) != AOP_SOF && AOP_TYPE (result) != AOP_SOF)
+  /* NB: X must not be chosen as count register when the result is an XA/XY
+     pair (dst_x): the dst_x branch below loads the MSB of the left operand
+     into X (m6502_loadRegFromAop (m6502_reg_xa, ...)), which would destroy a
+     count value that is still held in X.  Use Y instead in that case. */
+  if (m6502_reg_x->isDead && IS_AOP_X (AOP (right)) && !dst_x && AOP_TYPE (left) != AOP_SOF && AOP_TYPE (result) != AOP_SOF)
     countreg = m6502_reg_x;
   else if (m6502_reg_y->isDead && !(IS_AOP_WITH_A (AOP (right)) && IS_AOP_WITH_Y (AOP (left)) ) )
     countreg = m6502_reg_y;
