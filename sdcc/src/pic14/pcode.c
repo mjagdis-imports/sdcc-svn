@@ -2749,7 +2749,7 @@ pCodeOp *newpCodeOpBit(const char *name, int ibit, int inBitSpace)
 		if (!sym) sym = findSym(SymbolTab, NULL, name);
 		if (!sym && name && name[0] == '_') sym = findSym(SymbolTab, NULL, &name[1]);
 		if (sym) {
-			r = allocNewDirReg(sym->etype,name);
+			r = allocNewDirReg(sym->etype, name, sym->flexArrayLength);
 		}
 	}
 	if (r) {

@@ -12023,7 +12023,10 @@ genDummyRead (iCode * ic)
 {
   operand *op;
 
-  op = IC_RIGHT (ic);
+  /* killDeadCode() keeps a volatile operand in whichever of
+     left/right it occupied, so fall back to the left operand
+     when the right one is empty (bug #1627). */
+  op = IC_RIGHT (ic) ? IC_RIGHT (ic) : IC_LEFT (ic);
   if (op && IS_SYMOP (op))
     {
       if (IN_CODESPACE (SPEC_OCLS (OP_SYM_ETYPE (op))))
