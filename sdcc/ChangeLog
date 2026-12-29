@@ -1,5 +1,13 @@
 2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/hc08/gen.c (transferAopAop): Resolve temporary stack operands
+	  before testing for redundant byte copies. Compare stack addresses
+	  as well as operand identity so that a spilled result is copied
+	  back to its original location, including its least significant byte
+	  (bug #4453).
+
+2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* support/regression/tests/bug-4354.c (R): Make b a pointer to
 	  represent the address of the marker on all targets.
 	  (apply): Accept the corresponding pointer parameter.

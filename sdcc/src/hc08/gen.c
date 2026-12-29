@@ -1648,12 +1648,6 @@ transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
 
   wassert (srcaop && dstaop);
 
-  /* ignore transfers at the same byte, unless its volatile */
-  if (srcaop->op && !isOperandVolatile (srcaop->op, false)
-      && dstaop->op && !isOperandVolatile (dstaop->op, false)
-      && operandsEqu (srcaop->op, dstaop->op) && srcofs == dstofs && dstaop->type == srcaop->type)
-    return;
-
   if (srcaop->stacked && srcaop->stk_aop[srcofs])
     {
       transferAopAop (srcaop->stk_aop[srcofs], 0, dstaop, dstofs);
@@ -1665,6 +1659,16 @@ transferAopAop (asmop *srcaop, int srcofs, asmop *dstaop, int dstofs)
       transferAopAop (srcaop, srcofs, dstaop->stk_aop[dstofs], 0);
       return;
     }
+
+  /* Ignore transfers to the same byte unless it is volatile. A
+     temporary stack operand can name the same object as its original
+     operand, yet occupy a different stack slot. */
+  if (srcaop->op && !isOperandVolatile (srcaop->op, false) &&
+      dstaop->op && !isOperandVolatile (dstaop->op, false) &&
+      operandsEqu (srcaop->op, dstaop->op) && srcofs == dstofs && dstaop->type == srcaop->type &&
+      (srcaop->type != AOP_SOF ||
+       srcaop->aopu.aop_stk + srcaop->size == dstaop->aopu.aop_stk + dstaop->size))
+    return;
 
 //  DD(emitcode ("", "; transferAopAop (%s, %d, %s, %d)",
 //            aopName (srcaop), srcofs, aopName (dstaop), dstofs));
