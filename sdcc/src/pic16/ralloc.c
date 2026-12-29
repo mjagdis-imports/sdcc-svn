@@ -2,9 +2,10 @@
 
   ralloc.c - source file for register allocation. PIC16 specific
 
-                Written By -  Sandeep Dutta . sandeep.dutta@usa.net (1998)
-                Added Pic Port T.scott Dattalo scott@dattalo.com (2000)
-                Added Pic16 Port Martin Dubuc m.dubuc@rogers.com (2002)
+  Copyright (c) 1998, Sandeep Dutta . sandeep.dutta@usa.net
+  Copyright (c) 2000, Scott Dattalo scott@dattalo.com
+  Copyright (c) 2002, Martin Dubuc m.dubuc@rogers.com
+  Copyright (c) 2026, Gabriele Gorla
 
    This program is free software; you can redistribute it and/or modify it
    under the terms of the GNU General Public License as published by the
@@ -27,7 +28,6 @@
 
 #include "common.h"
 #include "ralloc.h"
-#include "SDCCgen.h"
 #include "pcode.h"
 #include "gen.h"
 #include "device.h"
@@ -4397,88 +4397,6 @@ dumpEbbsToDebug (eBBlock ** ebbs, int count)
 void dbg_dumpregusage(void);
 
 /*-----------------------------------------------------------------*/
-/* dropOrphanedConditions - REG_CND marks a temporary that has no  */
-/* storage: its value only exists as flags for the IFX that        */
-/* directly follows.  The label optimizer runs after register      */
-/* allocation and deletes an IFX when both of its paths continue   */
-/* at the same place.  That leaves the operation computing the     */
-/* condition behind, with a dead result in no location.  Its code  */
-/* generators then rely on an IFX that is no longer there.  Drop   */
-/* such an operation, but still read its volatile operands, as     */
-/* killDeadCode () does.                                           */
-/*-----------------------------------------------------------------*/
-static void
-dropOrphanedConditions (iCode *lic)
-{
-  iCode *ic, *other;
-  operand *left, *right;
-
-  for (ic = lic; ic; ic = ic->next)
-    {
-      if (ic->op == IFX)
-        {
-          /* an IFX on such a temporary needs the flags of its producer */
-          if (!IS_ITEMP (IC_COND (ic)) || OP_SYMBOL (IC_COND (ic))->regType != REG_CND)
-            continue;
-          for (other = ic->prev; other && other->op == IPOP; other = other->prev)
-            ;
-          if (!other || !IS_ITEMP (IC_RESULT (other)) || IC_RESULT (other)->key != IC_COND (ic)->key ||
-              ifxForOp (IC_RESULT (other), other) != ic)
-            wassertl (0, "condition is separated from its IFX");
-          continue;
-        }
-
-      if (SKIP_IC2 (ic) || !IS_ITEMP (IC_RESULT (ic)) || OP_SYMBOL (IC_RESULT (ic))->regType != REG_CND ||
-          ifxForOp (IC_RESULT (ic), ic))
-        continue;
-
-      /* still used: reported when that IFX is visited */
-      for (other = ic->next; other && other->op == IPOP; other = other->next)
-        ;
-      if (other && other->op == IFX && IS_ITEMP (IC_COND (other)) && IC_COND (other)->key == IC_RESULT (ic)->key)
-        continue;
-
-      left = IS_SYMOP (IC_LEFT (ic)) && isOperandVolatile (IC_LEFT (ic), false) ? IC_LEFT (ic) : NULL;
-      right = IS_SYMOP (IC_RIGHT (ic)) && isOperandVolatile (IC_RIGHT (ic), false) ? IC_RIGHT (ic) : NULL;
-
-      if (!left && !right)
-        {
-          if (ic->prev)
-            ic->prev->next = ic->next;
-          if (ic->next)
-            ic->next->prev = ic->prev;
-          continue;
-        }
-
-      /* genDummyRead () reads the right operand only */
-      ic->op = DUMMY_READ_VOLATILE;
-      IC_RESULT (ic) = NULL;
-      IC_LEFT (ic) = NULL;
-      IC_RIGHT (ic) = left ? left : right;
-
-      if (left && right)
-        {
-          other = newiCode (DUMMY_READ_VOLATILE, NULL, right);
-          other->filename = ic->filename;
-          other->lineno = ic->lineno;
-          other->seq = ic->seq;
-          other->seqPoint = ic->seqPoint;
-          other->block = ic->block;
-          other->level = ic->level;
-          other->rlive = ic->rlive;
-          other->rUsed = ic->rUsed;
-          other->rMask = ic->rMask;
-          other->prev = ic;
-          other->next = ic->next;
-          if (ic->next)
-            ic->next->prev = other;
-          ic->next = other;
-          ic = other;
-        }
-    }
-}
-
-/*-----------------------------------------------------------------*/
 /* pic16_assignRegisters - assigns registers to each live range as need  */
 /*-----------------------------------------------------------------*/
 void
@@ -4593,7 +4511,6 @@ pic16_assignRegisters (ebbIndex * ebbi)
 
   /* now get back the chain */
   ic = iCodeLabelOptimize (iCodeFromeBBlock (ebbs, count));
-  dropOrphanedConditions (ic);
 
   debugLog ("ebbs after optimizing:\n");
   dumpEbbsToDebug (ebbs, count);
