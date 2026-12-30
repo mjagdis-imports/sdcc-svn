@@ -6,6 +6,9 @@
 	  device/include/pic14/stdbit.h,
 	  support/regression/tests/bug-4442.c:
 	  Fix bug #4442.
+	* src/SDCCsymt.c,
+	  support/regression/tests/bug-4415.c:
+	  Fix bug #4415.
 
 2026-12-30 Maarten Brock <sourceforge.brock AT dse.nl>
 

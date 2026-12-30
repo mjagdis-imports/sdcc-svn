@@ -1791,6 +1791,9 @@ addSymChain (symbol **symHead)
             {
               FUNC_ISINLINE (sym->type) = FUNC_ISINLINE (csym->type);
               sym->funcTree = csym->funcTree;
+              /* the function body refers to the parameters of the definition */
+              if (sym->funcTree)
+                FUNC_ARGS (sym->type) = FUNC_ARGS (csym->type);
             }
           else if (!csym->cdef && !sym->cdef && IS_EXTERN (sym->etype))
             {
