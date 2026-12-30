@@ -9,6 +9,8 @@
 	* src/SDCCsymt.c,
 	  support/regression/tests/bug-4415.c:
 	  Fix bug #4415.
+	* support/scripts/sdcc.nsi:
+	  Last part of fix for bug #4396, patch by IvanTheGeek.
 
 2026-12-30 Maarten Brock <sourceforge.brock AT dse.nl>
 
