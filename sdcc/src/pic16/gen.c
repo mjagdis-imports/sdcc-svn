@@ -1108,11 +1108,10 @@ pic16_aopOp (operand * op, iCode * ic, bool result)
 #endif
 
       //aop->aopu.pcop = pic16_popGetImmd(SYM_SPIL_LOC(sym)->rname,0,SYM_SPIL_LOC(sym)->offset);
-      if (sym->isspilt && SYM_SPIL_LOC (sym) && SYM_SPIL_LOC (sym)->rname)
+      if (sym->isspilt && SYM_SPIL_LOC (sym))
         {
           sym->aop = op->aop = aop = newAsmop (AOP_PCODE);
-          aop->aopu.pcop = pic16_popRegFromString (SYM_SPIL_LOC (sym)->rname,
-                           getSize (sym->type), SYM_SPIL_LOC (sym)->offset, op);
+          aop->aopu.pcop = pic16_popRegFromString (SYM_SPIL_LOC (sym)->rname, getSize (sym->type), SYM_SPIL_LOC (sym)->offset, op);
         }
       else if (getSize (sym->type) <= 1)
         {

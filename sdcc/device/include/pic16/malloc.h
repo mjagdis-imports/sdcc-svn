@@ -14,7 +14,7 @@
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
    GNU General Public License for more details.
 
-   You should have received a copy of the GNU General Public License 
+   You should have received a copy of the GNU General Public License
    along with this library; see the file COPYING. If not, write to the
    Free Software Foundation, 51 Franklin Street, Fifth Floor, Boston,
    MA 02110-1301, USA.
@@ -64,9 +64,9 @@ typedef union {
   } bits;
 } _malloc_rec;
 
-#define PTR2REC(p)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(p) - 1))
-#define REC2PTR(r)    ((void _MALLOC_SPEC *)((unsigned int)(r) + 1))
-#define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((unsigned int)(r) + (r)->bits.count))
+#define PTR2REC(p)    ((_malloc_rec _MALLOC_SPEC *)((char *)(p) - 1))
+#define REC2PTR(r)    ((void _MALLOC_SPEC *)((char *)(r) + 1))
+#define NEXTREC(r)    ((_malloc_rec _MALLOC_SPEC *)((char *)(r) + (r)->bits.count))
 
 /* (re)allocate the specified block with the specified size */
 void _MALLOC_SPEC *__sdcc_alloc (void _MALLOC_SPEC *ptr, size_t size);

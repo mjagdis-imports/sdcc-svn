@@ -12318,7 +12318,7 @@ genFarFarAssign (operand * result, operand * right, iCode * ic)
         }
     }
 
-  if (size > 1 && rSym && rSym->rname && !rSym->onStack && !IS_OP_RUONLY (right))
+  if (size > 1 && rSym && !rSym->onStack && !IS_OP_RUONLY (right))
     {
       /* We can use the '390 auto-toggle feature to good effect here. */
 

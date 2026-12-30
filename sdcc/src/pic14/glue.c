@@ -1885,7 +1885,7 @@ pic14_printIvalCharPtr (symbol *sym, sym_link *type, value *val, struct dbuf_s *
      It's also endian specific.
    */
 
-  if (val->name && strlen (val->name))
+  if (strlen (val->name))
     pic14_printCharPtrLabel (sym, type, val, oBuf);
   else
     pic14_printCharPtrLiteral (sym, type, val, oBuf);

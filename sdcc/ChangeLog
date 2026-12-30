@@ -1,3 +1,14 @@
+2026-12-30 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* device/include/pic14/malloc.h,
+	* device/include/pic16/malloc.h: cast to char* instead of unsigned int
+	* src/pic14/pcoderegs.c (pCodeOptime2pCodes): fixed unused var warning
+	* src/ds390/gen.c (genFarFarAssign),
+	* src/pic14/glue.c (pic14_printIvalCharPtr),
+	* src/pic14/pcode.c (symFindWithName),
+	* src/pic16/gen.c (pic16_aopOp),
+	* src/pic16/glue.c (pic16_printIvalCharPtr): fixed always true warning
+
 2026-12-29 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
 	* src/hc08/gen.c (transferAopAop): Resolve temporary stack operands

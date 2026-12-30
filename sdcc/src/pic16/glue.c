@@ -1239,7 +1239,7 @@ pic16_printIvalCharPtr (symbol * sym, sym_link * type, value * val, char ptype, 
 
   /* PENDING: this is _very_ mcs51 specific, including a magic
      number...
-     It's also endin specific.
+     It's also endian specific.
 
      VR - Attempting to port this function to pic16 port - 8-Jun-2004
    */
@@ -1251,7 +1251,7 @@ pic16_printIvalCharPtr (symbol * sym, sym_link * type, value * val, char ptype, 
 
   size = getSize (type);
 
-  if (val->name && strlen (val->name))
+  if (strlen (val->name))
     {
       if (size == 1)            /* This appears to be Z80 specific?? */
         {
