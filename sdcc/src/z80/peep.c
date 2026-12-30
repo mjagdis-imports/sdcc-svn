@@ -653,8 +653,10 @@ z80MightRead(const lineNode *pl, const char *what)
     lineIsInst (pl, "outi") || lineIsInst (pl, "outd") || lineIsInst (pl, "otir") || lineIsInst (pl, "otdr")))
     return(strchr("bchl", *what));
 
-  if((IS_Z180 || IS_EZ80) && (lineIsInst (pl, "in0") || lineIsInst (pl, "out0")))
+  if((IS_Z180 || IS_EZ80) && lineIsInst (pl, "in0"))
     return(false);
+  if((IS_Z180 || IS_EZ80) && lineIsInst (pl, "out0"))
+    return(argCont(strchr(pl->line + 5, ','), what));
 
   if((IS_Z180 || IS_EZ80 || IS_Z80N) && lineIsInst (pl, "mlt"))
     return(argCont(pl->line + 4, what));
