@@ -29,6 +29,8 @@
 #ifndef __STDC_VERSION_STDBIT_H__
 #define __STDC_VERSION_STDBIT_H__ __STDC_VERSION__
 
+#define __SDCC_CHAR_BIT 8 // Can't use CHAR_BIT, since that one is in limits.h. Will have to become a predefined macro when SDCC supports architectures where CHAR_BIT != 8-
+
 #ifndef __SIZE_T_DEFINED
 #define __SIZE_T_DEFINED
   typedef unsigned int size_t;
@@ -219,14 +221,14 @@ signed _BitInt(62) : 62, \
 unsigned _BitInt(62) : 62, \
 signed _BitInt(63) : 63, \
 unsigned _BitInt(63) : 63, \
-default: (sizeof(x) * CHAR_BIT))
+default: (sizeof(x) * __SDCC_CHAR_BIT))
 #if __STDC_VERSION__ > 202311L
 #define __typewidth(x) _Generic((x), signed _BitInt(1): 1, default: __typewidth1(x))
 #else
 #define __typewidth(x) __typewidth1(x)
 #endif
 #else
-#define __typewidth(x) (sizeof(x) * CHAR_BIT)
+#define __typewidth(x) (sizeof(x) * __SDCC_CHAR_BIT)
 #endif
 
 #if __SDCC_BITINT_MAXWIDTH >= 8

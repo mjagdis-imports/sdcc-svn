@@ -2,6 +2,10 @@
 
 	* src/z80/peep.c:
 	  Fix bug #4454, via patch by Aleksander Kamiński.
+	* device/include/stdbit.h,
+	  device/include/pic14/stdbit.h,
+	  support/regression/tests/bug-4442.c:
+	  Fix bug #4442.
 
 2026-12-30 Maarten Brock <sourceforge.brock AT dse.nl>
 
