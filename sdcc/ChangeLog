@@ -1,3 +1,8 @@
+2026-12-31 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-3793.c:
+	  Only test for targets where the assumptions on float and long hold.
+
 2026-12-30 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* src/z80/peep.c:

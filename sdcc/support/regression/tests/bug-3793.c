@@ -22,10 +22,15 @@ static float test_ldexpf(float x, int pw2)
     return fl.f;
 }
 
+#include <limits.h>
+
 void testOptimizeFinalCastIsaddr(void)
 {
-    /* IEEE-754 32-bit float and 32-bit long are needed. */
-    ASSERT(test_ldexpf(1.0f, 1) == 2.0f);
-    ASSERT(test_ldexpf(1.5f, 1) == 3.0f);
-    ASSERT(test_ldexpf(2.0f, 1) == 4.0f);
+    if(sizeof(float) * CHAR_BIT == 32 && sizeof(long) * CHAR_BIT == 32)
+        {
+            /* IEEE-754 32-bit float and 32-bit long are needed. */
+            ASSERT(test_ldexpf(1.0f, 1) == 2.0f);
+            ASSERT(test_ldexpf(1.5f, 1) == 3.0f);
+            ASSERT(test_ldexpf(2.0f, 1) == 4.0f);
+        }
 }
