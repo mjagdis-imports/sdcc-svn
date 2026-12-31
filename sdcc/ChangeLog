@@ -4,6 +4,9 @@
 	  Only test for targets where the assumptions on float and long hold.
 	* support/regression/tests/bug-4442.c:
 	  Skip a test on hosts that don't support C23.
+	* src/mcs51/gen.c,
+	  support/regression/tests/bug-4385.c:
+	  Fix bug #4385, patch by Konstantin Kim.
 
 2026-12-30 Philipp Klaus Krause <philipp@colecovision.eu>
 

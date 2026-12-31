@@ -8156,7 +8156,8 @@ genAnd (iCode * ic, iCode * ifx)
                   emitcode ("anl", "c,%s", AOP (left)->aopu.aop_dir);
                 }
             }
-          else if ((AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR) && IS_BOOL (operandType (right)) && AOP_TYPE (left) == AOP_CRY)
+          else if (IS_OP_ACCUSE (left) && IS_BOOL (operandType (right)) &&
+                   (AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR || AOP_TYPE (right) == AOP_REG))
             {
               MOVA (opGet (right, 0, false, false));
               emitcode ("anl", "c,acc.0");
