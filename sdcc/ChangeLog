@@ -7,6 +7,10 @@
 	* src/mcs51/gen.c,
 	  support/regression/tests/bug-4385.c:
 	  Fix bug #4385, patch by Konstantin Kim.
+	* sdas/asxxsrc/sdas.h,
+	  sdas/asxxsrc/sdas.c,
+	  sdas/asxxsrc/asout.c:
+	  Fix a sdastlcs90 issue visible in pseudo-randomised regression tests.
 
 2026-12-30 Philipp Klaus Krause <philipp@colecovision.eu>
 

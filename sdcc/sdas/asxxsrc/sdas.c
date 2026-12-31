@@ -71,6 +71,7 @@ sdas_init (char *path)
     { "390", TARGET_ID_DS390 },
     { "6808", TARGET_ID_6808 },
     { "stm8", TARGET_ID_STM8 },
+    { "tlcs90", TARGET_ID_TLCS90 },
     { "pdk13", TARGET_ID_PDK13 },
     { "pdk14", TARGET_ID_PDK14 },
     { "pdk15", TARGET_ID_PDK15 },
@@ -166,4 +167,11 @@ is_sdas_target_pdk(void)
   return target == TARGET_ID_PDK13 ||
          target == TARGET_ID_PDK14 ||
          target == TARGET_ID_PDK15;
+}
+
+int
+is_sdas_target_tlcs90(void)
+{
+  check_init();
+  return target == TARGET_ID_TLCS90;
 }

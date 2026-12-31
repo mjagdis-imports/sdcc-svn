@@ -586,7 +586,7 @@ outrxb(int i, struct expr *esp, int r)
 			}
 		} else {
 			if ((i == 1) && (!is_sdas()
-				|| !(is_sdas_target_8051_like() || is_sdas_target_stm8() || is_sdas_target_rab()))) {
+				|| !(is_sdas_target_8051_like() || is_sdas_target_stm8() || is_sdas_target_rab() || is_sdas_target_tlcs90()))) {
 				r |= R_BYTE | R_BYTX | esp->e_rlcf;
 				if (r & R_MSB) {
 					out_lb(hibyte(esp->e_addr),r|R_RELOC|R_HIGH);
@@ -629,15 +629,16 @@ outrxb(int i, struct expr *esp, int r)
 					out_lb(lobyte(esp->e_addr),r|R_RELOC);
 				}
 				if (oflag) {
-					outchk(a_bytes, 5);
-					out_txb(a_bytes, esp->e_addr);
+					/* R_BYT3 is a 3 byte address field, independent of a_bytes */
+					outchk(3, 5);
+					out_txb(3, esp->e_addr);
 					if (esp->e_flag) {
 						n = esp->e_base.e_sp->s_ref;
 						r |= R_SYM;
 					} else {
 						n = esp->e_base.e_ap->a_ref;
 					}
-					write_rmode(r, txtp - txt - a_bytes);
+					write_rmode(r, txtp - txt - 3);
 					out_rw(n);
 				}
 				/* end sdas mcs51 specific */
