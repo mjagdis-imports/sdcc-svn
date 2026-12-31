@@ -11,6 +11,8 @@
 	  sdas/asxxsrc/sdas.c,
 	  sdas/asxxsrc/asout.c:
 	  Fix a sdastlcs90 issue visible in pseudo-randomised regression tests.
+	* src/f8/gen.c:
+	  Fix an f8(l) codegen issue visible in pseudorandomised regression tests.
 
 2026-12-30 Philipp Klaus Krause <philipp@colecovision.eu>
 

@@ -26,7 +26,7 @@
 /* Use the D macro for basic (unobtrusive) debugging messages */
 #define D(x) do if (options.verboseAsm) { x; } while (0)
 
-#define UNIMPLEMENTED do {wassertl (regalloc_dry_run, "Unimplemented"); cost (350, 350);} while(0)
+#define UNIMPLEMENTED do {wassertl (regalloc_dry_run, "Unimplemented"); cost (450, 450);} while(0)
 
 static bool regalloc_dry_run;
 static unsigned int regalloc_dry_run_cost_bytes;
@@ -7110,7 +7110,7 @@ genPointerGet (const iCode *ic, iCode *ifx)
     ;
   else if (y_dead && (size >= 2 && aopInReg (result->aop, size - 2, Y_IDX) ||
                       size >= 4 && !bit_field && aopInReg (result->aop, size - 4, Y_IDX) && aopIsAcc16 (result->aop, size - 2) ||
-                      result->aop->regs[YL_IDX] < 0 && result->aop->regs[YH_IDX] < 0 ))
+                      (result->aop->regs[YL_IDX] < 0 || result->aop->regs[YL_IDX] == size - 1) && (result->aop->regs[YH_IDX] < 0 || result->aop->regs[YH_IDX] == size - 1)))
     {
       if (left->aop->type == AOP_LIT || left->aop->type == AOP_IMMD)
         {
