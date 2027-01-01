@@ -286,7 +286,7 @@ static struct option long_options[] =
   {"without-symbol-versions", no_argument, &with_symbol_versions, 0},
   {0, no_argument, 0, 0}
 };
-
+
 /* Some error-reporting functions.  */
 
 ATTRIBUTE_NORETURN static void
@@ -430,7 +430,7 @@ set_output_format (char *f)
   format = &formats[i];
   print_format = i;
 }
-
+
 static const char *
 get_elf_symbol_type (unsigned int type)
 {
@@ -483,13 +483,13 @@ get_coff_symbol_type (const struct internal_syment *sym)
   bufp = xasprintf (_("<unknown>: %d/%d"), sym->n_sclass, sym->n_type);
   return bufp;
 }
-
+
 /* Convert a potential UTF-8 encoded sequence in IN into characters in OUT.
    The conversion format is controlled by the unicode_display variable.
    Returns the number of characters added to OUT.
    Returns the number of bytes consumed from IN in CONSUMED.
    Always consumes at least one byte and displays at least one character.  */
-   
+
 static unsigned int
 display_utf8 (const unsigned char * in, char * out, unsigned int * consumed)
 {
@@ -686,7 +686,7 @@ print_symname (const char *form, struct extended_symbol_info *info,
   if (!with_symbol_versions
       && bfd_get_flavour (abfd) == bfd_target_elf_flavour)
     {
-      char *atver = strchr (name, '@');
+      const char *atver = strchr (name, '@');
 
       if (atver)
 	{
@@ -762,7 +762,7 @@ print_symdef_entry (bfd *abfd)
 	}
     }
 }
-
+
 
 /* True when we can report missing plugin error.  */
 bool report_plugin_err = true;
@@ -851,7 +851,7 @@ filter_symbols (bfd *abfd, bool is_dynamic, void *minisyms,
 
   return (to - (bfd_byte *) minisyms) / size;
 }
-
+
 /* These globals are used to pass information into the sorting
    routines.  */
 static bfd *sort_bfd;
@@ -1218,7 +1218,7 @@ print_symbol (bfd *        abfd,
     {
       if (ifunc_type_chars == NULL || ifunc_type_chars[0] == 0)
 	; /* Change nothing.  */
-      else if (sym->flags & BSF_GLOBAL) 
+      else if (sym->flags & BSF_GLOBAL)
 	syminfo.type = ifunc_type_chars[0];
       else if (ifunc_type_chars[1] != 0)
 	syminfo.type = ifunc_type_chars[1];
@@ -1330,7 +1330,7 @@ print_symbol (bfd *        abfd,
 
   putchar ('\n');
 }
-
+
 /* Print the symbols when sorting by size.  */
 
 static void
@@ -1363,7 +1363,7 @@ print_size_symbols (bfd *abfd,
     }
 }
 
-
+
 /* Print the symbols of ABFD that are held in MINISYMS.
 
    If ARCHIVE_BFD is non-NULL, it is the archive containing ABFD.
@@ -1675,13 +1675,13 @@ display_file (char *filename)
 
   return retval;
 }
-
+
 /* The following 3 groups of functions are called unconditionally,
    once at the start of processing each file of the appropriate type.
    They should check `filename_per_file' and `filename_per_symbol',
    as appropriate for their output format, to determine whether to
    print anything.  */
-
+
 /* Print the name of an object file given on the command line.  */
 
 static void
@@ -1717,7 +1717,7 @@ static void
 do_not_print_object_filename (const char *filename ATTRIBUTE_UNUSED)
 {
 }
-
+
 /* Print the name of an archive file given on the command line.  */
 
 static void
@@ -1741,7 +1741,7 @@ static void
 do_not_print_archive_filename (const char *filename ATTRIBUTE_UNUSED)
 {
 }
-
+
 /* Print the name of an archive member file.  */
 
 static void
@@ -1780,7 +1780,7 @@ do_not_print_archive_member (const char *archive ATTRIBUTE_UNUSED,
 {
 }
 
-
+
 /* Print the name of the file (and archive, if there is one)
    containing a symbol.  */
 
@@ -1825,7 +1825,7 @@ do_not_print_symbol_filename (bfd *archive_bfd ATTRIBUTE_UNUSED,
 {
 }
 
-
+
 /* Print a symbol value.  */
 
 static void
@@ -1966,7 +1966,7 @@ just_print_symbol_name (struct extended_symbol_info *info, bfd *abfd)
 {
   print_symname ("%s", info, NULL, abfd);
 }
-
+
 int
 main (int argc, char **argv)
 {

@@ -46,7 +46,6 @@ struct s2 fret3 (struct s1 p) __dynamicc
 
 void testDynamicC(void)
 {
-#if !defined(__SDCC_mcs51) || !defined(__SDCC_STACK_AUTO) // Bug #3885
   struct s1 s1;
   struct s2 s2;
   fret1 (VAL2);
@@ -58,6 +57,5 @@ void testDynamicC(void)
   s2 = fret3 (s1);
   ASSERT (s2.i == ({rtype})VAL1);
   ASSERT (s2.c == 'B');
-#endif
 }
 

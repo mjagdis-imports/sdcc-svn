@@ -1,3 +1,22 @@
+2027-01-01 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* src/mcs51/gen.c (getFreePtr, genPointerPush): slightly modified
+	* support/regression/tests/dynamiccstructret.c.in: enabled for mcs51-stack-auto
+	* support/sdbinutils/binutils/nm.c: fixed warning
+
+2027-01-01 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* src/mcs51/gen.c (getFreePtr, genPointerPush):
+	  Preserve a scratch pointer register in B during aggregate argument
+	  pushes. Release an indirect source before borrowing the aggregate
+	  pointer register, so their saved values cannot overwrite each other.
+	  Preserve a saved value in B while loading a generic pointer tag,
+	  and restore source registers before pushing the argument bytes
+	  (bug #4326).
+	* support/regression/tests/bug-4326.c:
+	  Test aggregate arguments with live address temporaries in stack-auto
+	  mode, independently of conditional aggregate expressions.
+
 2027-01-01 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-4451.c:

@@ -469,13 +469,14 @@ getFreePtr (iCode * ic, asmop * aop, bool result)
     }
 
   /* now we know they both have usage */
+  /* Preserve scratch registers outside the outgoing argument bytes. */
   /* if r0 not used in this instruction */
   if (!r0iu)
     {
       /* push it if not already pushed */
-      if ((ic->op == IPUSH) || (ic->op == PCALL))
+      if (ic->op == IPUSH || ic->op == IPUSH_VALUE_AT_ADDRESS || ic->op == PCALL)
         {
-          MOVB (REG_WITH_INDEX (R0_IDX)->dname);
+          MOVB (REG_WITH_INDEX (R0_IDX)->name);
           R0INB++;
         }
       else if (!_G.r0Pushed)
@@ -490,14 +491,13 @@ getFreePtr (iCode * ic, asmop * aop, bool result)
       return aop->aopu.aop_ptr = REG_WITH_INDEX (R0_IDX);
     }
 
-  /* if r1 not used then */
-
+  /* if r1 not used in this instruction */
   if (!r1iu)
     {
       /* push it if not already pushed */
-      if ((ic->op == IPUSH) || (ic->op == PCALL))
+      if (ic->op == IPUSH || ic->op == IPUSH_VALUE_AT_ADDRESS || ic->op == PCALL)
         {
-          MOVB (REG_WITH_INDEX (R1_IDX)->dname);
+          MOVB (REG_WITH_INDEX (R1_IDX)->name);
           R1INB++;
         }
       else if (!_G.r1Pushed)
@@ -3478,16 +3478,56 @@ genPointerPush (iCode *ic)
 
   asmop *aop = 0;
   reg_info *preg = 0;
+  bool leftfreed = false;
   if (p_type == POINTER || p_type == IPOINTER || p_type == PPOINTER)
     {
+      const char *source;
+
+      /* Release an indirect source before borrowing a pointer register:
+         both allocations might otherwise save different registers in B. */
+      if (AOP_TYPE (left) == AOP_R0 || AOP_TYPE (left) == AOP_R1)
+        {
+          MOVA (opGet (left, 0, false, false));
+          freeAsmop (left, 0, ic, true);
+          leftfreed = true;
+          source = "a";
+        }
+      else
+        {
+          source = opGet (left, 0, false, true);
+        }
+
       aop = newAsmop (0);
       wassert (preg = getFreePtr (ic, aop, false));
-      const char * l = opGet (left, 0, false, true);
-      emitcode ("mov", "%s,%s", *l == '@' ? preg->dname : preg->name, l);
+      emitcode ("mov", "%s,%s", *source == '@' ? preg->dname : preg->name, source);
+      if (!leftfreed)
+        freeAsmop (left, 0, ic, true);
     }
   else
     {
+      /* A generic pointer's tag also uses B. Preserve the saved pointer
+         register until the source allocation has been released. */
+      bool preserveB = p_type == GPOINTER && BINUSE;
+
+      if (preserveB)
+        {
+          emitpush ("b");
+        }
+
       loadDptrFromOperand (left, p_type == GPOINTER);
+
+      if (preserveB)
+        {
+          MOVA ("b");
+          emitpop ("b");
+        }
+
+      freeAsmop (left, 0, ic, true);
+
+      if (preserveB)
+        {
+          MOVB ("a");
+        }
     }
 
   int size = getSize (operandType (IC_LEFT (ic))->next);
@@ -3531,7 +3571,6 @@ genPointerPush (iCode *ic)
 
   if (aop)
     freeAsmop (0, aop, ic, false);
-  freeAsmop (left, 0, ic, true);
 }
 
 /*-----------------------------------------------------------------*/
