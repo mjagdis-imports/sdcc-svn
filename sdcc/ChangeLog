@@ -1,3 +1,8 @@
+2026-12-31 Maarten Brock <sourceforge.brock AT dse.nl>
+
+	* src/mcs51/gen.c (genAnd): add assertion that bit is not in carry flag,
+	  (genOr): add assertion and handle bit in carry flag
+
 2026-12-31 Philipp Klaus Krause <philipp@colecovision.eu>
 
 	* support/regression/tests/bug-3793.c:

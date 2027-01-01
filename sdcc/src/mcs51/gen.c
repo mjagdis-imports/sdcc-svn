@@ -8164,6 +8164,7 @@ genAnd (iCode * ic, iCode * ifx)
             }
           else
             {
+              wassert (!IS_OP_ACCUSE (left));
               // c = bit & val;
               MOVA (opGet (right, 0, false, false));
               // c = lsb
@@ -8605,7 +8606,10 @@ genOr (iCode * ic, iCode * ifx)
               if ((AOP_TYPE (result) == AOP_CRY) && ifx)
                 {
                   symbol *tlbl = newiTempLabel (NULL);
-                  emitcode ("jb", "%s,!tlabel", AOP (left)->aopu.aop_dir, labelKey2num (tlbl->key));
+                  if (IS_OP_ACCUSE (left))
+                    emitcode ("jc", "!tlabel", labelKey2num (tlbl->key));
+                  else
+                    emitcode ("jb", "%s,!tlabel", AOP (left)->aopu.aop_dir, labelKey2num (tlbl->key));
                   toBoolean (right);
                   emitcode ("jnz", "!tlabel", labelKey2num (tlbl->key));
                   jmpTrueOrFalse (ifx, tlbl, left, right, result, ic->next);
@@ -8613,8 +8617,18 @@ genOr (iCode * ic, iCode * ifx)
                 }
               else
                 {
-                  toCarry (right);
-                  emitcode ("orl", "c,%s", AOP (left)->aopu.aop_dir);
+                  if (IS_OP_ACCUSE (left) && IS_BOOL (operandType (right)) &&
+                      (AOP_TYPE (right) == AOP_DIR || AOP_TYPE (right) == AOP_SFR || AOP_TYPE (right) == AOP_REG))
+                    {
+                      MOVA (opGet (right, 0, false, false));
+                      emitcode ("orl", "c,acc.0");
+                    }
+                  else
+                    {
+                      wassert (!IS_OP_ACCUSE (left));
+                      toCarry (right);
+                      emitcode ("orl", "c,%s", AOP (left)->aopu.aop_dir);
+                    }
                 }
             }
         }
@@ -9678,7 +9692,7 @@ AccSRsh (int shCount)
   if (shCount != 0)
     {
       if (shCount <= 2 || optimize.nosidechannels)
-        while (shCount --> 0)
+        while (shCount-- > 0)
           {
             emitcode ("mov", "c,acc.7");
             emitcode ("rrc", "a");
