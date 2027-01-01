@@ -1,3 +1,8 @@
+2027-01-01 Philipp Klaus Krause <philipp@colecovision.eu>
+
+	* support/regression/tests/bug-4451.c:
+	  Test for bug #4451, disabled until bug is fixed.
+
 2026-12-31 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* src/mcs51/gen.c (genAnd): add assertion that bit is not in carry flag,
