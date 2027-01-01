@@ -1,5 +1,13 @@
 2027-01-01 Christopher Bazley <chris.bazley.wg14@gmail.com>
 
+	* src/mcs51/gen.c (genCall, unsaveRegisters, genPcall):
+	  Preserve call results in A and B when restoring registers saved on
+	  the external stack (bugs #4253, #4254).
+	* support/regression/tests/bug-4253-4254.c: Test that direct and indirect
+	  call results and values live across calls are preserved.
+
+2027-01-01 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
 	* device/include/assert.h: Redefine assert on every inclusion to
 	  respect NDEBUG. Conditionally define static_assert independent of
 	  NDEBUG for earlier C standards.

@@ -3134,7 +3134,7 @@ saveRegisters (iCode * lic)
 /* unsaveRegisters - pop the pushed registers                      */
 /*-----------------------------------------------------------------*/
 static void
-unsaveRegisters (iCode * ic)
+unsaveRegisters (iCode * ic, bool resultInB)
 {
   int i;
   bitVect *rsave;
@@ -3196,10 +3196,16 @@ unsaveRegisters (iCode * ic)
             {
               char szRegs[32];
               int mask = xstackRegisters (rsave, szRegs);
+              /* The helper takes its mask in A and B. Preserve B if it
+                 already holds the high byte of the result. */
+              if (resultInB)
+                emitpush ("b");
               emitcode ("mov", "a,#0x%02x", ((mask >> 4) & 0xf0u) | count & 0x0fu);
               emitcode ("mov", "b,#0x%02x", mask & 0xffu);
               emitcode ("lcall", "sdcc_xpop_regs\t;(%s)", szRegs);
               genLine.lineCurr->isInline = 1;
+              if (resultInB)
+                emitpop ("b");
               _G.stack.xpushed -= count;
             }
           else
@@ -4130,6 +4136,7 @@ genCall (iCode * ic)
   bool swapBanks = false;
   bool accuse = false;
   bool accPushed = false;
+  bool resultInB = false;
   bool resultInF0 = false;
   bool assignResultGenerated = false;
 
@@ -4260,7 +4267,9 @@ genCall (iCode * ic)
       _G.accInUse--;
 
       assignResultValue (IC_RESULT (ic), IC_LEFT (ic));
-      accuse = (IC_RESULT (ic)->aop->regs[A_IDX] > 0);
+      /* A register at offset zero is part of the result too. */
+      accuse = (IC_RESULT (ic)->aop->regs[A_IDX] >= 0);
+      resultInB = (IC_RESULT (ic)->aop->regs[B_IDX] >= 0);
       assignResultGenerated = true;
 
       freeAsmop (IC_RESULT (ic), NULL, ic, true);
@@ -4319,7 +4328,7 @@ genCall (iCode * ic)
           emitpush ("acc");
           accPushed = true;
         }
-      unsaveRegisters (ic);
+      unsaveRegisters (ic, resultInB);
     }
 
   if (IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))) && !assignResultGenerated)
@@ -4596,7 +4605,7 @@ genPcall (iCode * ic)
 
   /* if we had saved some registers then unsave them */
   if (ic->regsSaved && !IFFUNC_CALLEESAVES (dtype))
-    unsaveRegisters (ic);
+    unsaveRegisters (ic, false);
 
   if (IS_BIT (OP_SYM_ETYPE (IC_RESULT (ic))))
     {
