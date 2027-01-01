@@ -29,6 +29,13 @@
 #ifndef __STDC_VERSION_ASSERT_H__
 #define __STDC_VERSION_ASSERT_H__ __STDC_VERSION__
 
+#if __STDC_VERSION__ < 202311L
+#define static_assert _Static_assert
+#endif
+
+#endif
+
+/* Redefine assert according to NDEBUG on each inclusion. */
 #undef assert
 
 #ifdef NDEBUG
@@ -41,12 +48,6 @@
 /* Debugging enabled -- verify assertions at run time. */
 void __assert(const char *expression, const char *functionname, const char *filename, unsigned int linenumber);
 #define assert(...) ((__VA_ARGS__) ? (void)0 : __assert(#__VA_ARGS__, __func__, __FILE__, __LINE__))
-
-#if __STDC_VERSION__ < 202311L
-#define static_assert _Static_assert
-#endif
-
-#endif
 
 #endif
 

@@ -1,3 +1,15 @@
+2027-01-01 Christopher Bazley <chris.bazley.wg14@gmail.com>
+
+	* device/include/assert.h: Redefine assert on every inclusion to
+	  respect NDEBUG. Conditionally define static_assert independent of
+	  NDEBUG for earlier C standards.
+	* support/regression/tests/assert-reinclude.c: Test that assertions
+	  evaluate their arguments only while enabled.
+	* support/valdiag/tests/assert-reinclude.c: Test that disabled
+	  assertions do not require valid expressions, that re-enabling
+	  them restores diagnostics, and that C11 static_assert is available
+	  when NDEBUG is defined.
+
 2027-01-01 Maarten Brock <sourceforge.brock AT dse.nl>
 
 	* src/mcs51/gen.c (getFreePtr, genPointerPush): slightly modified
